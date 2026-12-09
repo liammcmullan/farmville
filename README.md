@@ -46,3 +46,4 @@ Additional design and planning markdown files are stored in [`documents/`](./doc
 - [`documents/ROADMAP.md`](./documents/ROADMAP.md)
 - [`documents/IMPLEMENTATION_PLAN.md`](./documents/IMPLEMENTATION_PLAN.md)
 - [`documents/GAME_GUIDE.md`](./documents/GAME_GUIDE.md)
+- [`documents/music.md`](./documents/music.md)
