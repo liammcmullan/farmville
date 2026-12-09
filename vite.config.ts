@@ -8,6 +8,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5190,
     strictPort: true,
+    allowedHosts: true,
     proxy: {
       '/ws': {
         target: 'ws://127.0.0.1:3009',
@@ -20,6 +21,7 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5190,
     strictPort: true,
+    allowedHosts: true,
   },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
