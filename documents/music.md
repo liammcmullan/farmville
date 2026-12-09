@@ -19,7 +19,7 @@ All music must be **original** and **instrumental only** (always toggle **Instru
 
 - **Mode**: Custom Mode → **Instrumental: ON** (leave Lyrics empty).
 - **Recommended Suno Style Length**: Copy the **Prefix + Track Prompt** into the *Style of Music* box, and paste the **Exclude Styles** list into Suno's *Exclude Styles* field.
-- **Target Drop-in Folder**: `public/audio/` (e.g. `public/audio/farm_morning.mp3` or `.ogg`).
+- **Target Drop-in Folder**: `public/assets/audio/` (e.g. `public/assets/audio/MorningDew.mp3` — served at `/assets/audio/MorningDew.mp3`).
 - **Loudness**: Normalize music beds to `-18 LUFS` (and stingers to `-14 LUFS`) on `devbox3` via `ffmpeg`:
   ```bash
   ssh liam@192.168.1.234 "ffmpeg -i input.mp3 -af loudnorm=I=-18:TP=-1 -b:a 160k /home/liam/game/farmville/public/audio/farm_morning.mp3"

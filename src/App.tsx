@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AboutModal } from './components/AboutModal';
 import { FarmCanvas } from './components/FarmCanvas';
 import { FarmerCreator } from './components/FarmerCreator';
 import { MainMenu } from './components/MainMenu';
+import { music } from './engine/music';
 import {
   createNewGameState,
   DEFAULT_FARMER,
@@ -18,6 +19,17 @@ export const App: React.FC = () => {
   const [screen, setScreen] = useState<Screen>('menu');
   const [saveData, setSaveData] = useState<GameSaveState | null>(() => loadGameState());
   const [showAbout, setShowAbout] = useState(false);
+
+  // Unlock background music smoothly on the first user click or keypress
+  useEffect(() => {
+    const unlock = () => music.unlockAndPlay();
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, []);
 
   const handleContinue = () => {
     const loaded = loadGameState();

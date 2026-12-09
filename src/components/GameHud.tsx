@@ -21,6 +21,7 @@ interface GameHudProps {
   readyOrderCount: number;
   activeBirdCount: number;
   muted: boolean;
+  musicMuted: boolean;
   onSelectTool: (tool: ToolType) => void;
   onSelectSeed: (cropId: CropId) => void;
   onSelectTree: (treeId: TreeId) => void;
@@ -31,6 +32,7 @@ interface GameHudProps {
   onCenterFarmer: () => void;
   onZoom: (delta: number) => void;
   onToggleMute: () => void;
+  onToggleMusic: () => void;
   onAbout: () => void;
   onMainMenu: () => void;
 }
@@ -52,6 +54,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   readyOrderCount,
   activeBirdCount,
   muted,
+  musicMuted,
   onSelectTool,
   onSelectSeed,
   onSelectTree,
@@ -62,6 +65,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onCenterFarmer,
   onZoom,
   onToggleMute,
+  onToggleMusic,
   onAbout,
   onMainMenu,
 }) => {
@@ -145,7 +149,14 @@ export const GameHud: React.FC<GameHudProps> = ({
           <button className="hud-btn" onClick={onCustomizeFarmer} title="Customize Farmer">
             👨‍🌾 Farmer
           </button>
-          <button className="hud-btn" onClick={onToggleMute} title="Toggle Sound">
+          <button
+            className="hud-btn"
+            onClick={onToggleMusic}
+            title={musicMuted ? 'Unmute Background Music' : 'Mute Background Music'}
+          >
+            {musicMuted ? '🎵✕' : '🎵'}
+          </button>
+          <button className="hud-btn" onClick={onToggleMute} title="Toggle Sound Effects">
             {muted ? '🔇' : '🔊'}
           </button>
           <button className="hud-btn" onClick={onAbout}>

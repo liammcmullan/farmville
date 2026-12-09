@@ -23,6 +23,7 @@ import {
 } from '../data/farmExtras';
 import { canFulfillOrder, generateTownOrder } from '../data/orders';
 import { Camera, gridToWorld, screenToGrid } from '../engine/iso';
+import { music } from '../engine/music';
 import { BuildPreview, renderFarmWorld } from '../engine/renderer';
 import { sound } from '../engine/sound';
 import {
@@ -202,6 +203,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     return existing;
   });
   const [muted, setMuted] = useState(sound.muted);
+  const [musicMuted, setMusicMuted] = useState(music.muted);
   const [tooltip, setTooltip] = useState<HoverTooltipInfo | null>(null);
 
   // Mutable simulation refs for 60 FPS loop
@@ -1977,6 +1979,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     setMuted(sound.muted);
   };
 
+  const handleToggleMusic = () => {
+    setMusicMuted(music.toggleMute());
+  };
+
   // Tooltip calculations
   const renderTooltip = () => {
     if (!tooltip) return null;
@@ -2208,6 +2214,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         readyOrderCount={readyOrderCount}
         activeBirdCount={activeBirdCount}
         muted={muted}
+        musicMuted={musicMuted}
         onSelectTool={setActiveTool}
         onSelectSeed={setSelectedSeed}
         onSelectTree={setSelectedTree}
@@ -2218,6 +2225,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onCenterFarmer={handleCenterFarmer}
         onZoom={handleZoom}
         onToggleMute={handleToggleMute}
+        onToggleMusic={handleToggleMusic}
         onAbout={onAbout}
         onMainMenu={() => {
           persistSave();
