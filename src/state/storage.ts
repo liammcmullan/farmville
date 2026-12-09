@@ -236,6 +236,8 @@ export function createNewGameState(
     tractorLevel: 1,
     masteryCounts: {},
     weatherState: createInitialWeatherState(),
+    stamina: 100,
+    lemonades: 2,
     tiles,
     farmerPos: { x: 8, y: 10 },
     savedAt: Date.now(),

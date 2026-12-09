@@ -29,7 +29,8 @@ export type GoodId =
   | 'cherry_preserves'
   | 'wool_scarf'
   | 'country_quilt'
-  | 'berry_sweater';
+  | 'berry_sweater'
+  | 'strawberry_lemonade';
 
 export type ArtisanBuildingId = 'creamery' | 'bakery' | 'press' | 'loom';
 
@@ -62,7 +63,8 @@ export type RecipeId =
   | 'cherry_preserves'
   | 'wool_scarf'
   | 'country_quilt'
-  | 'berry_sweater';
+  | 'berry_sweater'
+  | 'strawberry_lemonade';
 
 export interface RecipeIngredient {
   itemType: 'crop' | 'good';
@@ -325,6 +327,12 @@ export interface FarmerEntity {
   walkCycle: number;
   isMoving: boolean;
   actionAnim: number; // > 0 when performing plow/plant/water/harvest
+  /** Current farmer energy (0..100) */
+  stamina?: number;
+  /** Seconds remaining while farmer catches their breath (exhausted) */
+  exhaustedTimer?: number;
+  /** Seconds remaining of Lemonade Refreshed Sprint (+25% walk speed) */
+  refreshedTimer?: number;
 }
 
 export interface FloatingText {
@@ -398,6 +406,10 @@ export interface GameSaveState {
   marketBulletin?: MarketBulletin;
   /** Active Weather Forecast & Season state */
   weatherState?: WeatherState;
+  /** Farmer current stamina (0..100) */
+  stamina?: number;
+  /** Country Lemonades in farmer's flask */
+  lemonades?: number;
   /** Serialized non-default tiles (plowed, planted, orchard trees, fertility) */
   tiles: Array<{
     x: number;

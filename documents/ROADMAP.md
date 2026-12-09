@@ -92,6 +92,11 @@
 - **🎭 4-Prank PvP Arsenal**: Choose between **🐦‍⬛ Pesky Crows** (`150 🪙`), **🐹 Whack-a-Mole Gopher** (`200 🪙`, click to bonk or let your Farm Dog chase it off), **⛈️ Grumpy Muddy Storm Cloud** (`180 🪙`, hovers over rival farmer for 20s and slows walking by 40%), and **🚪 Great Gate Caper** (`250 🪙`, flings open all of a rival's Wooden Gates).
 - **⚡ PvP Final 2-Minute Golden Frenzy**: In the final 2 minutes of a Harvest Rush match, all crops grow **2× faster** and Gold Rush Orders pay **2× coins**!
 
+### v2.6.0 — Farmer Stamina, Exhausted Rest & Country Lemonade
+- **⚡ Farmer Stamina Bar (`0–100%`)**: Live color-coded energy meter in the top HUD. Dashing across the farm and performing chores gently uses stamina (reduced with Tractor upgrades and Refreshed Sprint); standing still recovers stamina (**2× faster** next to a **🪑 Country Bench**!).
+- **😮‍💨 Catching Your Breath (6s Rest)**: Pushing stamina to `0%` triggers animated sweat drops and a comic rest bubble (`😮‍💨 Resting…`) while your farmer catches their breath and refills to `50%`.
+- **🍋 Country Lemonade & 🍹 Strawberry Lemonade (`L` Key or HUD Cup)**: Buy **🍋 Country Lemonade** in the Market (`25 🪙` or 5-pack `110 🪙`) for `+60 ⚡`, instant rest cancellation, and a **15s Refreshed Sprint (`+25%` walk speed + golden sparkle aura)** — or craft **🍹 Strawberry Lemonade** at the **Cider & Jam Press** for **Full `100%` ⚡ & 25s Sprint**!
+
 ---
 
 ## Upcoming Planned Features

@@ -2969,3 +2969,76 @@ export function drawPastureFrontFence(
   drawEdgeFence(leftX, leftY, bottomX, bottomY);
   drawEdgeFence(rightX, rightY, bottomX, bottomY);
 }
+
+/** Draw Lemonade Refreshed sprint aura or Exhausted sweat-drops & rest countdown above the farmer */
+export function drawFarmerStatusEffects(
+  ctx: CanvasRenderingContext2D,
+  exhaustedTimer: number,
+  refreshedTimer: number,
+  wx: number,
+  wy: number,
+  time: number,
+): void {
+  // 1. Lemonade Refreshed Sprint aura!
+  if (refreshedTimer > 0) {
+    ctx.save();
+    const pulse = 0.72 + Math.sin(time * 7) * 0.22;
+    ctx.strokeStyle = `rgba(250, 204, 21, ${pulse.toFixed(2)})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(wx, wy + 2, 22, 11, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Orbiting lemon-gold sparkles
+    for (let i = 0; i < 4; i++) {
+      const a = time * 4 + (i * Math.PI) / 2;
+      const sx = wx + Math.cos(a) * 20;
+      const sy = wy - 18 + Math.sin(a * 1.5) * 10;
+      ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#facc15';
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 2. Exhausted sweat drops + resting comic bubble
+  if (exhaustedTimer > 0) {
+    ctx.save();
+    // Animated blue sweat drops bouncing off brow
+    for (let i = 0; i < 3; i++) {
+      const phase = ((time * 2.4 + i * 0.35) % 1);
+      const side = i % 2 === 0 ? -1 : 1;
+      const dx = wx + side * (12 + phase * 10);
+      const dy = wy - 44 + phase * 18 - Math.sin(phase * Math.PI) * 8;
+      ctx.fillStyle = `rgba(56, 189, 248, ${(1 - phase).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.ellipse(dx, dy, 2.6, 3.8, side * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Comic rest bubble above nameplate
+    const secs = Math.ceil(exhaustedTimer);
+    const msg = `😮‍💨 Resting… ${secs}s (Press L for 🍋)`;
+    ctx.font = '800 11px "Nunito", sans-serif';
+    const tw = ctx.measureText(msg).width;
+    const bw = tw + 16;
+    const bh = 22;
+    const bx = wx - bw / 2;
+    const by = wy - 106 + Math.sin(time * 4) * 2;
+
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.96)';
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 11);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#92400e';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(msg, wx, by + bh / 2 + 0.5);
+    ctx.restore();
+  }
+}

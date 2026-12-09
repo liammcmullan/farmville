@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CROPS } from '../data/crops';
-import { ANIMALS, GOODS, STRUCTURES, TREES } from '../data/farmExtras';
+import { ANIMALS, GOODS, LEMONADE_COST, LEMONADE_PACK_COST, STRUCTURES, TREES } from '../data/farmExtras';
 import {
   getItemDisplayMeta,
   getMarketMultiplier,
@@ -26,6 +26,7 @@ export type MarketTab = 'sell' | 'buy' | 'extras' | 'build';
 interface MarketModalProps {
   initialTab: MarketTab;
   coins: number;
+  lemonades: number;
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
   treeSaplings: Record<TreeId, number>;
@@ -40,6 +41,7 @@ interface MarketModalProps {
   masteryCounts: Record<string, number>;
   marketBulletin: MarketBulletin;
   onBuySeed: (cropId: CropId, qty: number) => void;
+  onBuyLemonade: (qty: 1 | 5) => void;
   onBuyAnimal: (animalId: AnimalId) => void;
   onBuyTree: (treeId: TreeId) => void;
   onBuyStructure: (structureId: StructureId, qty: number) => void;
@@ -54,6 +56,7 @@ interface MarketModalProps {
 export const MarketModal: React.FC<MarketModalProps> = ({
   initialTab,
   coins,
+  lemonades,
   seeds,
   harvest,
   treeSaplings,
@@ -68,6 +71,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   masteryCounts,
   marketBulletin,
   onBuySeed,
+  onBuyLemonade,
   onBuyAnimal,
   onBuyTree,
   onBuyStructure,
@@ -414,7 +418,56 @@ export const MarketModal: React.FC<MarketModalProps> = ({
           )}
 
           {tab === 'buy' && (
-            <div className="crop-grid">
+            <div>
+              <div
+                style={{
+                  background: 'linear-gradient(135deg, #fef9c3, #fef08a)',
+                  border: '2px solid #eab308',
+                  borderRadius: 16,
+                  padding: '12px 14px',
+                  marginBottom: 14,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{ fontSize: 32 }}>🍋</span>
+                  <div>
+                    <div style={{ fontWeight: 900, fontSize: 15, color: '#713f12' }}>
+                      Country Lemonade · In Flask: ×{lemonades}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#854d0e', fontWeight: 700 }}>
+                      Press <strong>L</strong> or click the HUD cup anytime for{' '}
+                      <strong>+60 ⚡ Stamina</strong>, instant rest recovery &amp;{' '}
+                      <strong>15s Sprint (+25% speed)</strong>! (Craft 🍹 Strawberry Lemonade at
+                      the Cider Press for Full ⚡ &amp; 25s Sprint!)
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    className="btn-gold"
+                    style={{ padding: '7px 12px', fontSize: 12 }}
+                    disabled={coins < LEMONADE_COST}
+                    onClick={() => onBuyLemonade(1)}
+                  >
+                    Buy 1 ({LEMONADE_COST} 🪙)
+                  </button>
+                  <button
+                    className="btn-green"
+                    style={{ padding: '7px 12px', fontSize: 12 }}
+                    disabled={coins < LEMONADE_PACK_COST}
+                    onClick={() => onBuyLemonade(5)}
+                  >
+                    Buy 5 ({LEMONADE_PACK_COST} 🪙)
+                  </button>
+                </div>
+              </div>
+
+              <div className="crop-grid">
               {CROPS.map((crop) => {
                 const owned = seeds[crop.id] || 0;
                 const canBuy1 = coins >= crop.seedCost;
@@ -499,6 +552,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                   </div>
                 );
               })}
+              </div>
             </div>
           )}
 

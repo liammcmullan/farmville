@@ -119,6 +119,17 @@ class SoundEngine {
     this.playTone(310, 140, 0.11, 'triangle', 0.14);
     this.playTone(520, 680, 0.1, 'sine', 0.1, 0.07);
   }
+
+  playSip() {
+    this.playTone(420, 680, 0.09, 'sine', 0.1);
+    this.playTone(640, 960, 0.11, 'triangle', 0.11, 0.08);
+    this.playTone(880, 1320, 0.16, 'sine', 0.1, 0.16);
+  }
+
+  playExhausted() {
+    this.playTone(330, 220, 0.18, 'triangle', 0.1);
+    this.playTone(220, 150, 0.24, 'sine', 0.09, 0.16);
+  }
 }
 
 export const sound = new SoundEngine();

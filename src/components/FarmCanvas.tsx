@@ -15,7 +15,11 @@ import {
   createEmptyGoods,
   createEmptyStructuresBag,
   createEmptyTreeSaplings,
+  EXHAUSTED_REST_SECONDS,
   GOOD_MAP,
+  LEMONADE_COST,
+  LEMONADE_PACK_COST,
+  MAX_STAMINA,
   PASTURE_SPEED_MULTIPLIER,
   RECIPE_MAP,
   STRUCTURE_MAP,
@@ -251,6 +255,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   // React UI state
   const [coins, setCoins] = useState(initialSave.coins);
   const [xp, setXp] = useState(initialSave.xp);
+  const [stamina, setStamina] = useState<number>(() => initialSave.stamina ?? MAX_STAMINA);
+  const [exhaustedSec, setExhaustedSec] = useState<number>(0);
+  const [refreshedSec, setRefreshedSec] = useState<number>(0);
+  const [lemonades, setLemonades] = useState<number>(() => initialSave.lemonades ?? 2);
+  const lemonadesRef = useRef(lemonades);
+  useEffect(() => {
+    lemonadesRef.current = lemonades;
+  }, [lemonades]);
   const [seeds, setSeeds] = useState<Record<CropId, number>>(initialSave.seeds);
   const [harvest, setHarvest] = useState<Record<CropId, number>>(initialSave.harvest);
   const [treeSaplings, setTreeSaplings] = useState<Record<TreeId, number>>(() => ({
@@ -378,6 +390,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     walkCycle: 0,
     isMoving: false,
     actionAnim: 0,
+    stamina: initialSave.stamina ?? MAX_STAMINA,
+    exhaustedTimer: 0,
+    refreshedTimer: 0,
   });
 
   const initialCenter = gridToWorld(initialSave.farmerPos.x, initialSave.farmerPos.y);
@@ -509,6 +524,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       masteryCounts: masteryCountsRef.current,
       marketBulletin: marketBulletinRef.current,
       weatherState: weatherStateRef.current,
+      stamina: Math.round(farmerRef.current.stamina ?? MAX_STAMINA),
+      lemonades: lemonadesRef.current,
       tiles: serializeWorldTiles(gridRef.current),
       farmerPos: {
         x: Math.round(farmerRef.current.x),
@@ -780,10 +797,27 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       }
 
       if (resolved === 'walk') return;
+      if ((farmer.exhaustedTimer ?? 0) > 0) return;
+
+      const drainChoreStamina = () => {
+        const choreCost =
+          (farmer.refreshedTimer ?? 0) > 0 || tractorLevelRef.current >= 2 ? 1.1 : 1.7;
+        farmer.stamina = Math.max(0, (farmer.stamina ?? MAX_STAMINA) - choreCost);
+        if (farmer.stamina <= 0 && (farmer.exhaustedTimer ?? 0) <= 0) {
+          farmer.exhaustedTimer = EXHAUSTED_REST_SECONDS;
+          queueRef.current = [];
+          farmer.targetX = farmer.x;
+          farmer.targetY = farmer.y;
+          farmer.isMoving = false;
+          sound.playExhausted();
+          addFloatingText(farmer.x, farmer.y, '😮‍💨 Out of breath! Quick breather…', '#fde68a');
+        }
+      };
 
       if (resolved === 'clear') {
         tile.crop = null;
         farmer.actionAnim = 0.4;
+        drainChoreStamina();
         sound.playClearWithered();
         spawnBurst(tile.x, tile.y, '#8c7258', 12);
         addFloatingText(tile.x, tile.y, '🥀 Cleared withered crop', '#e7d5c0');
@@ -805,6 +839,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         tile.kind = 'plowed';
         tile.decor = undefined;
         farmer.actionAnim = 0.4;
+        drainChoreStamina();
         sound.playPlow();
         spawnBurst(tile.x, tile.y, '#7c4d29', 12);
         addFloatingText(tile.x, tile.y, `-${PLOW_COST} 🪙 Plowed!`, '#fde68a');
@@ -824,6 +859,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         const nextSeeds = { ...seedsRef.current, [seedId]: owned - 1 };
         seedsRef.current = nextSeeds;
         setSeeds(nextSeeds);
+        drainChoreStamina();
 
         // Soil fertility & crop rotation logic
         let nextFertility: SoilFertility = 'normal';
@@ -867,6 +903,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
         tile.crop.watered = true;
         farmer.actionAnim = 0.4;
+        drainChoreStamina();
         sound.playWater();
         spawnBurst(tile.x, tile.y, '#38bdf8', 12);
         addFloatingText(tile.x, tile.y, '💧 Speed Boost!', '#bae6fd');
@@ -893,6 +930,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         totalHarvestedRef.current += yieldQty;
 
         farmer.actionAnim = 0.45;
+        drainChoreStamina();
         sound.playHarvest();
         spawnBurst(tile.x, tile.y, '#facc15', isGolden ? 30 : bonusDouble ? 22 : 16);
         addFloatingText(
@@ -1085,6 +1123,80 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     },
     [addFloatingText, persistSave],
   );
+
+  const handleBuyLemonade = useCallback(
+    (qty: 1 | 5) => {
+      const cost = qty === 5 ? LEMONADE_PACK_COST : LEMONADE_COST;
+      if (coinsRef.current < cost) {
+        sound.playError();
+        return;
+      }
+      coinsRef.current -= cost;
+      setCoins(coinsRef.current);
+      const next = lemonadesRef.current + qty;
+      lemonadesRef.current = next;
+      setLemonades(next);
+      sound.playCoin();
+      addFloatingText(
+        farmerRef.current.x,
+        farmerRef.current.y,
+        `+${qty} 🍋 Country Lemonade!`,
+        '#fef08a',
+      );
+      persistSave();
+    },
+    [addFloatingText, persistSave],
+  );
+
+  const handleDrinkLemonade = useCallback(() => {
+    const farmer = farmerRef.current;
+    const berryCount = goodsRef.current.strawberry_lemonade || 0;
+    const regularCount = lemonadesRef.current;
+
+    if (berryCount > 0) {
+      const nextGoods = { ...goodsRef.current, strawberry_lemonade: berryCount - 1 };
+      goodsRef.current = nextGoods;
+      setGoods(nextGoods);
+      farmer.stamina = MAX_STAMINA;
+      farmer.exhaustedTimer = 0;
+      farmer.refreshedTimer = 25;
+      setStamina(MAX_STAMINA);
+      setExhaustedSec(0);
+      setRefreshedSec(25);
+      sound.playSip();
+      spawnBurst(farmer.x, farmer.y, '#f472b6', 18);
+      spawnBurst(farmer.x, farmer.y, '#fde047', 14);
+      addFloatingText(farmer.x, farmer.y, '🍹 Super Refreshed! Full ⚡ & 25s Sprint!', '#fbcfe8');
+      persistSave();
+      return;
+    }
+
+    if (regularCount > 0) {
+      const next = regularCount - 1;
+      lemonadesRef.current = next;
+      setLemonades(next);
+      farmer.stamina = Math.min(MAX_STAMINA, (farmer.stamina ?? MAX_STAMINA) + 60);
+      farmer.exhaustedTimer = 0;
+      farmer.refreshedTimer = Math.max(farmer.refreshedTimer ?? 0, 15);
+      setStamina(Math.round(farmer.stamina));
+      setExhaustedSec(0);
+      setRefreshedSec(Math.ceil(farmer.refreshedTimer));
+      sound.playSip();
+      spawnBurst(farmer.x, farmer.y, '#fde047', 20);
+      addFloatingText(farmer.x, farmer.y, '🍋 Ahhh! +60 ⚡ & 15s Sprint!', '#fef08a');
+      persistSave();
+      return;
+    }
+
+    sound.playError();
+    addFloatingText(farmer.x, farmer.y, '🍋 Out of Lemonade! Buy at Market', '#fca5a5');
+    setMarketTab('buy');
+  }, [addFloatingText, persistSave, spawnBurst]);
+
+  const drinkLemonadeRef = useRef(handleDrinkLemonade);
+  useEffect(() => {
+    drinkLemonadeRef.current = handleDrinkLemonade;
+  }, [handleDrinkLemonade]);
 
   const handleBuyTractor = useCallback(
     (level: 2 | 3) => {
@@ -1679,6 +1791,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           }
         }
       }
+      // Refreshing Lemonade sip shortcut ('L' key)
+      if (k === 'l' && !e.repeat) {
+        drinkLemonadeRef.current();
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       keysDown.delete(e.key.toLowerCase());
@@ -2203,14 +2319,48 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const dist = Math.hypot(dx, dy);
 
       const mudCloudActive = Date.now() < mudCloudUntilRef.current;
-      if (dist > 0.08) {
+      if ((farmer.refreshedTimer ?? 0) > 0) {
+        farmer.refreshedTimer = Math.max(0, (farmer.refreshedTimer ?? 0) - dt);
+      }
+
+      if ((farmer.exhaustedTimer ?? 0) > 0) {
+        // Farmer is catching their breath — pause movement and smoothly refill stamina to 50%
+        farmer.isMoving = false;
+        farmer.targetX = farmer.x;
+        farmer.targetY = farmer.y;
+        farmer.exhaustedTimer = Math.max(0, (farmer.exhaustedTimer ?? 0) - dt);
+        farmer.stamina = Math.min(50, (farmer.stamina ?? 0) + (50 / EXHAUSTED_REST_SECONDS) * dt);
+        if (farmer.exhaustedTimer <= 0) {
+          farmer.stamina = Math.max(50, farmer.stamina ?? 50);
+          addFloatingText(farmer.x, farmer.y, '💪 Caught your breath!', '#86efac');
+        }
+      } else if (dist > 0.08) {
         const baseSpeed = tractorLevelRef.current === 3 ? 6.5 : tractorLevelRef.current === 2 ? 5.75 : 4.6;
-        const speed = mudCloudActive ? baseSpeed * 0.6 : baseSpeed;
+        const refreshMult = (farmer.refreshedTimer ?? 0) > 0 ? 1.25 : 1;
+        const speed = (mudCloudActive ? baseSpeed * 0.6 : baseSpeed) * refreshMult;
         const step = Math.min(dist, speed * dt);
         farmer.x += (dx / dist) * step;
         farmer.y += (dy / dist) * step;
         farmer.isMoving = true;
         farmer.walkCycle += dt;
+
+        // Dashing back and forth drains stamina gently (less with Tractor or Lemonade Refreshed!)
+        const tractorDrainMult =
+          tractorLevelRef.current === 3 ? 0.65 : tractorLevelRef.current === 2 ? 0.8 : 1;
+        const refreshDrainMult = (farmer.refreshedTimer ?? 0) > 0 ? 0.65 : 1;
+        farmer.stamina = Math.max(
+          0,
+          (farmer.stamina ?? MAX_STAMINA) - 2.9 * tractorDrainMult * refreshDrainMult * dt,
+        );
+        if (farmer.stamina <= 0) {
+          farmer.exhaustedTimer = EXHAUSTED_REST_SECONDS;
+          queueRef.current = [];
+          farmer.targetX = farmer.x;
+          farmer.targetY = farmer.y;
+          farmer.isMoving = false;
+          sound.playExhausted();
+          addFloatingText(farmer.x, farmer.y, '😮‍💨 Out of breath! Quick breather…', '#fde68a');
+        }
 
         const isoDx = dx - dy;
         const isoDy = dx + dy;
@@ -2231,6 +2381,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         if (queueRef.current.length > 0) {
           const done = queueRef.current.shift()!;
           performTileAction(done);
+        } else if ((farmer.stamina ?? MAX_STAMINA) < MAX_STAMINA) {
+          // Recover stamina while standing still — 2× faster next to a Country Bench!
+          const nearBench = structures.some(
+            (s) => s.type === 'bench' && Math.hypot(s.x - farmer.x, s.y - farmer.y) <= 3.5,
+          );
+          const regenRate = nearBench ? 16 : 8;
+          farmer.stamina = Math.min(MAX_STAMINA, (farmer.stamina ?? MAX_STAMINA) + regenRate * dt);
         }
       }
 
@@ -2326,6 +2483,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       tooltipThrottle += dt;
       if (tooltipThrottle >= 0.25) {
         tooltipThrottle = 0;
+        setStamina(Math.round(farmerRef.current.stamina ?? MAX_STAMINA));
+        setExhaustedSec(Math.ceil(farmerRef.current.exhaustedTimer ?? 0));
+        setRefreshedSec(Math.ceil(farmerRef.current.refreshedTimer ?? 0));
         setCraftingTick((t) => (structuresRef.current.some((s) => s.crafting) ? t + 1 : t));
         const aUid = hoveredAnimalUidRef.current;
         if (aUid !== null) {
@@ -2412,6 +2572,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   }>({ active: false, dragged: false, startGx: -1, startGy: -1, visited: new Set() });
 
   const enqueueBrushTiles = useCallback((gx: number, gy: number) => {
+    if ((farmerRef.current.exhaustedTimer ?? 0) > 0) return;
     const tool = activeToolRef.current;
     const isFarmingTool =
       tool === 'smart' || tool === 'plow' || tool === 'plant' || tool === 'water' || tool === 'harvest';
@@ -3126,6 +3287,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         farmer={farmerConfig}
         coins={coins}
         xp={xp}
+        stamina={stamina}
+        exhaustedSec={exhaustedSec}
+        refreshedSec={refreshedSec}
+        lemonades={lemonades}
         seeds={seeds}
         harvest={harvest}
         treeSaplings={treeSaplings}
@@ -3152,6 +3317,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onSelectTree={setSelectedTree}
         onSelectStructure={setSelectedStructure}
         onCycleBrushSize={handleCycleBrushSize}
+        onDrinkLemonade={handleDrinkLemonade}
         onOpenMarket={setMarketTab}
         onOpenOrders={() => setShowOrders(true)}
         onOpenRibbons={() => setShowRibbons(true)}
@@ -3220,6 +3386,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         <MarketModal
           initialTab={marketTab}
           coins={coins}
+          lemonades={lemonades}
           seeds={seeds}
           harvest={harvest}
           treeSaplings={treeSaplings}
@@ -3234,6 +3401,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           masteryCounts={masteryCounts}
           marketBulletin={marketBulletin}
           onBuySeed={handleBuySeed}
+          onBuyLemonade={handleBuyLemonade}
           onBuyAnimal={handleBuyAnimal}
           onBuyTree={handleBuyTree}
           onBuyStructure={handleBuyStructure}

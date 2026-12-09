@@ -230,6 +230,16 @@ export const ARTISAN_RECIPES: ArtisanRecipe[] = [
     xp: 45,
   },
   {
+    id: 'strawberry_lemonade',
+    building: 'press',
+    name: 'Strawberry Lemonade',
+    emoji: '🍹',
+    ingredients: [{ itemType: 'crop', id: 'strawberry', qty: 2 }],
+    craftSeconds: 20,
+    sellPrice: 280,
+    xp: 22,
+  },
+  {
     id: 'wool_scarf',
     building: 'loom',
     name: 'Cozy Wool Scarf',
@@ -485,6 +495,10 @@ export const STRUCTURE_MAP: Record<StructureId, StructureDef> = STRUCTURES.reduc
 
 export const COOP_SPEED_MULTIPLIER = 1.35;
 export const PASTURE_SPEED_MULTIPLIER = 1.25;
+export const MAX_STAMINA = 100;
+export const EXHAUSTED_REST_SECONDS = 6;
+export const LEMONADE_COST = 25;
+export const LEMONADE_PACK_COST = 110;
 
 export function createEmptyTreeSaplings(): Record<TreeId, number> {
   return { apple: 0, orange: 0, cherry: 0 };
@@ -533,5 +547,6 @@ export function createEmptyGoods(): Record<GoodId, number> {
     wool_scarf: 0,
     country_quilt: 0,
     berry_sweater: 0,
+    strawberry_lemonade: 0,
   };
 }

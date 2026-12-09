@@ -20,6 +20,10 @@ interface GameHudProps {
   farmer: FarmerConfig;
   coins: number;
   xp: number;
+  stamina: number;
+  exhaustedSec: number;
+  refreshedSec: number;
+  lemonades: number;
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
   treeSaplings: Record<TreeId, number>;
@@ -46,6 +50,7 @@ interface GameHudProps {
   onSelectTree: (treeId: TreeId) => void;
   onSelectStructure: (structureId: StructureId) => void;
   onCycleBrushSize: () => void;
+  onDrinkLemonade: () => void;
   onOpenMarket: (tab: MarketTab) => void;
   onOpenOrders: () => void;
   onOpenRibbons: () => void;
@@ -65,6 +70,10 @@ export const GameHud: React.FC<GameHudProps> = ({
   farmer,
   coins,
   xp,
+  stamina,
+  exhaustedSec,
+  refreshedSec,
+  lemonades,
   seeds,
   harvest,
   treeSaplings,
@@ -91,6 +100,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onSelectTree,
   onSelectStructure,
   onCycleBrushSize,
+  onDrinkLemonade,
   onOpenMarket,
   onOpenOrders,
   onOpenRibbons,
@@ -171,6 +181,99 @@ export const GameHud: React.FC<GameHudProps> = ({
             <span style={{ fontSize: 17, fontWeight: 900, color: '#854d0e' }}>
               {coins.toLocaleString()}
             </span>
+          </div>
+
+          <div
+            className="hud-pill"
+            style={{
+              background:
+                exhaustedSec > 0
+                  ? '#fee2e2'
+                  : refreshedSec > 0
+                    ? '#fef9c3'
+                    : '#f0fdf4',
+              borderColor:
+                exhaustedSec > 0
+                  ? '#dc2626'
+                  : refreshedSec > 0
+                    ? '#eab308'
+                    : '#16a34a',
+              gap: 8,
+              padding: '4px 8px 4px 10px',
+            }}
+            title="Farmer Stamina — Dashing & chores use energy. Stand still (2× faster near a 🪑 Country Bench) or sip 🍋 Lemonade (L key)!"
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 68 }}>
+              <div
+                style={{
+                  fontSize: 11,
+                  fontWeight: 900,
+                  lineHeight: 1,
+                  color:
+                    exhaustedSec > 0
+                      ? '#b91c1c'
+                      : refreshedSec > 0
+                        ? '#a16207'
+                        : '#166534',
+                }}
+              >
+                {exhaustedSec > 0
+                  ? `😮‍💨 Rest ${exhaustedSec}s`
+                  : refreshedSec > 0
+                    ? `✨ Sprint ${refreshedSec}s`
+                    : `⚡ ${stamina}%`}
+              </div>
+              <div
+                style={{
+                  width: 68,
+                  height: 7,
+                  borderRadius: 999,
+                  background: 'rgba(0,0,0,0.12)',
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    width: `${Math.max(0, Math.min(100, stamina))}%`,
+                    height: '100%',
+                    borderRadius: 999,
+                    background:
+                      exhaustedSec > 0 || stamina < 20
+                        ? '#ef4444'
+                        : stamina < 45
+                          ? '#f59e0b'
+                          : refreshedSec > 0
+                            ? '#eab308'
+                            : '#22c55e',
+                    transition: 'width 0.2s ease',
+                  }}
+                />
+              </div>
+            </div>
+            <button
+              onClick={onDrinkLemonade}
+              style={{
+                border: '1.5px solid #ca8a04',
+                background:
+                  (goods.strawberry_lemonade || 0) > 0
+                    ? '#fce7f3'
+                    : lemonades > 0
+                      ? '#fef08a'
+                      : '#f3f4f6',
+                color: '#713f12',
+                borderRadius: 999,
+                padding: '3px 9px',
+                fontSize: 12,
+                fontWeight: 900,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+              title="Press L or click to sip Lemonade (+60 ⚡ & 15s Sprint, or Full ⚡ & 25s Sprint with 🍹 Strawberry Lemonade!)"
+            >
+              {(goods.strawberry_lemonade || 0) > 0
+                ? `🍹 ×${goods.strawberry_lemonade}`
+                : `🍋 ×${lemonades}`}
+            </button>
           </div>
 
           <button className="hud-btn accent-red" onClick={() => onOpenMarket('sell')}>

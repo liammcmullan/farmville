@@ -25,6 +25,7 @@ import {
   drawCountryBench,
   drawDecor,
   drawFarmer,
+  drawFarmerStatusEffects,
   drawFlowerbed,
   drawGopher,
   drawGrainSilo,
@@ -467,6 +468,16 @@ export function renderFarmWorld(params: RenderParams): void {
     depth: farmer.x + farmer.y + 0.3,
     draw: () => {
       drawFarmer(ctx, farmerConfig, farmer, farmerWorld.x, farmerWorld.y, 1.08);
+      if ((farmer.exhaustedTimer ?? 0) > 0 || (farmer.refreshedTimer ?? 0) > 0) {
+        drawFarmerStatusEffects(
+          ctx,
+          farmer.exhaustedTimer ?? 0,
+          farmer.refreshedTimer ?? 0,
+          farmerWorld.x,
+          farmerWorld.y,
+          time,
+        );
+      }
       if (mudCloudActive) {
         drawPersonalStormCloud(ctx, farmerWorld.x, farmerWorld.y, time);
       }
