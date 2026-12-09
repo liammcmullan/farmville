@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { getGrowthStage, isCropWithered } from '../data/crops';
 import { Camera, gridToWorld } from '../engine/iso';
-import { WORLD_SIZE } from '../state/storage';
 import { AnimalEntity, FarmerEntity, PlacedStructure, TileData } from '../types/game';
 
 interface MinimapProps {
@@ -40,11 +39,12 @@ export const Minimap: React.FC<MinimapProps> = ({
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, SIZE, SIZE);
 
-          const cell = SIZE / WORLD_SIZE;
           const grid = gridRef.current;
+          const worldSize = grid.length || 24;
+          const cell = SIZE / worldSize;
 
-          for (let y = 0; y < WORLD_SIZE; y++) {
-            for (let x = 0; x < WORLD_SIZE; x++) {
+          for (let y = 0; y < worldSize; y++) {
+            for (let x = 0; x < worldSize; x++) {
               const t = grid[y][x];
               let color = '#5ab83a';
               if (t.kind === 'water') color = '#38bdf8';
@@ -141,19 +141,23 @@ export const Minimap: React.FC<MinimapProps> = ({
   }, [gridRef, animalsRef, structuresRef, farmerRef, cameraRef]);
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const worldSize = gridRef.current.length || 24;
     const rect = e.currentTarget.getBoundingClientRect();
-    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * WORLD_SIZE);
-    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * WORLD_SIZE);
-    const clampedX = Math.max(0, Math.min(WORLD_SIZE - 1, gx));
-    const clampedY = Math.max(0, Math.min(WORLD_SIZE - 1, gy));
-    // Verify gridToWorld import used cleanly
+    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * worldSize);
+    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * worldSize);
+    const clampedX = Math.max(0, Math.min(worldSize - 1, gx));
+    const clampedY = Math.max(0, Math.min(worldSize - 1, gy));
     void gridToWorld;
     onJumpToGrid(clampedX, clampedY);
   };
 
+  const displaySize = gridRef.current.length || 24;
+
   return (
     <div className="minimap-wrap" title="Click anywhere on the minimap to pan camera">
-      <div className="minimap-title">🗺️ Farm Map (24×24)</div>
+      <div className="minimap-title">
+        🗺️ Farm Map ({displaySize}×{displaySize})
+      </div>
       <canvas
         ref={canvasRef}
         onClick={handleClick}

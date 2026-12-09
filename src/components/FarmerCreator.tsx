@@ -1,11 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { drawFarmer } from '../engine/sprites';
-import { FarmerConfig, HairStyle, HatStyle } from '../types/game';
+import { FARM_SIZE_OPTIONS } from '../state/storage';
+import { FarmerConfig, FarmSizeOption, HairStyle, HatStyle } from '../types/game';
 
 interface FarmerCreatorProps {
   initialConfig: FarmerConfig;
+  initialWorldSize?: FarmSizeOption;
+  showSizePicker?: boolean;
   submitLabel: string;
-  onSubmit: (config: FarmerConfig) => void;
+  onSubmit: (config: FarmerConfig, worldSize: FarmSizeOption) => void;
   onCancel: () => void;
 }
 
@@ -30,11 +33,14 @@ const HAT_STYLES: Array<{ id: HatStyle; label: string }> = [
 
 export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
   initialConfig,
+  initialWorldSize = 24,
+  showSizePicker = false,
   submitLabel,
   onSubmit,
   onCancel,
 }) => {
   const [config, setConfig] = useState<FarmerConfig>(initialConfig);
+  const [worldSize, setWorldSize] = useState<FarmSizeOption>(initialWorldSize);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -83,11 +89,14 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({
-      ...config,
-      name: config.name.trim() || 'Sunny',
-      farmName: config.farmName.trim() || 'Sunny Acres',
-    });
+    onSubmit(
+      {
+        ...config,
+        name: config.name.trim() || 'Sunny',
+        farmName: config.farmName.trim() || 'Sunny Acres',
+      },
+      worldSize,
+    );
   };
 
   return (
@@ -251,6 +260,32 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
                 </div>
               </div>
             </div>
+
+            {showSizePicker && (
+              <div className="field-group">
+                <label className="field-label">🗺️ Farm Space Size</label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+                  {FARM_SIZE_OPTIONS.map((opt) => (
+                    <button
+                      type="button"
+                      key={opt.size}
+                      className={`pill-btn ${worldSize === opt.size ? 'active' : ''}`}
+                      style={{
+                        borderRadius: 12,
+                        padding: '8px 10px',
+                        textAlign: 'left',
+                      }}
+                      onClick={() => setWorldSize(opt.size)}
+                    >
+                      <div style={{ fontWeight: 900, fontSize: 13 }}>{opt.label}</div>
+                      <div style={{ fontSize: 10, opacity: 0.85, marginTop: 2 }}>
+                        {opt.subtitle}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
               <button type="submit" className="btn-primary" style={{ minWidth: 220 }}>

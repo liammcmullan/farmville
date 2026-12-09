@@ -294,8 +294,22 @@ export interface Particle {
   maxLife: number;
 }
 
+export type FarmSizeOption = 24 | 36 | 48;
+
+export interface SaveSlotSummary {
+  slotId: number;
+  farmName: string;
+  farmerName: string;
+  worldSize: FarmSizeOption;
+  coins: number;
+  xp: number;
+  savedAt: number;
+}
+
 export interface GameSaveState {
   version: number;
+  /** Grid dimension (24 = Classic, 36 = Grand Ranch, 48 = Mega Estate) */
+  worldSize?: FarmSizeOption;
   farmer: FarmerConfig;
   coins: number;
   xp: number;

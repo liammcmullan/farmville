@@ -1,0 +1,214 @@
+import React from 'react';
+import { getLevelFromXp } from '../data/crops';
+import { SaveSlotSummary } from '../types/game';
+
+interface SaveSlotsModalProps {
+  mode: 'menu' | 'ingame';
+  slots: Array<SaveSlotSummary | null>;
+  activeSlotId: number;
+  autosaveEnabled: boolean;
+  onToggleAutosave: () => void;
+  onLoadSlot: (slotId: number) => void;
+  onSaveToSlot?: (slotId: number) => void;
+  onNewInSlot?: (slotId: number) => void;
+  onDeleteSlot: (slotId: number) => void;
+  onClose: () => void;
+}
+
+function formatSavedTime(ts: number): string {
+  try {
+    return new Date(ts).toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return 'Recently';
+  }
+}
+
+export const SaveSlotsModal: React.FC<SaveSlotsModalProps> = ({
+  mode,
+  slots,
+  activeSlotId,
+  autosaveEnabled,
+  onToggleAutosave,
+  onLoadSlot,
+  onSaveToSlot,
+  onNewInSlot,
+  onDeleteSlot,
+  onClose,
+}) => {
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-card" style={{ maxWidth: 660 }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: 22 }}>💾 Save Game Slots</h2>
+            {mode === 'ingame' && (
+              <span
+                style={{
+                  background: 'rgba(0,0,0,0.28)',
+                  color: '#fde047',
+                  padding: '3px 10px',
+                  borderRadius: 999,
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                Active: Slot {activeSlotId}
+              </span>
+            )}
+          </div>
+          <button className="btn-wood" style={{ padding: '4px 12px' }} onClick={onClose}>
+            ✕
+          </button>
+        </div>
+
+        <div className="modal-body">
+          {/* Autosave Toggle Bar */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: '#fffdf7',
+              border: '2px solid #dcc7a1',
+              borderRadius: 14,
+              padding: '10px 14px',
+              marginBottom: 14,
+              gap: 10,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 14 }}>
+                🔄 Automatic Save ({autosaveEnabled ? 'ON' : 'OFF'})
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 700 }}>
+                Automatically saves your active slot every 15 seconds and after major farm actions.
+              </div>
+            </div>
+            <button
+              className={autosaveEnabled ? 'btn-primary' : 'btn-wood'}
+              style={{ padding: '7px 16px', fontSize: 13 }}
+              onClick={onToggleAutosave}
+            >
+              {autosaveEnabled ? '✓ Autosave ON' : 'Autosave OFF'}
+            </button>
+          </div>
+
+          {/* 4 Save Slots */}
+          <div style={{ display: 'grid', gap: 10 }}>
+            {slots.map((slot, idx) => {
+              const slotNum = idx + 1;
+              const isCurrent = mode === 'ingame' && slotNum === activeSlotId;
+              const level = slot ? getLevelFromXp(slot.xp).level : 0;
+
+              return (
+                <div
+                  key={slotNum}
+                  className="crop-card"
+                  style={{
+                    borderColor: isCurrent ? '#16a34a' : '#dcc7a1',
+                    background: isCurrent ? '#f0fdf4' : '#fffdf7',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: 10,
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span
+                          className="cat-tag"
+                          style={{
+                            background: isCurrent ? '#dcfce7' : '#f3e4c3',
+                            color: isCurrent ? '#166534' : '#6b4e35',
+                          }}
+                        >
+                          Slot {slotNum} {isCurrent ? '· Active' : ''}
+                        </span>
+                        <strong style={{ fontSize: 16 }}>
+                          {slot ? slot.farmName : 'Empty Save Slot'}
+                        </strong>
+                      </div>
+                      {slot ? (
+                        <div
+                          style={{
+                            fontSize: 12,
+                            color: 'var(--muted)',
+                            fontWeight: 700,
+                            marginTop: 4,
+                          }}
+                        >
+                          👨‍🌾 {slot.farmerName} · Lvl {level} · 🪙 {slot.coins.toLocaleString()} · 🗺️{' '}
+                          {slot.worldSize}×{slot.worldSize} · Saved {formatSavedTime(slot.savedAt)}
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                          Available for a new homestead or Save As copy.
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {mode === 'ingame' && onSaveToSlot && (
+                        <button
+                          className="btn-gold"
+                          style={{ padding: '6px 12px', fontSize: 12 }}
+                          onClick={() => onSaveToSlot(slotNum)}
+                        >
+                          💾 {slot ? 'Overwrite' : 'Save Here'}
+                        </button>
+                      )}
+                      {slot && (
+                        <button
+                          className="btn-primary"
+                          style={{ padding: '6px 14px', fontSize: 12 }}
+                          onClick={() => onLoadSlot(slotNum)}
+                        >
+                          ▶ Load
+                        </button>
+                      )}
+                      {!slot && mode === 'menu' && onNewInSlot && (
+                        <button
+                          className="btn-primary"
+                          style={{ padding: '6px 14px', fontSize: 12 }}
+                          onClick={() => onNewInSlot(slotNum)}
+                        >
+                          🌱 New Farm
+                        </button>
+                      )}
+                      {slot && (
+                        <button
+                          className="btn-wood"
+                          style={{
+                            padding: '6px 10px',
+                            fontSize: 12,
+                            background: '#991b1b',
+                            borderColor: '#7f1d1d',
+                          }}
+                          onClick={() => onDeleteSlot(slotNum)}
+                          title={`Delete Slot ${slotNum}`}
+                        >
+                          🗑️
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

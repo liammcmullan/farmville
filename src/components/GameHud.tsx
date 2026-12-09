@@ -33,6 +33,9 @@ interface GameHudProps {
   herdingAnimalLabel: string | null;
   readyOrderCount: number;
   activeBirdCount: number;
+  activeSlotId: number;
+  autosaveEnabled: boolean;
+  saveStatusText: string;
   muted: boolean;
   musicMuted: boolean;
   onSelectTool: (tool: ToolType) => void;
@@ -43,6 +46,8 @@ interface GameHudProps {
   onOpenMarket: (tab: MarketTab) => void;
   onOpenOrders: () => void;
   onOpenRibbons: () => void;
+  onOpenSaveSlots: () => void;
+  onQuickSave: () => void;
   onCustomizeFarmer: () => void;
   onCenterFarmer: () => void;
   onZoom: (delta: number) => void;
@@ -71,6 +76,9 @@ export const GameHud: React.FC<GameHudProps> = ({
   herdingAnimalLabel,
   readyOrderCount,
   activeBirdCount,
+  activeSlotId,
+  autosaveEnabled,
+  saveStatusText,
   muted,
   musicMuted,
   onSelectTool,
@@ -81,6 +89,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   onOpenMarket,
   onOpenOrders,
   onOpenRibbons,
+  onOpenSaveSlots,
+  onQuickSave,
   onCustomizeFarmer,
   onCenterFarmer,
   onZoom,
@@ -202,6 +212,21 @@ export const GameHud: React.FC<GameHudProps> = ({
         </div>
 
         <div className="hud-group">
+          <button
+            className="hud-btn"
+            onClick={onQuickSave}
+            title={`Quick Save to Slot ${activeSlotId} (${autosaveEnabled ? 'Autosave ON' : 'Autosave OFF'})`}
+            style={{ background: '#f0fdf4', borderColor: '#16a34a', color: '#14532d' }}
+          >
+            💾 {saveStatusText}
+          </button>
+          <button
+            className="hud-btn"
+            onClick={onOpenSaveSlots}
+            title="Manage Save Slots & Autosave"
+          >
+            📂 Slots
+          </button>
           <button className="hud-btn" onClick={onCustomizeFarmer} title="Customize Farmer">
             👨‍🌾 Farmer
           </button>

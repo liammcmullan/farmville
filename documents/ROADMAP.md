@@ -42,6 +42,12 @@
 - **📰 Dynamic Market Bulletin**: Rotates every 4 minutes with **2 Booming `+50%` Festival items** and **1 Surplus `-20%` item**, displayed live in the HUD ticker and Barn.
 - **🏅 Mastery Ribbons**: Classic FarmVille Bronze (`10`), Silver (`30`), and Gold (`75`) ribbons for every crop, livestock product, orchard fruit, and artisan good granting permanent sell-price (`+10%` / `+20%` / `+35%`) and growth/craft speed (`+10%` / `+20%`) perks.
 
+### v1.6.0 — Save Game Slots, Autosave & Very Large Farm Sizes
+- **4 Save Game Slots**: Create, load, overwrite, copy ("Save As"), and delete up to 4 separate farms from both the Main Menu and in-game HUD (with automatic migration of earlier single-slot saves into Slot 1).
+- **Autosave & Quick Save**: Toggleable automatic saving every 15 seconds (and on major farm actions) plus a one-click `💾` Quick Save button with live status toast.
+- **Very Large Farm Sizes**: Choose **Classic (`24×24`)**, **Grand Ranch (`36×36`)**, or **Mega Estate (`48×48` — 2,304 tiles!)** when creating a new farm, backed by viewport-culled Canvas 2D rendering and dynamic minimap scaling.
+- **Categorized Build Drawer**: Compact 3-tab Build drawer (**Pens & Fences**, **Farm Gear**, **Artisan**) that never overlaps the Minimap.
+
 ---
 
 ## Upcoming Planned Features

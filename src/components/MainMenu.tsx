@@ -3,7 +3,9 @@ import React from 'react';
 interface MainMenuProps {
   hasSave: boolean;
   savedFarmName?: string;
+  activeSlotId: number;
   onContinue: () => void;
+  onOpenSaveSlots: () => void;
   onNewGame: () => void;
   onAbout: () => void;
 }
@@ -11,7 +13,9 @@ interface MainMenuProps {
 export const MainMenu: React.FC<MainMenuProps> = ({
   hasSave,
   savedFarmName,
+  activeSlotId,
   onContinue,
+  onOpenSaveSlots,
   onNewGame,
   onAbout,
 }) => {
@@ -31,11 +35,15 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         <div className="menu-actions">
           {hasSave && (
             <button className="btn-primary" onClick={onContinue}>
-              🚜 Continue {savedFarmName ? `“${savedFarmName}”` : 'Farm'}
+              🚜 Continue Slot {activeSlotId}
+              {savedFarmName ? ` — “${savedFarmName}”` : ''}
             </button>
           )}
           <button className={hasSave ? 'btn-gold' : 'btn-primary'} onClick={onNewGame}>
             🌱 {hasSave ? 'Start New Farm' : 'Create Your Farmer & Play'}
+          </button>
+          <button className="btn-wood" onClick={onOpenSaveSlots}>
+            💾 Save Slots &amp; Autosave
           </button>
           <button className="btn-wood" onClick={onAbout}>
             ℹ️ About

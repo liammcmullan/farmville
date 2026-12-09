@@ -39,10 +39,12 @@ import { music } from '../engine/music';
 import { BuildPreview, renderFarmWorld } from '../engine/renderer';
 import { sound } from '../engine/sound';
 import {
+  deleteSlotState,
   hydrateWorldFromSave,
-  saveGameState,
+  listSaveSlots,
+  normalizeWorldSize,
+  saveSlotState,
   serializeWorldTiles,
-  WORLD_SIZE,
 } from '../state/storage';
 import {
   AnimalEntity,
@@ -72,10 +74,16 @@ import { MarketModal, MarketTab } from './MarketModal';
 import { Minimap } from './Minimap';
 import { OrderBoardModal } from './OrderBoardModal';
 import { RibbonsModal } from './RibbonsModal';
+import { SaveSlotsModal } from './SaveSlotsModal';
 
 interface FarmCanvasProps {
+  activeSlotId: number;
   initialSave: GameSaveState;
   farmerConfig: FarmerConfig;
+  autosaveEnabled: boolean;
+  onToggleAutosave: () => void;
+  onSwitchSlot: (slotId: number) => void;
+  onSlotsMutated: () => void;
   onCustomizeFarmer: () => void;
   onAbout: () => void;
   onMainMenu: () => void;
@@ -140,12 +148,13 @@ function canPlaceStructureAt(
   gx: number,
   gy: number,
 ): boolean {
+  const worldSize = grid.length;
   const def = STRUCTURE_MAP[type];
   for (let dy = 0; dy < def.height; dy++) {
     for (let dx = 0; dx < def.width; dx++) {
       const x = gx + dx;
       const y = gy + dy;
-      if (x < 0 || y < 0 || x >= WORLD_SIZE || y >= WORLD_SIZE) return false;
+      if (x < 0 || y < 0 || x >= worldSize || y >= worldSize) return false;
       if (!isOpenGrass(grid, x, y)) return false;
       if (tileHasStructure(structures, x, y)) return false;
     }
@@ -179,13 +188,19 @@ function getFertilitySpeedMultiplier(fertility?: SoilFertility): number {
 }
 
 export const FarmCanvas: React.FC<FarmCanvasProps> = ({
+  activeSlotId,
   initialSave,
   farmerConfig,
+  autosaveEnabled,
+  onToggleAutosave,
+  onSwitchSlot,
+  onSlotsMutated,
   onCustomizeFarmer,
   onAbout,
   onMainMenu,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const worldSize = normalizeWorldSize(initialSave.worldSize);
 
   // React UI state
   const [coins, setCoins] = useState(initialSave.coins);
@@ -214,6 +229,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
   const [showOrders, setShowOrders] = useState(false);
   const [showRibbons, setShowRibbons] = useState(false);
+  const [showSaveSlots, setShowSaveSlots] = useState(false);
+  const [saveSlotsTick, setSaveSlotsTick] = useState(0);
+  const [saveStatusText, setSaveStatusText] = useState(
+    autosaveEnabled ? `Auto · S${activeSlotId}` : `Save S${activeSlotId}`,
+  );
   const [tractorLevel, setTractorLevel] = useState<TractorLevel>(initialSave.tractorLevel || 1);
   const [brushSize, setBrushSize] = useState<TractorLevel>(initialSave.tractorLevel || 1);
   const [masteryCounts, setMasteryCounts] = useState<Record<string, number>>(
@@ -249,6 +269,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const brushSizeRef = useRef(brushSize);
   const masteryCountsRef = useRef(masteryCounts);
   const marketBulletinRef = useRef(marketBulletin);
+  const autosaveEnabledRef = useRef(autosaveEnabled);
+  const activeSlotIdRef = useRef(activeSlotId);
+
+  useEffect(() => {
+    autosaveEnabledRef.current = autosaveEnabled;
+    setSaveStatusText(autosaveEnabled ? `Auto · S${activeSlotId}` : `Save S${activeSlotId}`);
+  }, [autosaveEnabled, activeSlotId]);
+
+  useEffect(() => {
+    activeSlotIdRef.current = activeSlotId;
+  }, [activeSlotId]);
   const structuresRef = useRef<PlacedStructure[]>(
     (initialSave.structures || []).map((s) => ({ ...s })),
   );
@@ -383,9 +414,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animalListVersion]);
 
-  const persistSave = useCallback(() => {
-    saveGameState({
-      version: 1,
+  const buildCurrentSavePayload = useCallback((): GameSaveState => {
+    return {
+      version: 2,
+      worldSize,
       farmer: farmerConfigRef.current,
       coins: coinsRef.current,
       xp: xpRef.current,
@@ -415,17 +447,46 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         y: Math.round(farmerRef.current.y),
       },
       savedAt: Date.now(),
-    });
-  }, []);
+    };
+  }, [worldSize]);
 
-  // Periodic auto-save & save on unmount
+  const saveToSlotNow = useCallback(
+    (slotId: number, showToast = false) => {
+      saveSlotState(slotId, buildCurrentSavePayload());
+      setSaveSlotsTick((v) => v + 1);
+      onSlotsMutated();
+      if (showToast) {
+        setSaveStatusText(`✓ Saved S${slotId}!`);
+        window.setTimeout(() => {
+          setSaveStatusText(
+            autosaveEnabledRef.current
+              ? `Auto · S${activeSlotIdRef.current}`
+              : `Save S${activeSlotIdRef.current}`,
+          );
+        }, 1800);
+      }
+    },
+    [buildCurrentSavePayload, onSlotsMutated],
+  );
+
+  const persistSave = useCallback(() => {
+    if (!autosaveEnabledRef.current) return;
+    saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
+  }, [buildCurrentSavePayload]);
+
+  // Periodic Autosave (every 15s when enabled)
   useEffect(() => {
-    const id = window.setInterval(persistSave, 4000);
+    const id = window.setInterval(() => {
+      if (!autosaveEnabledRef.current) return;
+      saveToSlotNow(activeSlotIdRef.current, true);
+    }, 15000);
     return () => {
       window.clearInterval(id);
-      persistSave();
+      if (autosaveEnabledRef.current) {
+        saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
+      }
     };
-  }, [persistSave]);
+  }, [buildCurrentSavePayload, saveToSlotNow]);
 
   const addFloatingText = useCallback((gx: number, gy: number, text: string, color = '#fef08a') => {
     const pos = gridToWorld(gx, gy);
@@ -1058,8 +1119,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     for (const a of animalsRef.current) {
       pool.add(ANIMAL_MAP[a.type].productId);
     }
-    for (let y = 0; y < WORLD_SIZE; y++) {
-      for (let x = 0; x < WORLD_SIZE; x++) {
+    for (let y = 0; y < worldSize; y++) {
+      for (let x = 0; x < worldSize; x++) {
         const tr = gridRef.current[y][x].tree;
         if (tr) pool.add(TREE_MAP[tr.treeId].productId);
       }
@@ -1223,12 +1284,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     [getOwnedGoodsPool],
   );
 
-  // Camera helpers
-  const clampCamera = useCallback((cam: Camera) => {
-    cam.x = Math.max(-1350, Math.min(1350, cam.x));
-    cam.y = Math.max(-120, Math.min(1450, cam.y));
-    cam.zoom = Math.max(0.55, Math.min(1.65, cam.zoom));
-  }, []);
+  // Camera helpers scaled dynamically to farm worldSize (24x24, 36x36, or 48x48)
+  const clampCamera = useCallback(
+    (cam: Camera) => {
+      const maxX = worldSize * 56 + 120;
+      const maxY = worldSize * 56 + 140;
+      cam.x = Math.max(-maxX, Math.min(maxX, cam.x));
+      cam.y = Math.max(-140, Math.min(maxY, cam.y));
+      cam.zoom = Math.max(0.45, Math.min(1.65, cam.zoom));
+    },
+    [worldSize],
+  );
 
   const handleCenterFarmer = useCallback(() => {
     const pos = gridToWorld(farmerRef.current.x, farmerRef.current.y);
@@ -1310,8 +1376,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
-      for (let y = 0; y < WORLD_SIZE; y++) {
-        for (let x = 0; x < WORLD_SIZE; x++) {
+      for (let y = 0; y < worldSize; y++) {
+        for (let x = 0; x < worldSize; x++) {
           const tile = grid[y][x];
           const crop = tile.crop;
           if (crop) {
@@ -1348,8 +1414,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         birdSpawnTimerRef.current = 20 + Math.random() * 14;
         if (birdsRef.current.length < 3) {
           const unprotected: Array<{ x: number; y: number }> = [];
-          for (let y = 0; y < WORLD_SIZE; y++) {
-            for (let x = 0; x < WORLD_SIZE; x++) {
+          for (let y = 0; y < worldSize; y++) {
+            for (let x = 0; x < worldSize; x++) {
               const c = grid[y][x].crop;
               if (c && !isCropWithered(c) && !isProtectedByScarecrow(structures, x, y)) {
                 const alreadyTargeted = birdsRef.current.some(
@@ -1364,8 +1430,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             const edgeLeft = Math.random() > 0.5;
             birdsRef.current.push({
               uid: nextBirdUidRef.current++,
-              x: edgeLeft ? -2 : WORLD_SIZE + 2,
-              y: Math.max(0, Math.min(WORLD_SIZE - 1, target.y + (Math.random() * 6 - 3))),
+              x: edgeLeft ? -2 : worldSize + 2,
+              y: Math.max(0, Math.min(worldSize - 1, target.y + (Math.random() * 6 - 3))),
               targetX: target.x,
               targetY: target.y,
               state: 'flying_in',
@@ -1389,7 +1455,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           isProtectedByScarecrow(structures, Math.round(b.targetX), Math.round(b.targetY))
         ) {
           b.state = 'fleeing';
-          b.targetX = b.x < WORLD_SIZE / 2 ? -4 : WORLD_SIZE + 4;
+          b.targetX = b.x < worldSize / 2 ? -4 : worldSize + 4;
           b.targetY = -4;
           birdsChanged = true;
         }
@@ -1433,7 +1499,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
               spawnBurst(tile.x, tile.y, '#1f2937', 10);
               addFloatingText(tile.x, tile.y, '🐦‍⬛ Crow stole a crop!', '#fca5a5');
               b.state = 'fleeing';
-              b.targetX = WORLD_SIZE + 4;
+              b.targetX = worldSize + 4;
               b.targetY = -4;
               birdsChanged = true;
               persistSave();
@@ -1769,7 +1835,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       for (let dx = startOff; dx <= endOff; dx++) {
         const tx = gx + dx;
         const ty = gy + dy;
-        if (tx < 0 || ty < 0 || tx >= WORLD_SIZE || ty >= WORLD_SIZE) continue;
+        if (tx < 0 || ty < 0 || tx >= worldSize || ty >= worldSize) continue;
         const tile = gridRef.current[ty][tx];
         if (
           tile.kind === 'water' ||
@@ -1858,7 +1924,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     const gy = Math.round(g.y);
 
     // Click-and-drag row farming sweep!
-    if (farmDragRef.current.active && gx >= 0 && gy >= 0 && gx < WORLD_SIZE && gy < WORLD_SIZE) {
+    if (farmDragRef.current.active && gx >= 0 && gy >= 0 && gx < worldSize && gy < worldSize) {
       if (gx !== farmDragRef.current.startGx || gy !== farmDragRef.current.startGy) {
         if (!farmDragRef.current.dragged) {
           farmDragRef.current.dragged = true;
@@ -1891,7 +1957,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     }
     hoveredAnimalUidRef.current = null;
 
-    if (gx >= 0 && gy >= 0 && gx < WORLD_SIZE && gy < WORLD_SIZE) {
+    if (gx >= 0 && gy >= 0 && gx < worldSize && gy < worldSize) {
       hoveredTileRef.current = { x: gx, y: gy };
       const tile = gridRef.current[gy][gx];
       if (tile.crop) {
@@ -1957,7 +2023,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     );
     if (clickedBird) {
       clickedBird.state = 'fleeing';
-      clickedBird.targetX = clickedBird.x < WORLD_SIZE / 2 ? -4 : WORLD_SIZE + 4;
+      clickedBird.targetX = clickedBird.x < worldSize / 2 ? -4 : worldSize + 4;
       clickedBird.targetY = -4;
       xpRef.current += 3;
       setXp(xpRef.current);
@@ -1970,7 +2036,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
     // 1. Handle Build mode (place Coop, Pasture, Fence, Gate, Sprinkler, Scarecrow — or pick up 1x1 gear)
     if (activeToolRef.current === 'build') {
-      if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
+      if (gx < 0 || gy < 0 || gx >= worldSize || gy >= worldSize) return;
       const stType = selectedStructureRef.current;
       const existing = tileHasStructure(structuresRef.current, gx, gy);
 
@@ -2067,7 +2133,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       }
 
       // Drop selected animal at clicked Coop, Pasture, or grass tile
-      if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
+      if (gx < 0 || gy < 0 || gx >= worldSize || gy >= worldSize) return;
       const animal = animalsRef.current.find((a) => a.uid === currentHerdUid);
       if (!animal) {
         setHerdingAnimalUid(null);
@@ -2107,8 +2173,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           : undefined;
 
       if (nearbyCoop && animal.type === 'chicken') {
-        const destX = Math.min(WORLD_SIZE - 1, nearbyCoop.x + 2);
-        const destY = Math.min(WORLD_SIZE - 1, nearbyCoop.y + 1);
+        const destX = Math.min(worldSize - 1, nearbyCoop.x + 2);
+        const destY = Math.min(worldSize - 1, nearbyCoop.y + 1);
         animal.x = destX;
         animal.y = destY;
         animal.targetX = destX;
@@ -2152,7 +2218,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       return;
     }
 
-    if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
+    if (gx < 0 || gy < 0 || gx >= worldSize || gy >= worldSize) return;
 
     // 4. Clicking a Wooden Gate toggles it Open / Closed!
     const clickedStructure = tileHasStructure(structuresRef.current, gx, gy);
@@ -2190,8 +2256,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       (activeToolRef.current === 'smart' || activeToolRef.current === 'harvest')
     ) {
       queueRef.current.push({
-        x: Math.min(WORLD_SIZE - 1, clickedStructure.x + 2),
-        y: Math.min(WORLD_SIZE - 1, clickedStructure.y + 1),
+        x: Math.min(worldSize - 1, clickedStructure.x + 2),
+        y: Math.min(worldSize - 1, clickedStructure.y + 1),
         tool: activeToolRef.current,
         coopUid: clickedStructure.uid,
       });
@@ -2464,6 +2530,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         herdingAnimalLabel={herdingAnimalLabel}
         readyOrderCount={readyOrderCount}
         activeBirdCount={activeBirdCount}
+        activeSlotId={activeSlotId}
+        autosaveEnabled={autosaveEnabled}
+        saveStatusText={saveStatusText}
         muted={muted}
         musicMuted={musicMuted}
         onSelectTool={setActiveTool}
@@ -2474,6 +2543,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onOpenMarket={setMarketTab}
         onOpenOrders={() => setShowOrders(true)}
         onOpenRibbons={() => setShowRibbons(true)}
+        onOpenSaveSlots={() => {
+          setSaveSlotsTick((v) => v + 1);
+          setShowSaveSlots(true);
+        }}
+        onQuickSave={() => {
+          saveToSlotNow(activeSlotId, true);
+          sound.playCoin();
+        }}
         onCustomizeFarmer={onCustomizeFarmer}
         onCenterFarmer={handleCenterFarmer}
         onZoom={handleZoom}
@@ -2481,7 +2558,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onToggleMusic={handleToggleMusic}
         onAbout={onAbout}
         onMainMenu={() => {
-          persistSave();
+          if (autosaveEnabledRef.current) {
+            saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
+          }
           onMainMenu();
         }}
       />
@@ -2534,6 +2613,39 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
       {showRibbons && (
         <RibbonsModal masteryCounts={masteryCounts} onClose={() => setShowRibbons(false)} />
+      )}
+
+      {showSaveSlots && (
+        <SaveSlotsModal
+          mode="ingame"
+          slots={(() => {
+            void saveSlotsTick;
+            return listSaveSlots();
+          })()}
+          activeSlotId={activeSlotId}
+          autosaveEnabled={autosaveEnabled}
+          onToggleAutosave={onToggleAutosave}
+          onSaveToSlot={(slotNum) => {
+            saveToSlotNow(slotNum, true);
+            sound.playCoin();
+            addFloatingText(
+              farmerRef.current.x,
+              farmerRef.current.y,
+              `💾 Saved to Slot ${slotNum}!`,
+              '#bbf7d0',
+            );
+          }}
+          onLoadSlot={(slotNum) => {
+            setShowSaveSlots(false);
+            onSwitchSlot(slotNum);
+          }}
+          onDeleteSlot={(slotNum) => {
+            deleteSlotState(slotNum);
+            setSaveSlotsTick((v) => v + 1);
+            onSlotsMutated();
+          }}
+          onClose={() => setShowSaveSlots(false)}
+        />
       )}
 
       {activeCraftingUid !== null && (() => {

@@ -7,7 +7,8 @@ A cozy isometric 2.5D farming web game inspired by classic Zynga FarmVille, buil
 ## Features
 
 - **Customizable Farmer Creator**: Name your farmer and farm, and customize skin tone, hair style & color, hat (straw hat, farm cap, bonnet, or none), shirt, and overalls with a live animated preview.
-- **Sprawling Scrollable Farmland**: A `24 × 24` isometric tile meadow (wider and taller than a laptop screen) with a Red Barn, Seed Market Stand, cobblestone paths, farm pond, perimeter picket fences, trees, hay bales, and wildflowers.
+- **Sprawling Scrollable Farmland (3 Sizes)**: Choose **Classic (`24×24`)**, **Grand Ranch (`36×36`)**, or **Mega Estate (`48×48` — 2,304 tiles!)** with viewport-culled 60 FPS rendering, Red Barn, Seed Market Stand, cobblestone paths, farm pond, perimeter picket fences, trees, hay bales, and wildflowers.
+- **4 Save Game Slots & Autosave**: Manage up to **4 independent farms** (Load, Save As, Overwrite, Delete), with one-click Quick Save (`💾`) and toggleable **15-second Autosave** plus offline growth catch-up.
 - **Mouse-Driven Movement & Action Queue**: Left-click anywhere to walk your farmer there, or click multiple plots in sequence to plow, plant, water, and harvest automatically.
 - **Multi-Stage Plant Growth & Withering**: Custom isometric Canvas artwork for every stage — Untilled Grass, Plowed Soil, Planted Seeds, Sprouts, Growing Foliage, Ripe Sparkling Harvests, **Wilting Warnings**, and **Withered Crops** (if left unharvested too long, clear them to replant).
 - **Vegetables & Fruits Economy**: Start with **Carrots** (starter vegetable), harvest ripe crops, sell them at the Barn for coins, and buy seeds for **Tomatoes, Sweet Corn, Strawberries, Blueberries, Pumpkins, and Watermelons**.

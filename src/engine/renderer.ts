@@ -96,11 +96,19 @@ export function renderFarmWorld(params: RenderParams): void {
   ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-camera.x, -camera.y);
 
-  // 1. Draw all base tiles in diagonal painter's order
+  // Compute visible world-space bounding box for fast viewport culling on 36x36 / 48x48 farms
+  const margin = 160;
+  const minWX = camera.x - width / (2 * camera.zoom) - margin;
+  const maxWX = camera.x + width / (2 * camera.zoom) + margin;
+  const minWY = camera.y - height / (2 * camera.zoom) - margin;
+  const maxWY = camera.y + height / (2 * camera.zoom) + margin;
+
+  // 1. Draw visible base tiles in diagonal painter's order
   for (let y = 0; y < worldSize; y++) {
     for (let x = 0; x < worldSize; x++) {
-      const tile = grid[y][x];
       const { x: wx, y: wy } = gridToWorld(x, y);
+      if (wx < minWX || wx > maxWX || wy < minWY || wy > maxWY) continue;
+      const tile = grid[y][x];
       drawTileBase(ctx, tile, wx, wy, time);
     }
   }
@@ -212,7 +220,9 @@ export function renderFarmWorld(params: RenderParams): void {
   for (let y = 0; y < worldSize; y++) {
     for (let x = 0; x < worldSize; x++) {
       const tile = grid[y][x];
+      if (!tile.crop && !tile.tree && !tile.decor) continue;
       const { x: wx, y: wy } = gridToWorld(x, y);
+      if (wx < minWX || wx > maxWX || wy < minWY || wy > maxWY) continue;
       if (tile.crop) {
         const c = tile.crop;
         drawables.push({
