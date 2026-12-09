@@ -1032,11 +1032,30 @@ export function drawFarmer(
   ctx.roundRect(-10, -33, 20, 20, 6);
   ctx.fill();
 
-  // Overalls bib & straps
+  const isGirl = config.gender === 'girl';
+
+  // Overalls bib & straps (with flared country overall skirt for Girl farmer!)
   ctx.fillStyle = config.overallsColor;
-  ctx.beginPath();
-  ctx.roundRect(-9, -24, 18, 12, 4);
-  ctx.fill();
+  if (isGirl) {
+    ctx.beginPath();
+    ctx.moveTo(-9, -24);
+    ctx.lineTo(9, -24);
+    ctx.lineTo(13, -10);
+    ctx.lineTo(-13, -10);
+    ctx.closePath();
+    ctx.fill();
+    // Cute white country ruffle hem
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-12.5, -10);
+    ctx.lineTo(12.5, -10);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.roundRect(-9, -24, 18, 12, 4);
+    ctx.fill();
+  }
   ctx.fillRect(-7, -32, 3.5, 10);
   ctx.fillRect(3.5, -32, 3.5, 10);
   // Gold overall buttons
@@ -1075,8 +1094,20 @@ export function drawFarmer(
   ctx.arc(4.5, -43, 1.6, 0, Math.PI * 2);
   ctx.fill();
 
+  if (isGirl) {
+    // Cute tiny eyelashes
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-4.4, -44.2);
+    ctx.lineTo(-5.8, -45.4);
+    ctx.moveTo(5.8, -44.2);
+    ctx.lineTo(7.2, -45.4);
+    ctx.stroke();
+  }
+
   // Rosy cheeks
-  ctx.fillStyle = 'rgba(244, 114, 182, 0.35)';
+  ctx.fillStyle = isGirl ? 'rgba(244, 114, 182, 0.5)' : 'rgba(244, 114, 182, 0.35)';
   ctx.beginPath();
   ctx.arc(-5.5, -40, 2.2, 0, Math.PI * 2);
   ctx.arc(6.5, -40, 2.2, 0, Math.PI * 2);

@@ -257,10 +257,12 @@ export interface CropDef {
 
 export type HatStyle = 'straw' | 'cap' | 'bonnet' | 'none';
 export type HairStyle = 'short' | 'bob' | 'ponytail' | 'curly';
+export type FarmerGender = 'boy' | 'girl';
 
 export interface FarmerConfig {
   name: string;
   farmName: string;
+  gender?: FarmerGender;
   skinTone: string;
   hairStyle: HairStyle;
   hairColor: string;

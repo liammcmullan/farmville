@@ -166,6 +166,7 @@ export const App: React.FC = () => {
       const changed =
         farmer.name !== prev.name ||
         farmer.farmName !== prev.farmName ||
+        (farmer.gender || 'boy') !== (prev.gender || 'boy') ||
         farmer.skinTone !== prev.skinTone ||
         farmer.hairStyle !== prev.hairStyle ||
         farmer.hairColor !== prev.hairColor ||

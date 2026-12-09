@@ -52,6 +52,7 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
   const hasChanges =
     (config.name.trim() || 'Sunny') !== initialConfig.name ||
     (config.farmName.trim() || 'Sunny Acres') !== initialConfig.farmName ||
+    (config.gender || 'boy') !== (initialConfig.gender || 'boy') ||
     config.skinTone !== initialConfig.skinTone ||
     config.hairStyle !== initialConfig.hairStyle ||
     config.hairColor !== initialConfig.hairColor ||
@@ -132,7 +133,11 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
         >
           <div>
             <h2 style={{ margin: 0, fontSize: 28, color: 'var(--wood-dark)' }}>
-              {editCost > 0 ? '🎩 Town Tailor & Name Deed' : '👨‍🌾 Create Your Farmer'}
+              {editCost > 0
+                ? '🎩 Town Tailor & Name Deed'
+                : config.gender === 'girl'
+                  ? '👩‍🌾 Create Your Farmer'
+                  : '👨‍🌾 Create Your Farmer'}
             </h2>
             <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: 14, fontWeight: 700 }}>
               {editCost > 0
@@ -167,6 +172,42 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
           </div>
 
           <div>
+            <div className="field-group">
+              <label className="field-label">Choose Your Farmer</label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <button
+                  type="button"
+                  className={`pill-btn ${(config.gender || 'boy') === 'boy' ? 'active' : ''}`}
+                  style={{ padding: '9px 12px', fontSize: 14, fontWeight: 800, borderRadius: 12 }}
+                  onClick={() =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      gender: 'boy',
+                      hairStyle: prev.hairStyle === 'ponytail' ? 'short' : prev.hairStyle,
+                      hat: prev.hat === 'bonnet' ? 'straw' : prev.hat,
+                    }))
+                  }
+                >
+                  👨‍🌾 Boy Farmer
+                </button>
+                <button
+                  type="button"
+                  className={`pill-btn ${config.gender === 'girl' ? 'active' : ''}`}
+                  style={{ padding: '9px 12px', fontSize: 14, fontWeight: 800, borderRadius: 12 }}
+                  onClick={() =>
+                    setConfig((prev) => ({
+                      ...prev,
+                      gender: 'girl',
+                      hairStyle: prev.hairStyle === 'short' ? 'ponytail' : prev.hairStyle,
+                      hat: prev.hat === 'cap' ? 'bonnet' : prev.hat,
+                    }))
+                  }
+                >
+                  👩‍🌾 Girl Farmer
+                </button>
+              </div>
+            </div>
+
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="field-group">
                 <label className="field-label">Farmer Name</label>
