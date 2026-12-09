@@ -24,6 +24,7 @@ import { FarmerConfig, FarmSizeOption, GameSaveState } from './types/game';
 import { PvpRoomState } from './types/pvp';
 
 type Screen = 'menu' | 'creator-new' | 'creator-edit' | 'game' | 'pvp';
+const FARMER_MAKEOVER_COST = 1500;
 
 export const App: React.FC = () => {
   const [screen, setScreen] = useState<Screen>('menu');
@@ -161,10 +162,29 @@ export const App: React.FC = () => {
   const handleUpdateFarmer = (farmer: FarmerConfig) => {
     const latest = loadSlotState(activeSlotId) || saveData;
     if (latest) {
-      const updated: GameSaveState = { ...latest, farmer };
-      saveSlotState(activeSlotId, updated);
-      setSaveData(updated);
-      setSlotsVersion((v) => v + 1);
+      const prev = latest.farmer;
+      const changed =
+        farmer.name !== prev.name ||
+        farmer.farmName !== prev.farmName ||
+        farmer.skinTone !== prev.skinTone ||
+        farmer.hairStyle !== prev.hairStyle ||
+        farmer.hairColor !== prev.hairColor ||
+        farmer.hat !== prev.hat ||
+        farmer.shirtColor !== prev.shirtColor ||
+        farmer.overallsColor !== prev.overallsColor;
+
+      if (changed) {
+        if (latest.coins < FARMER_MAKEOVER_COST) return;
+        const updated: GameSaveState = {
+          ...latest,
+          coins: latest.coins - FARMER_MAKEOVER_COST,
+          farmer,
+          savedAt: Date.now(),
+        };
+        saveSlotState(activeSlotId, updated);
+        setSaveData(updated);
+        setSlotsVersion((v) => v + 1);
+      }
     }
     setScreen('game');
   };
@@ -204,6 +224,8 @@ export const App: React.FC = () => {
         <FarmerCreator
           initialConfig={saveData.farmer}
           showSizePicker={false}
+          editCost={FARMER_MAKEOVER_COST}
+          currentCoins={saveData.coins}
           submitLabel="Save Farmer"
           onSubmit={handleUpdateFarmer}
           onCancel={() => setScreen('game')}

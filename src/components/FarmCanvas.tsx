@@ -3336,7 +3336,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           saveToSlotNow(activeSlotId, true);
           sound.playCoin();
         }}
-        onCustomizeFarmer={onCustomizeFarmer}
+        onCustomizeFarmer={() => {
+          if (!isPvp) {
+            saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
+          }
+          onCustomizeFarmer();
+        }}
         onCenterFarmer={handleCenterFarmer}
         onZoom={handleZoom}
         onToggleMute={handleToggleMute}

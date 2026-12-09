@@ -7,6 +7,10 @@ interface FarmerCreatorProps {
   initialConfig: FarmerConfig;
   initialWorldSize?: FarmSizeOption;
   showSizePicker?: boolean;
+  /** Optional high makeover fee when editing an existing farmer's name or look */
+  editCost?: number;
+  /** Farmer's current coin balance (used when editCost > 0) */
+  currentCoins?: number;
   submitLabel: string;
   onSubmit: (config: FarmerConfig, worldSize: FarmSizeOption) => void;
   onCancel: () => void;
@@ -35,6 +39,8 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
   initialConfig,
   initialWorldSize = 24,
   showSizePicker = false,
+  editCost = 0,
+  currentCoins = 0,
   submitLabel,
   onSubmit,
   onCancel,
@@ -42,6 +48,19 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
   const [config, setConfig] = useState<FarmerConfig>(initialConfig);
   const [worldSize, setWorldSize] = useState<FarmSizeOption>(initialWorldSize);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const hasChanges =
+    (config.name.trim() || 'Sunny') !== initialConfig.name ||
+    (config.farmName.trim() || 'Sunny Acres') !== initialConfig.farmName ||
+    config.skinTone !== initialConfig.skinTone ||
+    config.hairStyle !== initialConfig.hairStyle ||
+    config.hairColor !== initialConfig.hairColor ||
+    config.hat !== initialConfig.hat ||
+    config.shirtColor !== initialConfig.shirtColor ||
+    config.overallsColor !== initialConfig.overallsColor;
+
+  const requiresPayment = editCost > 0 && hasChanges;
+  const canAffordEdit = !requiresPayment || currentCoins >= editCost;
 
   useEffect(() => {
     let raf = 0;
@@ -89,6 +108,7 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canAffordEdit) return;
     onSubmit(
       {
         ...config,
@@ -112,10 +132,12 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
         >
           <div>
             <h2 style={{ margin: 0, fontSize: 28, color: 'var(--wood-dark)' }}>
-              👨‍🌾 Create Your Farmer
+              {editCost > 0 ? '🎩 Town Tailor & Name Deed' : '👨‍🌾 Create Your Farmer'}
             </h2>
             <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: 14, fontWeight: 700 }}>
-              Customize your farmer before stepping onto your new homestead.
+              {editCost > 0
+                ? `Changing your farmer's name or look costs ${editCost.toLocaleString()} 🪙 (Your coins: ${currentCoins.toLocaleString()} 🪙).`
+                : 'Customize your farmer before stepping onto your new homestead.'}
             </p>
           </div>
           <button type="button" className="btn-wood" onClick={onCancel}>
@@ -287,9 +309,34 @@ export const FarmerCreator: React.FC<FarmerCreatorProps> = ({
               </div>
             )}
 
-            <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-              <button type="submit" className="btn-primary" style={{ minWidth: 220 }}>
-                🌾 {submitLabel}
+            <div
+              style={{
+                marginTop: 12,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              {requiresPayment && !canAffordEdit ? (
+                <span style={{ color: '#b91c1c', fontWeight: 800, fontSize: 13 }}>
+                  🔒 Need {editCost.toLocaleString()} 🪙 (you have {currentCoins.toLocaleString()} 🪙)
+                </span>
+              ) : (
+                <span />
+              )}
+              <button
+                type="submit"
+                className={requiresPayment ? 'btn-gold' : 'btn-primary'}
+                style={{ minWidth: 220 }}
+                disabled={!canAffordEdit}
+              >
+                {requiresPayment
+                  ? `🎩 Pay ${editCost.toLocaleString()} 🪙 & Save`
+                  : editCost > 0
+                    ? '✓ No Changes (Back)'
+                    : `🌾 ${submitLabel}`}
               </button>
             </div>
           </div>
