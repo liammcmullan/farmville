@@ -48,6 +48,16 @@
 - **Very Large Farm Sizes**: Choose **Classic (`24×24`)**, **Grand Ranch (`36×36`)**, or **Mega Estate (`48×48` — 2,304 tiles!)** when creating a new farm, backed by viewport-culled Canvas 2D rendering and dynamic minimap scaling.
 - **Categorized Build Drawer**: Compact 3-tab Build drawer (**Pens & Fences**, **Farm Gear**, **Artisan**) that never overlaps the Minimap.
 
+### v2.0.0 — Harvest Rush Multiplayer PvP & Menu Soundtrack
+- **⚔️ Harvest Rush PvP (`10 / 20 / 30 min` Timed Farm-Off)**: Host or join LAN matches via 4-letter room codes (or play solo against **AI Rival Barnaby 🤖**) powered by a WebSocket match server (`farmville-server` on port `3009`, proxied at `/ws`).
+- **PvP Competitive Mind-Games**:
+  - **Live Ranked Leaderboard & Countdown** in the HUD.
+  - **Shared Dynamic Market**: Flooding the market with an item shifts prices (`-20%` Surplus) for everyone!
+  - **⚡ Contested Gold Rush Orders**: First farmer to deliver claims the big coin & XP payout.
+  - **🐦‍⬛ Playful Crow Pranks** *(toggleable)*: Spend `150 🪙` to send a flock of pesky crows onto a rival's farm (Scarecrows defend!).
+  - **🏆 End-of-Match Podium**: Crowns the winner with Total Profit, Harvests, and Gold Rush stats.
+- **Dual-Scene Soundtrack**: Plays `menu-theme.mp3` on the Main Menu & Farmer Creator, switching smoothly to `MorningDew.mp3` in-game.
+
 ---
 
 ## Upcoming Planned Features

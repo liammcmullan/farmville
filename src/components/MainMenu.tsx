@@ -5,6 +5,7 @@ interface MainMenuProps {
   savedFarmName?: string;
   activeSlotId: number;
   onContinue: () => void;
+  onOpenPvp: () => void;
   onOpenSaveSlots: () => void;
   onNewGame: () => void;
   onAbout: () => void;
@@ -15,6 +16,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   savedFarmName,
   activeSlotId,
   onContinue,
+  onOpenPvp,
   onOpenSaveSlots,
   onNewGame,
   onAbout,
@@ -41,6 +43,18 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           )}
           <button className={hasSave ? 'btn-gold' : 'btn-primary'} onClick={onNewGame}>
             🌱 {hasSave ? 'Start New Farm' : 'Create Your Farmer & Play'}
+          </button>
+          <button
+            className="btn-gold"
+            style={{
+              background: 'linear-gradient(180deg, #fb923c, #ea580c)',
+              color: '#fff',
+              borderColor: '#9a3412',
+              boxShadow: '0 4px 0 #9a3412',
+            }}
+            onClick={onOpenPvp}
+          >
+            ⚔️ Harvest Rush PvP (10–30m Farm-Off)
           </button>
           <button className="btn-wood" onClick={onOpenSaveSlots}>
             💾 Save Slots &amp; Autosave

@@ -22,6 +22,8 @@ A cozy isometric 2.5D farming web game inspired by classic Zynga FarmVille, buil
 - **Drag-to-Farm, Tractors, Dynamic Market & Mastery Ribbons**:
   - Hold left-click and **drag across rows** to farm entire fields smoothly, and unlock **`2×2` Farm Tractor** & **`3×3` Super Harvester** area-of-effect upgrades.
   - Watch the live **📰 Market Bulletin** ticker for **+50% Festival Booms** and collect **🏅 Bronze / Silver / Gold Mastery Ribbons** for permanent sell-value and growth-speed perks.
+- **⚔️ Harvest Rush Multiplayer PvP**: Host or join 10/20/30-minute LAN profit farm-offs (with optional **AI Rival Barnaby 🤖**), shared supply/demand market shifts, contested **⚡ Gold Rush Orders**, toggleable **🐦‍⬛ Crow Pranks**, live scoreboard, and end-of-match trophy podium.
+- **Original Soundtrack**: Plays `menu-theme.mp3` on the Main Menu/Creator and `MorningDew.mp3` while farming (with separate Music `🎵` and SFX `🔊` toggles).
 - **Camera Controls & Minimap**: Right-drag, Pan tool, WASD / Arrow keys, scroll-wheel zoom, Center-on-Farmer button, and a click-to-jump Minimap.
 - **Offline Growth & Auto-Save**: Progress saves automatically to `localStorage`, and planted crops continue growing while you are away.
 

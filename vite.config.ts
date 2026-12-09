@@ -8,6 +8,13 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 5190,
     strictPort: true,
+    proxy: {
+      '/ws': {
+        target: 'ws://127.0.0.1:3009',
+        ws: true,
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     host: '0.0.0.0',

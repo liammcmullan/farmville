@@ -36,6 +36,7 @@ import {
 import { canFulfillOrder, generateTownOrder } from '../data/orders';
 import { Camera, gridToWorld, screenToGrid } from '../engine/iso';
 import { music } from '../engine/music';
+import { pvpClient } from '../engine/pvpClient';
 import { BuildPreview, renderFarmWorld } from '../engine/renderer';
 import { sound } from '../engine/sound';
 import {
@@ -68,11 +69,14 @@ import {
   TractorLevel,
   TreeId,
 } from '../types/game';
+import { PvpRoomState } from '../types/pvp';
 import { CraftingModal } from './CraftingModal';
 import { GameHud } from './GameHud';
 import { MarketModal, MarketTab } from './MarketModal';
 import { Minimap } from './Minimap';
 import { OrderBoardModal } from './OrderBoardModal';
+import { CROW_PRANK_COST, PvpHudBar } from './PvpHudBar';
+import { PvpResultsModal } from './PvpResultsModal';
 import { RibbonsModal } from './RibbonsModal';
 import { SaveSlotsModal } from './SaveSlotsModal';
 
@@ -81,6 +85,10 @@ interface FarmCanvasProps {
   initialSave: GameSaveState;
   farmerConfig: FarmerConfig;
   autosaveEnabled: boolean;
+  pvpSession?: {
+    room: PvpRoomState;
+    clientId: string;
+  };
   onToggleAutosave: () => void;
   onSwitchSlot: (slotId: number) => void;
   onSlotsMutated: () => void;
@@ -192,6 +200,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   initialSave,
   farmerConfig,
   autosaveEnabled,
+  pvpSession,
   onToggleAutosave,
   onSwitchSlot,
   onSlotsMutated,
@@ -199,6 +208,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   onAbout,
   onMainMenu,
 }) => {
+  const isPvp = Boolean(pvpSession);
+  const [pvpRoom, setPvpRoom] = useState<PvpRoomState | null>(pvpSession?.room || null);
+  const [pvpEventToast, setPvpEventToast] = useState<string | null>(null);
+  const [prankCooldownSec, setPrankCooldownSec] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const worldSize = normalizeWorldSize(initialSave.worldSize);
 
@@ -452,6 +465,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
   const saveToSlotNow = useCallback(
     (slotId: number, showToast = false) => {
+      if (isPvp) return;
       saveSlotState(slotId, buildCurrentSavePayload());
       setSaveSlotsTick((v) => v + 1);
       onSlotsMutated();
@@ -466,16 +480,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }, 1800);
       }
     },
-    [buildCurrentSavePayload, onSlotsMutated],
+    [buildCurrentSavePayload, isPvp, onSlotsMutated],
   );
 
   const persistSave = useCallback(() => {
-    if (!autosaveEnabledRef.current) return;
+    if (isPvp || !autosaveEnabledRef.current) return;
     saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
-  }, [buildCurrentSavePayload]);
+  }, [buildCurrentSavePayload, isPvp]);
 
-  // Periodic Autosave (every 15s when enabled)
+  // Periodic Autosave (every 15s when enabled in solo mode)
   useEffect(() => {
+    if (isPvp) return;
     const id = window.setInterval(() => {
       if (!autosaveEnabledRef.current) return;
       saveToSlotNow(activeSlotIdRef.current, true);
@@ -486,7 +501,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
       }
     };
-  }, [buildCurrentSavePayload, saveToSlotNow]);
+  }, [buildCurrentSavePayload, isPvp, saveToSlotNow]);
 
   const addFloatingText = useCallback((gx: number, gy: number, text: string, color = '#fef08a') => {
     const pos = gridToWorld(gx, gy);
@@ -1053,11 +1068,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       coinsRef.current += earned;
       setCoins(coinsRef.current);
       totalEarnedRef.current += earned;
+      if (isPvp) {
+        pvpClient.send({ type: 'market_sale', itemId: cropId, qty: sellQty });
+      }
       sound.playCoin();
       addFloatingText(farmerRef.current.x, farmerRef.current.y, `+${earned} 🪙`, '#fde047');
       persistSave();
     },
-    [addFloatingText, getEffectiveSellPrice, persistSave],
+    [addFloatingText, getEffectiveSellPrice, isPvp, persistSave],
   );
 
   const handleSellGood = useCallback(
@@ -1074,11 +1092,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       coinsRef.current += earned;
       setCoins(coinsRef.current);
       totalEarnedRef.current += earned;
+      if (isPvp) {
+        pvpClient.send({ type: 'market_sale', itemId: goodId, qty: sellQty });
+      }
       sound.playCoin();
       addFloatingText(farmerRef.current.x, farmerRef.current.y, `+${earned} 🪙`, '#fde047');
       persistSave();
     },
-    [addFloatingText, getEffectiveSellPrice, persistSave],
+    [addFloatingText, getEffectiveSellPrice, isPvp, persistSave],
   );
 
   const handleSellAll = useCallback(() => {
@@ -1088,6 +1109,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const count = nextHarvest[id] || 0;
       if (count > 0) {
         earned += count * getEffectiveSellPrice(id, CROP_MAP[id].sellPrice);
+        if (isPvp) pvpClient.send({ type: 'market_sale', itemId: id, qty: count });
         nextHarvest[id] = 0;
       }
     });
@@ -1096,6 +1118,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const count = nextGoods[id] || 0;
       if (count > 0) {
         earned += count * getEffectiveSellPrice(id, GOOD_MAP[id].sellPrice);
+        if (isPvp) pvpClient.send({ type: 'market_sale', itemId: id, qty: count });
         nextGoods[id] = 0;
       }
     });
@@ -1111,7 +1134,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     sound.playCoin();
     addFloatingText(farmerRef.current.x, farmerRef.current.y, `+${earned} 🪙 Sold All!`, '#fde047');
     persistSave();
-  }, [addFloatingText, getEffectiveSellPrice, persistSave]);
+  }, [addFloatingText, getEffectiveSellPrice, isPvp, persistSave]);
 
   // Helper: determine which animal/orchard/artisan goods the player can currently produce for Town Orders
   const getOwnedGoodsPool = useCallback((): GoodId[] => {
@@ -1220,14 +1243,149 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         });
         return changed ? next : prev;
       });
-      if (marketBulletinRef.current.expiresAt <= now) {
+      if (!isPvp && marketBulletinRef.current.expiresAt <= now) {
         const fresh = generateMarketBulletin();
         marketBulletinRef.current = fresh;
         setMarketBulletin(fresh);
       }
     }, 2000);
     return () => window.clearInterval(id);
-  }, [getOwnedGoodsPool]);
+  }, [getOwnedGoodsPool, isPvp]);
+
+  // PvP WebSocket synchronization: live leaderboard, shared market, Gold Rush, and Crow Pranks!
+  useEffect(() => {
+    if (!isPvp) return;
+
+    let toastTimeout = 0;
+    const showToast = (text: string) => {
+      setPvpEventToast(text);
+      window.clearTimeout(toastTimeout);
+      toastTimeout = window.setTimeout(() => setPvpEventToast(null), 5000);
+    };
+
+    const unsub = pvpClient.subscribe((msg) => {
+      if (msg.type === 'room_update' || msg.type === 'match_ended') {
+        setPvpRoom(msg.room);
+        if (msg.room.marketBulletin) {
+          marketBulletinRef.current = msg.room.marketBulletin;
+          setMarketBulletin(msg.room.marketBulletin);
+        }
+      } else if (msg.type === 'event_toast') {
+        showToast(msg.text);
+      } else if (msg.type === 'gold_rush_awarded') {
+        coinsRef.current += msg.rewardCoins;
+        setCoins(coinsRef.current);
+        totalEarnedRef.current += msg.rewardCoins;
+        xpRef.current += msg.rewardXp;
+        setXp(xpRef.current);
+        sound.playHarvest();
+        spawnBurst(farmerRef.current.x, farmerRef.current.y, '#fde047', 26);
+        addFloatingText(
+          farmerRef.current.x,
+          farmerRef.current.y,
+          `⚡ GOLD RUSH! +${msg.rewardCoins} 🪙`,
+          '#fde047',
+        );
+      } else if (msg.type === 'prank_received') {
+        showToast(`🐦‍⬛ ${msg.fromName} sent ${msg.crowCount} pesky crows to your farm!`);
+        sound.playShoo();
+        // Spawn prank crows targeting unprotected crops (or random tiles near center)
+        const unprotected: Array<{ x: number; y: number }> = [];
+        for (let y = 0; y < worldSize; y++) {
+          for (let x = 0; x < worldSize; x++) {
+            const c = gridRef.current[y][x].crop;
+            if (c && !isCropWithered(c) && !isProtectedByScarecrow(structuresRef.current, x, y)) {
+              unprotected.push({ x, y });
+            }
+          }
+        }
+        for (let i = 0; i < msg.crowCount; i++) {
+          const target =
+            unprotected.length > 0
+              ? unprotected[i % unprotected.length]
+              : { x: 10 + i, y: 10 };
+          birdsRef.current.push({
+            uid: nextBirdUidRef.current++,
+            x: i % 2 === 0 ? -2 : worldSize + 2,
+            y: Math.max(0, Math.min(worldSize - 1, target.y)),
+            targetX: target.x,
+            targetY: target.y,
+            state: 'flying_in',
+            wingPhase: Math.random() * 10,
+            peckTimer: 0,
+            facingLeft: i % 2 !== 0,
+          });
+        }
+        setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
+      }
+    });
+
+    const statsTimer = window.setInterval(() => {
+      pvpClient.send({
+        type: 'update_stats',
+        coins: coinsRef.current,
+        totalEarned: totalEarnedRef.current,
+        totalHarvested: totalHarvestedRef.current,
+        level: getLevelFromXp(xpRef.current).level,
+      });
+    }, 2000);
+
+    const cooldownTimer = window.setInterval(() => {
+      setPrankCooldownSec((c) => (c > 0 ? c - 1 : 0));
+    }, 1000);
+
+    return () => {
+      unsub();
+      window.clearInterval(statsTimer);
+      window.clearInterval(cooldownTimer);
+      window.clearTimeout(toastTimeout);
+    };
+  }, [addFloatingText, isPvp, spawnBurst, worldSize]);
+
+  const handleClaimGoldRush = useCallback(() => {
+    const order = pvpRoom?.goldRushOrder;
+    if (!order) return;
+    const canClaim = order.requirements.every((r) => {
+      const have =
+        r.itemType === 'crop'
+          ? harvestRef.current[r.id as CropId] || 0
+          : goodsRef.current[r.id as GoodId] || 0;
+      return have >= r.qty;
+    });
+    if (!canClaim) {
+      sound.playError();
+      return;
+    }
+    const nextHarvest = { ...harvestRef.current };
+    const nextGoods = { ...goodsRef.current };
+    for (const r of order.requirements) {
+      if (r.itemType === 'crop') {
+        nextHarvest[r.id as CropId] = Math.max(0, (nextHarvest[r.id as CropId] || 0) - r.qty);
+      } else {
+        nextGoods[r.id as GoodId] = Math.max(0, (nextGoods[r.id as GoodId] || 0) - r.qty);
+      }
+    }
+    harvestRef.current = nextHarvest;
+    setHarvest(nextHarvest);
+    goodsRef.current = nextGoods;
+    setGoods(nextGoods);
+    pvpClient.send({ type: 'claim_gold_rush', orderId: order.id });
+  }, [pvpRoom]);
+
+  const handleSendPrank = useCallback(
+    (targetId: string) => {
+      if (coinsRef.current < CROW_PRANK_COST || prankCooldownSec > 0) {
+        sound.playError();
+        return;
+      }
+      coinsRef.current -= CROW_PRANK_COST;
+      setCoins(coinsRef.current);
+      setPrankCooldownSec(45);
+      sound.playShoo();
+      pvpClient.send({ type: 'send_prank', targetId });
+    },
+    [prankCooldownSec],
+  );
 
   const handleDeliverOrder = useCallback(
     (orderId: number) => {
@@ -2573,6 +2731,28 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         cameraRef={cameraRef}
         onJumpToGrid={handleJumpToGrid}
       />
+
+      {pvpSession && pvpRoom && (
+        <PvpHudBar
+          room={pvpRoom}
+          clientId={pvpSession.clientId}
+          coins={coins}
+          harvest={harvest}
+          goods={goods}
+          prankCooldownSec={prankCooldownSec}
+          eventToast={pvpEventToast}
+          onClaimGoldRush={handleClaimGoldRush}
+          onSendPrank={handleSendPrank}
+        />
+      )}
+
+      {pvpSession && pvpRoom && pvpRoom.status === 'finished' && (
+        <PvpResultsModal
+          room={pvpRoom}
+          clientId={pvpSession.clientId}
+          onExitToMenu={onMainMenu}
+        />
+      )}
 
       {renderTooltip()}
 

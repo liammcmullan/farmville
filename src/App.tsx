@@ -3,8 +3,10 @@ import { AboutModal } from './components/AboutModal';
 import { FarmCanvas } from './components/FarmCanvas';
 import { FarmerCreator } from './components/FarmerCreator';
 import { MainMenu } from './components/MainMenu';
+import { PvpLobbyModal } from './components/PvpLobbyModal';
 import { SaveSlotsModal } from './components/SaveSlotsModal';
 import { music } from './engine/music';
+import { pvpClient } from './engine/pvpClient';
 import {
   createNewGameState,
   DEFAULT_FARMER,
@@ -18,8 +20,9 @@ import {
   setAutosaveEnabled,
 } from './state/storage';
 import { FarmerConfig, FarmSizeOption, GameSaveState } from './types/game';
+import { PvpRoomState } from './types/pvp';
 
-type Screen = 'menu' | 'creator-new' | 'creator-edit' | 'game';
+type Screen = 'menu' | 'creator-new' | 'creator-edit' | 'game' | 'pvp';
 
 export const App: React.FC = () => {
   const [screen, setScreen] = useState<Screen>('menu');
@@ -31,7 +34,18 @@ export const App: React.FC = () => {
   const [autosaveEnabled, setAutosaveState] = useState<boolean>(() => getAutosaveEnabled());
   const [showAbout, setShowAbout] = useState(false);
   const [showMenuSlots, setShowMenuSlots] = useState(false);
+  const [showPvpLobby, setShowPvpLobby] = useState(false);
+  const [pvpSession, setPvpSession] = useState<{
+    room: PvpRoomState;
+    clientId: string;
+    initialSave: GameSaveState;
+  } | null>(null);
   const [slotsVersion, setSlotsVersion] = useState(0);
+
+  // Switch seamlessly between menu-theme.mp3 (Menu/Creator) and MorningDew.mp3 (In-Game)
+  useEffect(() => {
+    music.setScene(screen === 'game' || screen === 'pvp' ? 'farm' : 'menu');
+  }, [screen]);
 
   // Unlock background music smoothly on the first user click or keypress
   useEffect(() => {
@@ -139,6 +153,7 @@ export const App: React.FC = () => {
           savedFarmName={activeSlotSummary?.farmName}
           activeSlotId={activeSlotSummary?.slotId || activeSlotId}
           onContinue={handleContinue}
+          onOpenPvp={() => setShowPvpLobby(true)}
           onOpenSaveSlots={() => {
             setSlotsVersion((v) => v + 1);
             setShowMenuSlots(true);
@@ -194,6 +209,52 @@ export const App: React.FC = () => {
             if (latest) setSaveData(latest);
             setScreen('menu');
           }}
+        />
+      )}
+
+      {screen === 'pvp' && pvpSession && (
+        <FarmCanvas
+          key={`pvp-${pvpSession.room.code}-${pvpSession.room.startedAt}`}
+          activeSlotId={activeSlotId}
+          initialSave={pvpSession.initialSave}
+          farmerConfig={pvpSession.initialSave.farmer}
+          autosaveEnabled={false}
+          pvpSession={{ room: pvpSession.room, clientId: pvpSession.clientId }}
+          onToggleAutosave={handleToggleAutosave}
+          onSwitchSlot={(newSlotId) => {
+            pvpClient.leaveRoom();
+            setPvpSession(null);
+            handleLoadSlot(newSlotId);
+          }}
+          onSlotsMutated={() => setSlotsVersion((v) => v + 1)}
+          onCustomizeFarmer={() => {}}
+          onAbout={() => setShowAbout(true)}
+          onMainMenu={() => {
+            pvpClient.leaveRoom();
+            setPvpSession(null);
+            setScreen('menu');
+          }}
+        />
+      )}
+
+      {showPvpLobby && (
+        <PvpLobbyModal
+          farmer={saveData?.farmer || DEFAULT_FARMER}
+          onMatchStarted={(room, clientId) => {
+            const me = room.players.find((p) => p.id === clientId);
+            const baseFarmer = {
+              ...(saveData?.farmer || DEFAULT_FARMER),
+              name: me?.name || saveData?.farmer.name || DEFAULT_FARMER.name,
+              farmName: me?.farmName || saveData?.farmer.farmName || DEFAULT_FARMER.farmName,
+            };
+            const pvpStartSave = createNewGameState(baseFarmer, 24);
+            pvpStartSave.coins = 100;
+            pvpStartSave.marketBulletin = room.marketBulletin;
+            setPvpSession({ room, clientId, initialSave: pvpStartSave });
+            setShowPvpLobby(false);
+            setScreen('pvp');
+          }}
+          onClose={() => setShowPvpLobby(false)}
         />
       )}
 
