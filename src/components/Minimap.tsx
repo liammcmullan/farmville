@@ -72,10 +72,13 @@ export const Minimap: React.FC<MinimapProps> = ({
             }
           }
 
-          // Placed structures (fences, chicken coops, livestock pastures)
+          // Placed structures (fences, gates, chicken coops, livestock pastures)
           for (const st of structuresRef.current) {
             if (st.type === 'fence') {
               ctx.fillStyle = '#d97706';
+              ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
+            } else if (st.type === 'gate') {
+              ctx.fillStyle = st.open ? '#fef08a' : '#f59e0b';
               ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
             } else if (st.type === 'coop') {
               ctx.fillStyle = '#ea580c';

@@ -12,7 +12,7 @@ export type CropCategory = 'vegetable' | 'fruit';
 export type AnimalId = 'chicken' | 'sheep' | 'cow' | 'pig';
 export type TreeId = 'apple' | 'orange' | 'cherry';
 export type GoodId = 'egg' | 'wool' | 'milk' | 'truffle' | 'apple' | 'orange' | 'cherry';
-export type StructureId = 'fence' | 'coop' | 'pasture';
+export type StructureId = 'fence' | 'gate' | 'coop' | 'pasture';
 
 export interface StructureDef {
   id: StructureId;
@@ -30,6 +30,8 @@ export interface PlacedStructure {
   type: StructureId;
   x: number;
   y: number;
+  /** Used by 'gate' structures: true = open (animals can pass), false = closed */
+  open?: boolean;
 }
 
 export interface AnimalDef {

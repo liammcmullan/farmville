@@ -53,6 +53,7 @@ Open **🏗️ Coops & Pens** in the Market to buy structures, then place them o
 
 | Structure | Size | Cost | Bonus / Effect |
 | :--- | :---: | :---: | :--- |
-| **Wooden Fence** 🪵 | 1×1 | 15 🪙 | Blocks animals so you can build custom pens of any shape (click a placed fence with the Fence tool to pick it back up) |
+| **Wooden Fence** 🪵 | 1×1 | 15 🪙 | Blocks animals so you can build custom pens of any shape (auto-connects along isometric edges; click a placed fence with the Fence tool to pick it back up) |
+| **Wooden Gate** 🚪 | 1×1 | 30 🪙 | Auto-connects to Wooden Fences (can even be placed directly onto an existing fence tile!). Click anytime to swing open or shut — keeps animals inside when closed |
 | **Chicken Coop** 🐔 | 2×2 | 300 🪙 | Keeps Chickens nearby, boosts egg speed by **+35%**, and lets you collect all ready eggs in one click |
 | **Livestock Pasture** 🐄 | 4×4 | 400 🪙 | Pre-fenced paddock with water trough & hay feeder; holds Cows, Sheep, and Pigs inside and boosts production by **+25%** |

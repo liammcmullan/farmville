@@ -166,6 +166,16 @@ export const STRUCTURES: StructureDef[] = [
     description: 'Build custom pens of any shape — animals will not walk past fence posts. Click a placed fence to remove it.',
   },
   {
+    id: 'gate',
+    name: 'Wooden Gate',
+    emoji: '🚪',
+    cost: 30,
+    width: 1,
+    height: 1,
+    boostLabel: 'Click to open/close',
+    description: 'Auto-connects to Wooden Fences! Click anytime to swing open or shut — keeps animals inside when closed.',
+  },
+  {
     id: 'coop',
     name: 'Chicken Coop',
     emoji: '🐔',
@@ -203,7 +213,7 @@ export function createEmptyTreeSaplings(): Record<TreeId, number> {
 }
 
 export function createEmptyStructuresBag(): Record<StructureId, number> {
-  return { fence: 0, coop: 0, pasture: 0 };
+  return { fence: 0, gate: 0, coop: 0, pasture: 0 };
 }
 
 export function createEmptyGoods(): Record<GoodId, number> {

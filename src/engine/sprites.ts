@@ -1595,6 +1595,112 @@ export function drawWoodenFence(
   if (neighbors.se) drawRailTo(cx + HALF_W / 2, cy + HALF_H / 2);
 }
 
+/** Draw an isometric Wooden Fence Gate that auto-aligns with neighboring fences and swings open/shut */
+export function drawWoodenGate(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  neighbors: FenceNeighbors,
+  isOpen: boolean,
+): void {
+  // Align gate along NW-SE if connected there (and not strictly NE-SW), else SW-NE
+  const alongNWSE = (neighbors.nw || neighbors.se) && !(neighbors.ne && neighbors.sw);
+
+  const ax = alongNWSE ? HALF_W / 2 : -HALF_W / 2;
+  const ay = alongNWSE ? HALF_H / 2 : HALF_H / 2;
+
+  // Two gateposts at opposite edges of the tile
+  const p1x = cx - ax;
+  const p1y = cy - ay;
+  const p2x = cx + ax;
+  const p2y = cy + ay;
+
+  const drawGatePost = (px: number, py: number) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 4, 8, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#92400e';
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(px - 5, py - 29, 10, 33, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(px - 3.5, py - 27.5, 7, 3.5);
+  };
+
+  // Back post first
+  drawGatePost(p1x, p1y);
+
+  // Gate leaf endpoints: hinged at p1, swings outward when open
+  const leafEndX = isOpen ? p1x + (alongNWSE ? -26 : 26) : p2x;
+  const leafEndY = isOpen ? p1y + 18 : p2y;
+
+  // Gate shadow
+  ctx.strokeStyle = 'rgba(0,0,0,0.16)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(p1x, p1y + 3);
+  ctx.lineTo(leafEndX, leafEndY + 3);
+  ctx.stroke();
+
+  // Horizontal gate rails + diagonal brace
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(p1x, p1y - 21);
+  ctx.lineTo(leafEndX, leafEndY - 21);
+  ctx.moveTo(p1x, p1y - 7);
+  ctx.lineTo(leafEndX, leafEndY - 7);
+  // Diagonal farm gate brace
+  ctx.moveTo(p1x, p1y - 8);
+  ctx.lineTo(leafEndX, leafEndY - 20);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(p1x, p1y - 21.5);
+  ctx.lineTo(leafEndX, leafEndY - 21.5);
+  ctx.moveTo(p1x, p1y - 7.5);
+  ctx.lineTo(leafEndX, leafEndY - 7.5);
+  ctx.moveTo(p1x, p1y - 8.5);
+  ctx.lineTo(leafEndX, leafEndY - 20.5);
+  ctx.stroke();
+
+  // Vertical slats on gate leaf
+  for (const t of [0.33, 0.66]) {
+    const sx = p1x + (leafEndX - p1x) * t;
+    const sy = p1y + (leafEndY - p1y) * t;
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - 22);
+    ctx.lineTo(sx, sy - 6);
+    ctx.stroke();
+  }
+
+  // Brass latch near free end
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.arc(
+    p1x + (leafEndX - p1x) * 0.85,
+    p1y + (leafEndY - p1y) * 0.85 - 14,
+    2.8,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+
+  // Front post
+  drawGatePost(p2x, p2y);
+}
+
 /** Draw a 2x2 Chicken Coop centered at world (cx, cy) */
 export function drawChickenCoop(
   ctx: CanvasRenderingContext2D,

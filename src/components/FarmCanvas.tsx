@@ -127,8 +127,8 @@ function isAnimalWalkable(
   if (!isOpenGrass(grid, x, y)) return false;
   const st = tileHasStructure(structures, x, y);
   if (!st) return true;
-  // Animals can walk inside a Livestock Pasture, but not through fences or coop walls
-  return st.type === 'pasture';
+  // Animals can walk inside a Livestock Pasture or through an OPEN Wooden Gate
+  return st.type === 'pasture' || (st.type === 'gate' && Boolean(st.open));
 }
 
 export const FarmCanvas: React.FC<FarmCanvasProps> = ({
@@ -1119,13 +1119,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             const stDef = STRUCTURE_MAP[stType];
             const hx = hoveredTileRef.current.x;
             const hy = hoveredTileRef.current.y;
+            const existingOnHover = tileHasStructure(structuresRef.current, hx, hy);
+            const validSwap = stType === 'gate' && existingOnHover?.type === 'fence';
             buildPreview = {
               type: stType,
               x: hx,
               y: hy,
               width: stDef.width,
               height: stDef.height,
-              valid: canPlaceStructureAt(gridRef.current, structuresRef.current, stType, hx, hy),
+              valid:
+                validSwap ||
+                canPlaceStructureAt(gridRef.current, structuresRef.current, stType, hx, hy),
             };
           }
 
@@ -1335,17 +1339,47 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const stType = selectedStructureRef.current;
       const existing = tileHasStructure(structuresRef.current, gx, gy);
 
-      // Click an existing fence with the Fence tool to remove it back into your bag
-      if (stType === 'fence' && existing?.type === 'fence') {
+      // Click an existing fence or gate with the matching Build tool to pick it back up into your bag
+      if ((stType === 'fence' || stType === 'gate') && existing?.type === stType) {
         structuresRef.current = structuresRef.current.filter((s) => s.uid !== existing.uid);
         const nextBag = {
           ...structuresBagRef.current,
-          fence: (structuresBagRef.current.fence || 0) + 1,
+          [stType]: (structuresBagRef.current[stType] || 0) + 1,
         };
         structuresBagRef.current = nextBag;
         setStructuresBag(nextBag);
         sound.playPlow();
-        addFloatingText(gx, gy, '🪵 Fence picked up', '#fde68a');
+        addFloatingText(
+          gx,
+          gy,
+          `${STRUCTURE_MAP[stType].emoji} ${STRUCTURE_MAP[stType].name} picked up`,
+          '#fde68a',
+        );
+        persistSave();
+        return;
+      }
+
+      // Bonus: placing a Gate directly onto an existing Wooden Fence swaps the fence into your bag and installs the Gate!
+      if (stType === 'gate' && existing?.type === 'fence') {
+        const ownedGates = structuresBagRef.current.gate || 0;
+        if (ownedGates <= 0) {
+          sound.playError();
+          addFloatingText(gx, gy, 'Buy Gates in Coops & Pens!', '#fca5a5');
+          return;
+        }
+        structuresRef.current = structuresRef.current.map((s) =>
+          s.uid === existing.uid ? { ...s, type: 'gate', open: false } : s,
+        );
+        const nextBag = {
+          ...structuresBagRef.current,
+          gate: ownedGates - 1,
+          fence: (structuresBagRef.current.fence || 0) + 1,
+        };
+        structuresBagRef.current = nextBag;
+        setStructuresBag(nextBag);
+        sound.playPlant();
+        spawnBurst(gx, gy, '#facc15', 12);
+        addFloatingText(gx, gy, '🚪 Installed Gate (fence returned)', '#bbf7d0');
         persistSave();
         return;
       }
@@ -1467,8 +1501,22 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
     if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
 
-    // 4. Clicking a Chicken Coop collects all ready eggs from nearby chickens!
+    // 4. Clicking a Wooden Gate toggles it Open / Closed!
     const clickedStructure = tileHasStructure(structuresRef.current, gx, gy);
+    if (clickedStructure?.type === 'gate') {
+      clickedStructure.open = !clickedStructure.open;
+      sound.playPlow();
+      addFloatingText(
+        gx,
+        gy,
+        clickedStructure.open ? '🚪 Gate Opened' : '🚪 Gate Closed',
+        clickedStructure.open ? '#bbf7d0' : '#fde68a',
+      );
+      persistSave();
+      return;
+    }
+
+    // 4b. Clicking a Chicken Coop collects all ready eggs from nearby chickens!
     if (
       clickedStructure?.type === 'coop' &&
       (activeToolRef.current === 'smart' || activeToolRef.current === 'harvest')
