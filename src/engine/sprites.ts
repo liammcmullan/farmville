@@ -2448,6 +2448,7 @@ export function drawChickenCoop(
   cx: number,
   cy: number,
   readyEggs: number,
+  insideCount: number,
   time: number,
 ): void {
   // Ground shadow
@@ -2505,11 +2506,31 @@ export function drawChickenCoop(
   ctx.lineWidth = 2.5;
   ctx.stroke();
 
-  // Little hen door & wooden ramp
-  ctx.fillStyle = '#451a03';
+  // Little hen door (glows cozy amber when hens are roosting inside!) & wooden ramp
+  ctx.fillStyle = insideCount > 0 ? '#fef08a' : '#451a03';
   ctx.beginPath();
   ctx.roundRect(cx + 15, cy - 22, 16, 20, [8, 8, 0, 0]);
   ctx.fill();
+
+  // Cute peeking chicken silhouette in doorway when chickens are inside!
+  if (insideCount > 0) {
+    const peekBob = Math.sin(time * 3.5) * 1.2;
+    ctx.fillStyle = '#fffbeb';
+    ctx.beginPath();
+    ctx.arc(cx + 23, cy - 11 + peekBob, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(cx + 23, cy - 16 + peekBob, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(cx + 27, cy - 11 + peekBob);
+    ctx.lineTo(cx + 31, cy - 9.5 + peekBob);
+    ctx.lineTo(cx + 27, cy - 8.5 + peekBob);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   ctx.fillStyle = '#d97706';
   ctx.beginPath();
@@ -2530,8 +2551,10 @@ export function drawChickenCoop(
   ctx.fillStyle = '#facc15';
   ctx.fillRect(cx - 36, cy - 24, 20, 4);
 
-  // Label sign
-  drawBuildingSign(ctx, cx, cy - 88, '🐔 COOP +35%', '#b45309');
+  // Label sign (shows roosting count when hens are tucked inside!)
+  const signText =
+    insideCount > 0 ? `🐔 COOP · ${insideCount} inside` : '🐔 COOP +35%';
+  drawBuildingSign(ctx, cx, cy - 88, signText, '#b45309');
 
   // Floating egg badge if nearby chickens have ready eggs!
   if (readyEggs > 0) {

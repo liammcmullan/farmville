@@ -1814,6 +1814,46 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           animal.progress = Math.min(1, animal.progress + (dt * speedMult) / aDef.produceSeconds);
         }
 
+        // Cozy Chicken Coop roosting: chickens walk up the ramp and duck inside when raining or laying eggs!
+        if (animal.type === 'chicken' && homeSt?.type === 'coop') {
+          const rampX = homeSt.x + 1.4;
+          const rampY = homeSt.y + 1.15;
+          const isRaining = currentWeather === 'rain';
+
+          if (animal.inCoop) {
+            animal.x = rampX;
+            animal.y = rampY;
+            animal.targetX = rampX;
+            animal.targetY = rampY;
+            if (!isRaining) {
+              animal.roostTimer = (animal.roostTimer ?? 5) - dt;
+              if (animal.roostTimer <= 0) {
+                // Hop back out into the sunny coop yard!
+                animal.inCoop = false;
+                const exitX = Math.min(worldSize - 1, homeSt.x + 2);
+                const exitY = Math.min(worldSize - 1, homeSt.y + 1);
+                animal.x = rampX;
+                animal.y = rampY;
+                animal.targetX = exitX;
+                animal.targetY = exitY;
+                animal.idleTimer = 3 + Math.random() * 4;
+              }
+            }
+            continue;
+          }
+
+          // Walk up the ramp to enter the coop if raining or if close to laying / roosting time
+          if (isRaining && Math.hypot(animal.targetX - rampX, animal.targetY - rampY) > 0.2) {
+            animal.targetX = rampX;
+            animal.targetY = rampY;
+          }
+          if (Math.hypot(animal.x - rampX, animal.y - rampY) < 0.22 && (isRaining || (animal.roostTimer ?? 0) > 0)) {
+            animal.inCoop = true;
+            animal.roostTimer = isRaining ? 4 : 5 + Math.random() * 4;
+            continue;
+          }
+        }
+
         const adx = animal.targetX - animal.x;
         const ady = animal.targetY - animal.y;
         const adist = Math.hypot(adx, ady);
@@ -1842,12 +1882,20 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
                 animal.targetY = ry;
               }
             } else if (animal.type === 'chicken' && homeSt?.type === 'coop') {
-              // Stay happily around the Chicken Coop yard!
-              const rx = homeSt.x - 1 + Math.floor(Math.random() * 4);
-              const ry = homeSt.y - 1 + Math.floor(Math.random() * 4);
-              if (isAnimalWalkable(grid, structures, rx, ry)) {
-                animal.targetX = rx;
-                animal.targetY = ry;
+              // 35% chance to stroll up the ramp and roost inside the Chicken Coop (higher when nearly ready to lay!)
+              const wantsToRoost = animal.progress >= 0.85 ? Math.random() < 0.65 : Math.random() < 0.28;
+              if (wantsToRoost) {
+                animal.targetX = homeSt.x + 1.4;
+                animal.targetY = homeSt.y + 1.15;
+                animal.roostTimer = 6;
+              } else {
+                // Stay happily around the Chicken Coop yard!
+                const rx = homeSt.x - 1 + Math.floor(Math.random() * 4);
+                const ry = homeSt.y - 1 + Math.floor(Math.random() * 4);
+                if (isAnimalWalkable(grid, structures, rx, ry)) {
+                  animal.targetX = rx;
+                  animal.targetY = ry;
+                }
               }
             } else {
               // Free-range wander: step 1 tile at a time so custom wooden fences act as solid walls!
@@ -2078,6 +2126,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     let best: AnimalEntity | null = null;
     let bestDist = 0.85;
     for (const a of animalsRef.current) {
+      if (a.inCoop) continue;
       const d = Math.hypot(a.x - gx, a.y - gy);
       if (d < bestDist) {
         best = a;

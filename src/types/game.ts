@@ -195,6 +195,10 @@ export interface AnimalEntity {
   progress: number;
   /** Optional assigned Coop or Pasture structure UID */
   homeStructureUid?: number;
+  /** True while a Chicken is tucked inside its Chicken Coop (roosting / sheltering from rain) */
+  inCoop?: boolean;
+  /** Countdown seconds before a roosting Chicken hops back out into the yard */
+  roostTimer?: number;
 }
 
 export interface OrchardTree {

@@ -372,9 +372,12 @@ export function renderFarmWorld(params: RenderParams): void {
           (a.homeStructureUid === st.uid ||
             (a.x >= st.x - 2 && a.x <= st.x + 3 && a.y >= st.y - 2 && a.y <= st.y + 3)),
       ).length;
+      const insideCount = animals.filter(
+        (a) => a.type === 'chicken' && a.inCoop && a.homeStructureUid === st.uid,
+      ).length;
       drawables.push({
         depth: st.x + 0.5 + (st.y + 0.5) + 0.35,
-        draw: () => drawChickenCoop(ctx, pos.x, pos.y, readyEggs, time),
+        draw: () => drawChickenCoop(ctx, pos.x, pos.y, readyEggs, insideCount, time),
       });
     } else if (st.type === 'pasture') {
       const right = gridToWorld(st.x + 3.5, st.y - 0.5);
@@ -387,8 +390,9 @@ export function renderFarmWorld(params: RenderParams): void {
     }
   }
 
-  // Roaming farm animals
+  // Roaming farm animals (chickens tucked inside their coop are rendered via the coop doorway!)
   for (const animal of animals) {
+    if (animal.inCoop) continue;
     const pos = gridToWorld(animal.x, animal.y);
     const a = animal;
     drawables.push({
