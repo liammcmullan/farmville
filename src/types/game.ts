@@ -12,7 +12,36 @@ export type CropCategory = 'vegetable' | 'fruit';
 export type AnimalId = 'chicken' | 'sheep' | 'cow' | 'pig';
 export type TreeId = 'apple' | 'orange' | 'cherry';
 export type GoodId = 'egg' | 'wool' | 'milk' | 'truffle' | 'apple' | 'orange' | 'cherry';
-export type StructureId = 'fence' | 'gate' | 'coop' | 'pasture';
+export type StructureId = 'fence' | 'gate' | 'coop' | 'pasture' | 'sprinkler' | 'scarecrow';
+export type SoilFertility = 'rich' | 'normal' | 'tired';
+
+export interface OrderRequirement {
+  itemType: 'crop' | 'good';
+  id: CropId | GoodId;
+  qty: number;
+}
+
+export interface TownOrder {
+  id: number;
+  customer: string;
+  customerEmoji: string;
+  requirements: OrderRequirement[];
+  rewardCoins: number;
+  rewardXp: number;
+  expiresAt: number;
+}
+
+export interface BirdEntity {
+  uid: number;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  state: 'flying_in' | 'pecking' | 'fleeing';
+  wingPhase: number;
+  peckTimer: number;
+  facingLeft: boolean;
+}
 
 export interface StructureDef {
   id: StructureId;
@@ -135,6 +164,10 @@ export interface TileData {
   crop: PlantedCrop | null;
   tree?: OrchardTree | null;
   decor?: 'tree' | 'hay' | 'flower' | 'bush';
+  /** Soil fertility affected by crop rotation */
+  fertility?: SoilFertility;
+  /** Last crop planted on this plot (used to compute rotation bonus) */
+  lastCropId?: CropId;
 }
 
 export type ToolType =
@@ -217,13 +250,17 @@ export interface GameSaveState {
     progress: number;
     homeStructureUid?: number;
   }>;
-  /** Serialized non-default tiles (plowed, planted, orchard trees) */
+  /** Active timed Town Orders */
+  orders?: TownOrder[];
+  /** Serialized non-default tiles (plowed, planted, orchard trees, fertility) */
   tiles: Array<{
     x: number;
     y: number;
     kind: TileKind;
     crop: PlantedCrop | null;
     tree?: OrchardTree | null;
+    fertility?: SoilFertility;
+    lastCropId?: CropId;
   }>;
   farmerPos: { x: number; y: number };
   savedAt: number;

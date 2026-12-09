@@ -1,5 +1,6 @@
 import {
   AnimalEntity,
+  BirdEntity,
   FarmerConfig,
   FarmerEntity,
   FloatingText,
@@ -12,6 +13,7 @@ import {
 import { Camera, gridToWorld, HALF_H, HALF_W, traceTileDiamond } from './iso';
 import {
   drawAnimal,
+  drawBird,
   drawChickenCoop,
   drawDecor,
   drawFarmer,
@@ -22,6 +24,8 @@ import {
   drawPerimeterFence,
   drawPlantedCrop,
   drawRedBarn,
+  drawScarecrow,
+  drawSprinkler,
   drawTileBase,
   drawWoodenFence,
   drawWoodenGate,
@@ -43,6 +47,7 @@ export interface RenderParams {
   camera: Camera;
   grid: TileData[][];
   animals: AnimalEntity[];
+  birds: BirdEntity[];
   structures: PlacedStructure[];
   buildPreview: BuildPreview | null;
   farmerConfig: FarmerConfig;
@@ -62,6 +67,7 @@ export function renderFarmWorld(params: RenderParams): void {
     camera,
     grid,
     animals,
+    birds,
     structures,
     buildPreview,
     farmerConfig,
@@ -110,8 +116,31 @@ export function renderFarmWorld(params: RenderParams): void {
     }
   }
 
-  // 2c. Draw Build placement ghost preview
+  // 2c. Draw Build placement ghost preview (plus 3x3 Sprinkler / 5x5 Scarecrow coverage aura!)
   if (buildPreview) {
+    if (buildPreview.type === 'sprinkler' || buildPreview.type === 'scarecrow') {
+      const radius = buildPreview.type === 'sprinkler' ? 1 : 2;
+      const fill =
+        buildPreview.type === 'sprinkler'
+          ? 'rgba(56, 189, 248, 0.24)'
+          : 'rgba(250, 204, 21, 0.22)';
+      const stroke = buildPreview.type === 'sprinkler' ? '#38bdf8' : '#facc15';
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const ax = buildPreview.x + dx;
+          const ay = buildPreview.y + dy;
+          if (ax < 0 || ay < 0 || ax >= worldSize || ay >= worldSize) continue;
+          const { x: wx, y: wy } = gridToWorld(ax, ay);
+          traceTileDiamond(ctx, wx, wy, 3);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+    }
+
     for (let dy = 0; dy < buildPreview.height; dy++) {
       for (let dx = 0; dx < buildPreview.width; dx++) {
         const { x: wx, y: wy } = gridToWorld(buildPreview.x + dx, buildPreview.y + dy);
@@ -230,6 +259,18 @@ export function renderFarmWorld(params: RenderParams): void {
         depth: st.x + st.y + 0.23,
         draw: () => drawWoodenGate(ctx, pos.x, pos.y, neighbors, isOpen),
       });
+    } else if (st.type === 'sprinkler') {
+      const pos = gridToWorld(st.x, st.y);
+      drawables.push({
+        depth: st.x + st.y + 0.24,
+        draw: () => drawSprinkler(ctx, pos.x, pos.y, time),
+      });
+    } else if (st.type === 'scarecrow') {
+      const pos = gridToWorld(st.x, st.y);
+      drawables.push({
+        depth: st.x + st.y + 0.26,
+        draw: () => drawScarecrow(ctx, pos.x, pos.y, time),
+      });
     } else if (st.type === 'coop') {
       const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
       const readyEggs = animals.filter(
@@ -261,6 +302,16 @@ export function renderFarmWorld(params: RenderParams): void {
     drawables.push({
       depth: a.x + a.y + 0.28,
       draw: () => drawAnimal(ctx, a, pos.x, pos.y, time),
+    });
+  }
+
+  // Pesky crows (always drawn slightly above ground crops)
+  for (const bird of birds) {
+    const pos = gridToWorld(bird.x, bird.y);
+    const b = bird;
+    drawables.push({
+      depth: b.x + b.y + 0.45,
+      draw: () => drawBird(ctx, b, pos.x, pos.y, time),
     });
   }
 

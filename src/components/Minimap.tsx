@@ -80,6 +80,12 @@ export const Minimap: React.FC<MinimapProps> = ({
             } else if (st.type === 'gate') {
               ctx.fillStyle = st.open ? '#fef08a' : '#f59e0b';
               ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
+            } else if (st.type === 'sprinkler') {
+              ctx.fillStyle = '#38bdf8';
+              ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
+            } else if (st.type === 'scarecrow') {
+              ctx.fillStyle = '#facc15';
+              ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
             } else if (st.type === 'coop') {
               ctx.fillStyle = '#ea580c';
               ctx.fillRect(st.x * cell, st.y * cell, cell * 2, cell * 2);

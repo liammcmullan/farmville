@@ -195,6 +195,26 @@ export const STRUCTURES: StructureDef[] = [
     boostLabel: '+25% Livestock speed',
     description: 'Spacious 4×4 pre-fenced paddock with a water trough and hay feeder. Holds Cows, Sheep, and Pigs inside and boosts production by 25%!',
   },
+  {
+    id: 'sprinkler',
+    name: 'Brass Sprinkler',
+    emoji: '💦',
+    cost: 180,
+    width: 1,
+    height: 1,
+    boostLabel: '3×3 Auto-Water',
+    description: 'Automatically waters all crops in a 3×3 radius for permanent 1.65× growth speed! Click with Sprinkler tool to pick up.',
+  },
+  {
+    id: 'scarecrow',
+    name: 'Farm Scarecrow',
+    emoji: '🎃',
+    cost: 220,
+    width: 1,
+    height: 1,
+    boostLabel: '5×5 Anti-Wither & Crows',
+    description: 'Protects a 5×5 area from crop withering AND scares away pesky crows! Click with Scarecrow tool to pick up.',
+  },
 ];
 
 export const STRUCTURE_MAP: Record<StructureId, StructureDef> = STRUCTURES.reduce(
@@ -213,7 +233,7 @@ export function createEmptyTreeSaplings(): Record<TreeId, number> {
 }
 
 export function createEmptyStructuresBag(): Record<StructureId, number> {
-  return { fence: 0, gate: 0, coop: 0, pasture: 0 };
+  return { fence: 0, gate: 0, coop: 0, pasture: 0, sprinkler: 0, scarecrow: 0 };
 }
 
 export function createEmptyGoods(): Record<GoodId, number> {

@@ -57,3 +57,12 @@ Open **🏗️ Coops & Pens** in the Market to buy structures, then place them o
 | **Wooden Gate** 🚪 | 1×1 | 30 🪙 | Auto-connects to Wooden Fences (can even be placed directly onto an existing fence tile!). Click anytime to swing open or shut — keeps animals inside when closed |
 | **Chicken Coop** 🐔 | 2×2 | 300 🪙 | Keeps Chickens nearby, boosts egg speed by **+35%**, and lets you collect all ready eggs in one click |
 | **Livestock Pasture** 🐄 | 4×4 | 400 🪙 | Pre-fenced paddock with water trough & hay feeder; holds Cows, Sheep, and Pigs inside and boosts production by **+25%** |
+| **Brass Sprinkler** 💦 | 1×1 | 180 🪙 | Automatically waters every crop in a **3×3** radius (`1.65×` speed); click with Sprinkler tool to pick back up |
+| **Farm Scarecrow** 🎃 | 1×1 | 220 🪙 | Protects a **5×5** area from crop withering AND scares away **Pesky Crows**; click with Scarecrow tool to pick back up |
+
+## Strategic Systems
+- **📋 Timed Town Orders**: Open **Orders** in the top HUD to view 3 timed delivery contracts from town customers. Completing a contract pays **+55% more coins** than standard Barn prices plus bonus XP.
+- **✨ Soil Fertility & Crop Rotation**:
+  - Planting a **different** crop than the last one grown on a plot creates **Rich Soil** (`+30%` growth speed and a **25% chance for a Double Harvest**!).
+  - Planting the **same** crop back-to-back creates **Tired Soil** (`-20%` growth speed) until you rotate.
+- **🐦‍⬛ Pesky Crows**: Crows periodically swoop onto unprotected crops and peck them (accelerating withering and eventually stealing the crop). Click a crow directly to **shoo it away** (`+3 XP`), or cover your fields with **Scarecrows** (`5×5` safe zone)!

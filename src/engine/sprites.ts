@@ -2,6 +2,7 @@ import { CROP_MAP, getGrowthStage, isCropWithered } from '../data/crops';
 import { ANIMAL_MAP } from '../data/farmExtras';
 import {
   AnimalEntity,
+  BirdEntity,
   CropId,
   FarmerConfig,
   FarmerEntity,
@@ -71,13 +72,32 @@ export function drawTileBase(
   if (tile.kind === 'plowed') {
     const isWithered = Boolean(tile.crop && isCropWithered(tile.crop));
     const isWatered = Boolean(tile.crop?.watered) && !isWithered;
+    const fert = tile.fertility || 'normal';
     // Raised soil diamond inset slightly from grass edge
     traceTileDiamond(ctx, cx, cy, 5);
-    ctx.fillStyle = isWithered ? '#6b5b4b' : isWatered ? '#5a361d' : '#7c4d29';
+    if (isWithered) {
+      ctx.fillStyle = '#6b5b4b';
+      ctx.strokeStyle = '#4a3d31';
+    } else if (isWatered) {
+      ctx.fillStyle = fert === 'rich' ? '#432410' : fert === 'tired' ? '#705136' : '#5a361d';
+      ctx.strokeStyle = '#3f2412';
+    } else {
+      ctx.fillStyle = fert === 'rich' ? '#5e3518' : fert === 'tired' ? '#9c7752' : '#7c4d29';
+      ctx.strokeStyle = fert === 'rich' ? '#3f220e' : '#5e371b';
+    }
     ctx.fill();
-    ctx.strokeStyle = isWithered ? '#4a3d31' : isWatered ? '#3f2412' : '#5e371b';
     ctx.lineWidth = 2;
     ctx.stroke();
+
+    // Subtle emerald/gold richness flecks for rotated Rich Soil
+    if (!isWithered && fert === 'rich') {
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.38)';
+      ctx.beginPath();
+      ctx.arc(cx - 14, cy - 3, 1.8, 0, Math.PI * 2);
+      ctx.arc(cx + 12, cy + 4, 1.8, 0, Math.PI * 2);
+      ctx.arc(cx + 2, cy - 9, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Furrow lines across the isometric diamond
     ctx.strokeStyle = isWatered ? 'rgba(38, 20, 8, 0.55)' : 'rgba(65, 36, 15, 0.45)';
@@ -1699,6 +1719,237 @@ export function drawWoodenGate(
 
   // Front post
   drawGatePost(p2x, p2y);
+}
+
+/** Draw an animated 1x1 Brass Sprinkler with shimmering water mist */
+export function drawSprinkler(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  // Base shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 4, 14, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Iron ground plate
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 2, 11, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Brass pipe stem
+  ctx.fillStyle = '#d97706';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.4;
+  ctx.fillRect(cx - 3, cy - 16, 6, 18);
+  ctx.strokeRect(cx - 3, cy - 16, 6, 18);
+
+  // Spinning top nozzle bar
+  const angle = time * 4.2;
+  const rx = Math.cos(angle) * 11;
+  const ry = Math.sin(angle) * 4;
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - rx, cy - 16 - ry);
+  ctx.lineTo(cx + rx, cy - 16 + ry);
+  ctx.stroke();
+
+  // Sparkling water mist droplets spraying out
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
+  for (let i = 0; i < 6; i++) {
+    const a = angle + (i * Math.PI) / 3;
+    const dist = 12 + ((time * 28 + i * 9) % 24);
+    const dx = Math.cos(a) * dist;
+    const dy = Math.sin(a) * dist * 0.45 - 16 + (dist - 12) * 0.35;
+    ctx.beginPath();
+    ctx.arc(cx + dx, cy + dy, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Draw a 1x1 Farm Scarecrow (protects 5x5 area from withering & pesky crows) */
+export function drawScarecrow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const sway = Math.sin(time * 2.1 + cx * 0.05) * 1.6;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 5, 16, 7.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wooden vertical post
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(cx - 3.5, cy - 42, 7, 46);
+
+  // Horizontal cross-beam arms
+  ctx.fillStyle = '#92400e';
+  ctx.fillRect(cx - 22 + sway * 0.4, cy - 34, 44, 5);
+
+  // Floppy straw tufts at wrists
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 2;
+  for (const side of [-1, 1]) {
+    const ax = cx + side * 22 + sway * 0.4;
+    ctx.beginPath();
+    ctx.moveTo(ax, cy - 31);
+    ctx.lineTo(ax + side * 6, cy - 28);
+    ctx.moveTo(ax, cy - 31);
+    ctx.lineTo(ax + side * 5, cy - 34);
+    ctx.stroke();
+  }
+
+  // Plaid flannel shirt torso
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.roundRect(cx - 11 + sway * 0.3, cy - 36, 22, 22, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#991b1b';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // Plaid stripes
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 10 + sway * 0.3, cy - 27);
+  ctx.lineTo(cx + 10 + sway * 0.3, cy - 27);
+  ctx.moveTo(cx + sway * 0.3, cy - 36);
+  ctx.lineTo(cx + sway * 0.3, cy - 14);
+  ctx.stroke();
+
+  // Burlap sack head
+  ctx.fillStyle = '#d6b482';
+  ctx.beginPath();
+  ctx.arc(cx + sway * 0.5, cy - 44, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Stitched button eyes & smile
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.arc(cx - 3.5 + sway * 0.5, cy - 45, 1.6, 0, Math.PI * 2);
+  ctx.arc(cx + 3.5 + sway * 0.5, cy - 45, 1.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.arc(cx + sway * 0.5, cy - 42, 3.5, 0.1 * Math.PI, 0.9 * Math.PI);
+  ctx.stroke();
+
+  // Pointed straw hat
+  ctx.fillStyle = '#eab308';
+  ctx.beginPath();
+  ctx.ellipse(cx + sway * 0.6, cy - 52, 18, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#a16207';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.moveTo(cx - 10 + sway * 0.6, cy - 52);
+  ctx.lineTo(cx + 2 + sway * 0.8, cy - 66);
+  ctx.lineTo(cx + 10 + sway * 0.6, cy - 52);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+/** Draw an animated pesky crow (flying or pecking an unprotected crop) */
+export function drawBird(
+  ctx: CanvasRenderingContext2D,
+  bird: BirdEntity,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const flying = bird.state !== 'pecking';
+  const altitude = flying ? 26 + Math.sin(bird.wingPhase * 12) * 4 : 4;
+  const wingFlap = flying ? Math.sin(bird.wingPhase * 16) * 11 : 0;
+  const peckDip = bird.state === 'pecking' ? Math.max(0, Math.sin(time * 9 + bird.uid)) * 5 : 0;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 4, flying ? 9 : 11, flying ? 4 : 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(0, -altitude + peckDip);
+  if (bird.facingLeft) {
+    ctx.scale(-1, 1);
+  }
+
+  // Dark crow body
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 10, 6.5, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Flapping wings
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-2, -2);
+  ctx.quadraticCurveTo(-8, -10 - wingFlap, -16, -4 - wingFlap);
+  ctx.moveTo(2, -2);
+  ctx.quadraticCurveTo(6, -11 - wingFlap, 14, -5 - wingFlap);
+  ctx.stroke();
+
+  // Head
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(9, -5, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Yellow beak
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.moveTo(13, -6);
+  ctx.lineTo(19, -4);
+  ctx.lineTo(13, -2.5);
+  ctx.closePath();
+  ctx.fill();
+
+  // Cheeky eye
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(10.5, -5.8, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Pulsing red warning badge when pecking an unprotected crop ("Click to shoo!")
+  if (bird.state === 'pecking') {
+    const bounce = Math.sin(time * 7) * 2.5;
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(0, -26 + bounce, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 10px "Fredoka", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SHOO', 0, -25.5 + bounce);
+  }
+
+  ctx.restore();
 }
 
 /** Draw a 2x2 Chicken Coop centered at world (cx, cy) */

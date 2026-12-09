@@ -86,6 +86,11 @@ class SoundEngine {
     this.playTone(190, 110, 0.11, 'triangle', 0.11);
     this.playTone(140, 80, 0.12, 'sine', 0.09, 0.05);
   }
+
+  playShoo() {
+    this.playTone(620, 420, 0.09, 'sawtooth', 0.07);
+    this.playTone(540, 740, 0.1, 'triangle', 0.08, 0.06);
+  }
 }
 
 export const sound = new SoundEngine();

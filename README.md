@@ -12,7 +12,11 @@ A cozy isometric 2.5D farming web game inspired by classic Zynga FarmVille, buil
 - **Multi-Stage Plant Growth & Withering**: Custom isometric Canvas artwork for every stage — Untilled Grass, Plowed Soil, Planted Seeds, Sprouts, Growing Foliage, Ripe Sparkling Harvests, **Wilting Warnings**, and **Withered Crops** (if left unharvested too long, clear them to replant).
 - **Vegetables & Fruits Economy**: Start with **Carrots** (starter vegetable), harvest ripe crops, sell them at the Barn for coins, and buy seeds for **Tomatoes, Sweet Corn, Strawberries, Blueberries, Pumpkins, and Watermelons**.
 - **Farm Animals & Orchard Fruit Trees**: Raise roaming **Chickens, Sheep, Cows, and Truffle Pigs** that produce **Eggs, Wool, Milk, and Black Truffles**, and plant permanent **Apple, Orange, and Cherry Trees** that regrow fruit endlessly without withering.
-- **Chicken Coops, Livestock Pastures, Fences & Herding**: Build `2×2` **Chicken Coops** (`+35%` egg speed + one-click egg collection), `4×4` **Livestock Pastures** (`+25%` livestock speed + enclosed paddock), or custom **Wooden Fences** — and use the **🐾 Herd** tool to move animals into any coop or pen.
+- **Chicken Coops, Livestock Pastures, Fences & Herding**: Build `2×2` **Chicken Coops** (`+35%` egg speed + one-click egg collection), `4×4` **Livestock Pastures** (`+25%` livestock speed + enclosed paddock), or custom auto-connecting **Wooden Fences & Gates** — and use the **🐾 Herd** tool to move animals into any coop or pen.
+- **Strategic Farming**:
+  - **📋 Timed Town Orders**: Fulfill timed town delivery contracts for **+55% bonus coins** and XP.
+  - **💦 Brass Sprinklers & 🎃 Scarecrows**: Place `3×3` auto-watering Sprinklers and `5×5` Scarecrows that prevent withering and repel **🐦‍⬛ Pesky Crows** (or click crows to shoo them away!).
+  - **✨ Soil Fertility & Crop Rotation**: Rotate different crops on the same plot for **Rich Soil** (`+30%` growth speed + 25% chance of a **Double Harvest**); planting the same crop back-to-back tires the soil (`-20%`).
 - **Camera Controls & Minimap**: Right-drag, Pan tool, WASD / Arrow keys, scroll-wheel zoom, Center-on-Farmer button, and a click-to-jump Minimap.
 - **Offline Growth & Auto-Save**: Progress saves automatically to `localStorage`, and planted crops continue growing while you are away.
 

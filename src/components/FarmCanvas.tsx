@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CROP_MAP,
+  getLevelFromXp,
   getStageLabel,
   getWitherRemainingSeconds,
   isCropWithered,
@@ -18,6 +19,7 @@ import {
   STRUCTURE_MAP,
   TREE_MAP,
 } from '../data/farmExtras';
+import { canFulfillOrder, generateTownOrder } from '../data/orders';
 import { Camera, gridToWorld, screenToGrid } from '../engine/iso';
 import { BuildPreview, renderFarmWorld } from '../engine/renderer';
 import { sound } from '../engine/sound';
@@ -30,6 +32,7 @@ import {
 import {
   AnimalEntity,
   AnimalId,
+  BirdEntity,
   CropId,
   FarmerConfig,
   FarmerEntity,
@@ -39,14 +42,17 @@ import {
   Particle,
   PlacedStructure,
   QueuedAction,
+  SoilFertility,
   StructureId,
   TileData,
   ToolType,
+  TownOrder,
   TreeId,
 } from '../types/game';
 import { GameHud } from './GameHud';
 import { MarketModal, MarketTab } from './MarketModal';
 import { Minimap } from './Minimap';
+import { OrderBoardModal } from './OrderBoardModal';
 
 interface FarmCanvasProps {
   initialSave: GameSaveState;
@@ -66,6 +72,8 @@ type HoverTooltipInfo =
       ripeElapsed: number;
       withered: boolean;
       watered: boolean;
+      fertility: SoilFertility;
+      protectedByScarecrow: boolean;
     }
   | {
       kind: 'tree';
@@ -131,6 +139,18 @@ function isAnimalWalkable(
   return st.type === 'pasture' || (st.type === 'gate' && Boolean(st.open));
 }
 
+function isProtectedByScarecrow(structures: PlacedStructure[], x: number, y: number): boolean {
+  return structures.some(
+    (st) => st.type === 'scarecrow' && Math.abs(x - st.x) <= 2 && Math.abs(y - st.y) <= 2,
+  );
+}
+
+function getFertilitySpeedMultiplier(fertility?: SoilFertility): number {
+  if (fertility === 'rich') return 1.3;
+  if (fertility === 'tired') return 0.8;
+  return 1;
+}
+
 export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   initialSave,
   farmerConfig,
@@ -165,11 +185,25 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [selectedStructure, setSelectedStructure] = useState<StructureId>('coop');
   const [herdingAnimalUid, setHerdingAnimalUid] = useState<number | null>(null);
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
+  const [showOrders, setShowOrders] = useState(false);
+  const [activeBirdCount, setActiveBirdCount] = useState(0);
+  const [orders, setOrders] = useState<TownOrder[]>(() => {
+    const existing = (initialSave.orders || []).filter((o) => o.expiresAt > Date.now());
+    const initLvl = getLevelFromXp(initialSave.xp).level;
+    while (existing.length < 3) {
+      existing.push(generateTownOrder(initLvl, []));
+    }
+    return existing;
+  });
   const [muted, setMuted] = useState(sound.muted);
   const [tooltip, setTooltip] = useState<HoverTooltipInfo | null>(null);
 
   // Mutable simulation refs for 60 FPS loop
   const gridRef = useRef<TileData[][]>(hydrateWorldFromSave(initialSave));
+  const birdsRef = useRef<BirdEntity[]>([]);
+  const nextBirdUidRef = useRef(1);
+  const birdSpawnTimerRef = useRef(20);
+  const ordersRef = useRef(orders);
   const structuresRef = useRef<PlacedStructure[]>(
     (initialSave.structures || []).map((s) => ({ ...s })),
   );
@@ -277,6 +311,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     herdingAnimalUidRef.current = herdingAnimalUid;
   }, [herdingAnimalUid]);
   useEffect(() => {
+    ordersRef.current = orders;
+  }, [orders]);
+  useEffect(() => {
     farmerConfigRef.current = farmerConfig;
   }, [farmerConfig]);
 
@@ -311,6 +348,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         progress: a.progress,
         homeStructureUid: a.homeStructureUid,
       })),
+      orders: ordersRef.current,
       tiles: serializeWorldTiles(gridRef.current),
       farmerPos: {
         x: Math.round(farmerRef.current.x),
@@ -551,6 +589,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         const nextSeeds = { ...seedsRef.current, [seedId]: owned - 1 };
         seedsRef.current = nextSeeds;
         setSeeds(nextSeeds);
+
+        // Soil fertility & crop rotation logic
+        let nextFertility: SoilFertility = 'normal';
+        if (tile.lastCropId && tile.lastCropId !== seedId) {
+          nextFertility = 'rich';
+        } else if (tile.lastCropId === seedId) {
+          nextFertility = 'tired';
+        }
+        tile.fertility = nextFertility;
+        tile.lastCropId = seedId;
+
         tile.crop = {
           cropId: seedId,
           progress: 0,
@@ -560,8 +609,19 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         };
         farmer.actionAnim = 0.4;
         sound.playPlant();
-        spawnBurst(tile.x, tile.y, '#4ade80', 10);
-        addFloatingText(tile.x, tile.y, `Planted ${CROP_MAP[seedId].emoji}`, '#bbf7d0');
+        spawnBurst(tile.x, tile.y, nextFertility === 'rich' ? '#facc15' : '#4ade80', 10);
+        const rotLabel =
+          nextFertility === 'rich'
+            ? `✨ Rich Rotation! ${CROP_MAP[seedId].emoji}`
+            : nextFertility === 'tired'
+              ? `🍂 Tired Soil ${CROP_MAP[seedId].emoji}`
+              : `Planted ${CROP_MAP[seedId].emoji}`;
+        addFloatingText(
+          tile.x,
+          tile.y,
+          rotLabel,
+          nextFertility === 'rich' ? '#fde047' : nextFertility === 'tired' ? '#fed7aa' : '#bbf7d0',
+        );
         persistSave();
         return;
       }
@@ -582,22 +642,31 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       if (resolved === 'harvest') {
         if (tile.kind !== 'plowed' || !tile.crop || tile.crop.progress < 1) return;
         const cropDef = CROP_MAP[tile.crop.cropId];
+        const bonusDouble = tile.fertility === 'rich' && Math.random() < 0.25;
+        const yieldQty = bonusDouble ? 2 : 1;
         tile.crop = null;
         const nextHarvest = {
           ...harvestRef.current,
-          [cropDef.id]: (harvestRef.current[cropDef.id] || 0) + 1,
+          [cropDef.id]: (harvestRef.current[cropDef.id] || 0) + yieldQty,
         };
         harvestRef.current = nextHarvest;
         setHarvest(nextHarvest);
 
-        xpRef.current += cropDef.xp;
+        xpRef.current += cropDef.xp * yieldQty;
         setXp(xpRef.current);
-        totalHarvestedRef.current += 1;
+        totalHarvestedRef.current += yieldQty;
 
         farmer.actionAnim = 0.45;
         sound.playHarvest();
-        spawnBurst(tile.x, tile.y, '#facc15', 16);
-        addFloatingText(tile.x, tile.y, `+1 ${cropDef.emoji} ${cropDef.name}!`, '#fde047');
+        spawnBurst(tile.x, tile.y, '#facc15', bonusDouble ? 22 : 16);
+        addFloatingText(
+          tile.x,
+          tile.y,
+          bonusDouble
+            ? `✨ DOUBLE HARVEST! +2 ${cropDef.emoji}`
+            : `+1 ${cropDef.emoji} ${cropDef.name}!`,
+          '#fde047',
+        );
         persistSave();
       }
     },
@@ -852,6 +921,97 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     persistSave();
   }, [addFloatingText, persistSave]);
 
+  // Helper: determine which animal/orchard goods the player can currently produce for Town Orders
+  const getOwnedGoodsPool = useCallback((): GoodId[] => {
+    const pool = new Set<GoodId>();
+    for (const a of animalsRef.current) {
+      pool.add(ANIMAL_MAP[a.type].productId);
+    }
+    for (let y = 0; y < WORLD_SIZE; y++) {
+      for (let x = 0; x < WORLD_SIZE; x++) {
+        const tr = gridRef.current[y][x].tree;
+        if (tr) pool.add(TREE_MAP[tr.treeId].productId);
+      }
+    }
+    return Array.from(pool);
+  }, []);
+
+  // Periodically refresh expired Town Orders
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setOrders((prev) => {
+        let changed = false;
+        const lvl = getLevelFromXp(xpRef.current).level;
+        const pool = getOwnedGoodsPool();
+        const next = prev.map((o) => {
+          if (o.expiresAt <= now) {
+            changed = true;
+            return generateTownOrder(lvl, pool);
+          }
+          return o;
+        });
+        return changed ? next : prev;
+      });
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [getOwnedGoodsPool]);
+
+  const handleDeliverOrder = useCallback(
+    (orderId: number) => {
+      const order = ordersRef.current.find((o) => o.id === orderId);
+      if (!order || !canFulfillOrder(order, harvestRef.current, goodsRef.current)) {
+        sound.playError();
+        return;
+      }
+
+      const nextHarvest = { ...harvestRef.current };
+      const nextGoods = { ...goodsRef.current };
+      for (const req of order.requirements) {
+        if (req.itemType === 'crop') {
+          nextHarvest[req.id as CropId] = Math.max(0, (nextHarvest[req.id as CropId] || 0) - req.qty);
+        } else {
+          nextGoods[req.id as GoodId] = Math.max(0, (nextGoods[req.id as GoodId] || 0) - req.qty);
+        }
+      }
+      harvestRef.current = nextHarvest;
+      setHarvest(nextHarvest);
+      goodsRef.current = nextGoods;
+      setGoods(nextGoods);
+
+      coinsRef.current += order.rewardCoins;
+      setCoins(coinsRef.current);
+      totalEarnedRef.current += order.rewardCoins;
+      xpRef.current += order.rewardXp;
+      setXp(xpRef.current);
+
+      const lvl = getLevelFromXp(xpRef.current).level;
+      const replacement = generateTownOrder(lvl, getOwnedGoodsPool());
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? replacement : o)));
+
+      sound.playHarvest();
+      spawnBurst(farmerRef.current.x, farmerRef.current.y, '#facc15', 22);
+      addFloatingText(
+        farmerRef.current.x,
+        farmerRef.current.y,
+        `🚚 +${order.rewardCoins} 🪙 & +${order.rewardXp} XP!`,
+        '#fde047',
+      );
+      persistSave();
+    },
+    [addFloatingText, getOwnedGoodsPool, persistSave, spawnBurst],
+  );
+
+  const handleSkipOrder = useCallback(
+    (orderId: number) => {
+      const lvl = getLevelFromXp(xpRef.current).level;
+      const replacement = generateTownOrder(lvl, getOwnedGoodsPool());
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? replacement : o)));
+      sound.playPlow();
+    },
+    [getOwnedGoodsPool],
+  );
+
   // Camera helpers
   const clampCamera = useCallback((cam: Camera) => {
     cam.x = Math.max(-1350, Math.min(1350, cam.x));
@@ -914,8 +1074,24 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       if (keysDown.has('d') || keysDown.has('arrowright')) cameraRef.current.x += panSpeed * dt;
       clampCamera(cameraRef.current);
 
-      // 2. Grow planted crops, track withering, and regrow orchard trees
+      // 2. Grow planted crops (with Soil Fertility & Sprinkler auto-watering), track withering (paused by Scarecrows), and regrow orchard trees
       const grid = gridRef.current;
+      const structures = structuresRef.current;
+
+      // Brass Sprinklers auto-water all crops in their 3x3 radius!
+      for (const st of structures) {
+        if (st.type === 'sprinkler') {
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const t = grid[st.y + dy]?.[st.x + dx];
+              if (t?.crop && t.crop.progress < 1 && !t.crop.watered) {
+                t.crop.watered = true;
+              }
+            }
+          }
+        }
+      }
+
       for (let y = 0; y < WORLD_SIZE; y++) {
         for (let x = 0; x < WORLD_SIZE; x++) {
           const tile = grid[y][x];
@@ -923,12 +1099,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           if (crop) {
             const def = CROP_MAP[crop.cropId];
             if (crop.progress < 1) {
-              const mult = crop.watered ? WATER_SPEED_MULTIPLIER : 1;
-              crop.progress = Math.min(1, crop.progress + (dt * mult) / def.growSeconds);
+              const waterMult = crop.watered ? WATER_SPEED_MULTIPLIER : 1;
+              const fertMult = getFertilitySpeedMultiplier(tile.fertility);
+              crop.progress = Math.min(1, crop.progress + (dt * waterMult * fertMult) / def.growSeconds);
             } else {
-              const prevElapsed = crop.ripeElapsed ?? 0;
-              if (prevElapsed < def.witherSeconds) {
-                crop.ripeElapsed = Math.min(def.witherSeconds, prevElapsed + dt);
+              // Scarecrows protect a 5x5 area from withering completely!
+              const guarded = isProtectedByScarecrow(structures, x, y);
+              if (!guarded) {
+                const prevElapsed = crop.ripeElapsed ?? 0;
+                if (prevElapsed < def.witherSeconds) {
+                  crop.ripeElapsed = Math.min(def.witherSeconds, prevElapsed + dt);
+                }
               }
             }
           }
@@ -939,8 +1120,110 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
+      // 2b. Pesky Crows AI (swoop onto unprotected crops; Scarecrows repel them; click to shoo!)
+      birdSpawnTimerRef.current -= dt;
+      if (birdSpawnTimerRef.current <= 0) {
+        birdSpawnTimerRef.current = 20 + Math.random() * 14;
+        if (birdsRef.current.length < 3) {
+          const unprotected: Array<{ x: number; y: number }> = [];
+          for (let y = 0; y < WORLD_SIZE; y++) {
+            for (let x = 0; x < WORLD_SIZE; x++) {
+              const c = grid[y][x].crop;
+              if (c && !isCropWithered(c) && !isProtectedByScarecrow(structures, x, y)) {
+                const alreadyTargeted = birdsRef.current.some(
+                  (b) => b.state !== 'fleeing' && Math.round(b.targetX) === x && Math.round(b.targetY) === y,
+                );
+                if (!alreadyTargeted) unprotected.push({ x, y });
+              }
+            }
+          }
+          if (unprotected.length > 0) {
+            const target = unprotected[Math.floor(Math.random() * unprotected.length)];
+            const edgeLeft = Math.random() > 0.5;
+            birdsRef.current.push({
+              uid: nextBirdUidRef.current++,
+              x: edgeLeft ? -2 : WORLD_SIZE + 2,
+              y: Math.max(0, Math.min(WORLD_SIZE - 1, target.y + (Math.random() * 6 - 3))),
+              targetX: target.x,
+              targetY: target.y,
+              state: 'flying_in',
+              wingPhase: Math.random() * 10,
+              peckTimer: 0,
+              facingLeft: !edgeLeft,
+            });
+            setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
+          }
+        }
+      }
+
+      let birdsChanged = false;
+      for (let i = birdsRef.current.length - 1; i >= 0; i--) {
+        const b = birdsRef.current[i];
+        b.wingPhase += dt;
+
+        // If a Scarecrow now covers the bird's target, immediately frighten it away!
+        if (
+          b.state !== 'fleeing' &&
+          isProtectedByScarecrow(structures, Math.round(b.targetX), Math.round(b.targetY))
+        ) {
+          b.state = 'fleeing';
+          b.targetX = b.x < WORLD_SIZE / 2 ? -4 : WORLD_SIZE + 4;
+          b.targetY = -4;
+          birdsChanged = true;
+        }
+
+        if (b.state === 'flying_in' || b.state === 'fleeing') {
+          const bdx = b.targetX - b.x;
+          const bdy = b.targetY - b.y;
+          const bdist = Math.hypot(bdx, bdy);
+          const bSpeed = b.state === 'fleeing' ? 7.5 : 4.2;
+          if (bdist > 0.12) {
+            const bStep = Math.min(bdist, bSpeed * dt);
+            b.x += (bdx / bdist) * bStep;
+            b.y += (bdy / bdist) * bStep;
+            b.facingLeft = bdx - bdy < 0;
+          } else if (b.state === 'flying_in') {
+            b.x = b.targetX;
+            b.y = b.targetY;
+            b.state = 'pecking';
+            b.peckTimer = 0;
+          } else {
+            birdsRef.current.splice(i, 1);
+            birdsChanged = true;
+          }
+        } else if (b.state === 'pecking') {
+          const tile = grid[Math.round(b.y)]?.[Math.round(b.x)];
+          if (!tile?.crop || isCropWithered(tile.crop)) {
+            b.state = 'fleeing';
+            b.targetX = -4;
+            b.targetY = -4;
+            birdsChanged = true;
+          } else {
+            b.peckTimer += dt;
+            const c = tile.crop;
+            const def = CROP_MAP[c.cropId];
+            // Pecking accelerates withering on ripe crops (3x) and eventually steals the crop after 14s!
+            if (c.progress >= 1) {
+              c.ripeElapsed = Math.min(def.witherSeconds, (c.ripeElapsed ?? 0) + dt * 2.5);
+            }
+            if (b.peckTimer >= 14) {
+              tile.crop = null;
+              spawnBurst(tile.x, tile.y, '#1f2937', 10);
+              addFloatingText(tile.x, tile.y, '🐦‍⬛ Crow stole a crop!', '#fca5a5');
+              b.state = 'fleeing';
+              b.targetX = WORLD_SIZE + 4;
+              b.targetY = -4;
+              birdsChanged = true;
+              persistSave();
+            }
+          }
+        }
+      }
+      if (birdsChanged) {
+        setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
+      }
+
       // 3. Roaming farm animals, containment & Coop/Pasture speed boosts
-      const structures = structuresRef.current;
       for (const animal of animalsRef.current) {
         const aDef = ANIMAL_MAP[animal.type];
 
@@ -1140,6 +1423,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             camera: cameraRef.current,
             grid: gridRef.current,
             animals: animalsRef.current,
+            birds: birdsRef.current,
             structures: structuresRef.current,
             buildPreview,
             farmerConfig: farmerConfigRef.current,
@@ -1180,6 +1464,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
                       ripeElapsed: c.ripeElapsed ?? 0,
                       withered: isCropWithered(c),
                       watered: c.watered,
+                      fertility: tile.fertility || 'normal',
+                      protectedByScarecrow: isProtectedByScarecrow(structuresRef.current, h.x, h.y),
                     }
                   : prev,
               );
@@ -1294,6 +1580,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           ripeElapsed: tile.crop.ripeElapsed ?? 0,
           withered: isCropWithered(tile.crop),
           watered: tile.crop.watered,
+          fertility: tile.fertility || 'normal',
+          protectedByScarecrow: isProtectedByScarecrow(structuresRef.current, gx, gy),
         });
       } else if (tile.tree) {
         setTooltip({
@@ -1333,14 +1621,34 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     const gx = Math.round(g.x);
     const gy = Math.round(g.y);
 
-    // 1. Handle Build mode (place Coop, Pasture, or Fence — or click an existing Fence to pick it up)
+    // 0. Clicking a Pesky Crow immediately shoos it away!
+    const clickedBird = birdsRef.current.find(
+      (b) => b.state !== 'fleeing' && Math.hypot(b.x - g.x, b.y - g.y) < 1.0,
+    );
+    if (clickedBird) {
+      clickedBird.state = 'fleeing';
+      clickedBird.targetX = clickedBird.x < WORLD_SIZE / 2 ? -4 : WORLD_SIZE + 4;
+      clickedBird.targetY = -4;
+      xpRef.current += 3;
+      setXp(xpRef.current);
+      sound.playShoo();
+      spawnBurst(clickedBird.x, clickedBird.y, '#1f2937', 10);
+      addFloatingText(clickedBird.x, clickedBird.y, '🪶 Shooed crow! +3 XP', '#fef08a');
+      setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
+      return;
+    }
+
+    // 1. Handle Build mode (place Coop, Pasture, Fence, Gate, Sprinkler, Scarecrow — or pick up 1x1 gear)
     if (activeToolRef.current === 'build') {
       if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
       const stType = selectedStructureRef.current;
       const existing = tileHasStructure(structuresRef.current, gx, gy);
 
-      // Click an existing fence or gate with the matching Build tool to pick it back up into your bag
-      if ((stType === 'fence' || stType === 'gate') && existing?.type === stType) {
+      // Click an existing 1x1 structure with the matching Build tool to pick it back up into your bag
+      if (
+        (stType === 'fence' || stType === 'gate' || stType === 'sprinkler' || stType === 'scarecrow') &&
+        existing?.type === stType
+      ) {
         structuresRef.current = structuresRef.current.filter((s) => s.uid !== existing.uid);
         const nextBag = {
           ...structuresBagRef.current,
@@ -1711,13 +2019,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           <div
             style={{
               fontSize: 10,
-              color: wiltingSoon ? '#fca5a5' : '#fde68a',
+              color: tooltip.protectedByScarecrow ? '#86efac' : wiltingSoon ? '#fca5a5' : '#fde68a',
               marginTop: 3,
               fontWeight: 700,
             }}
           >
-            {wiltingSoon ? '⚠️ Wilting soon! ' : '⏳ '}
-            Withers in {witherRemainingSec}s
+            {tooltip.protectedByScarecrow
+              ? '🛡️ Protected by Scarecrow (no withering!)'
+              : `${wiltingSoon ? '⚠️ Wilting soon! ' : '⏳ '}Withers in ${witherRemainingSec}s`}
           </div>
         )}
         {tooltip.watered && tooltip.progress < 1 && (
@@ -1725,9 +2034,29 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             💧 Watered (1.65× growth speed)
           </div>
         )}
+        <div
+          style={{
+            fontSize: 10,
+            color:
+              tooltip.fertility === 'rich'
+                ? '#fde047'
+                : tooltip.fertility === 'tired'
+                  ? '#fdba74'
+                  : '#d6d3d1',
+            marginTop: 3,
+          }}
+        >
+          {tooltip.fertility === 'rich'
+            ? '✨ Rich Soil (+30% speed · 25% 2× harvest)'
+            : tooltip.fertility === 'tired'
+              ? '🍂 Tired Soil (-20% — rotate crop next!)'
+              : '🌱 Normal Soil (rotate next crop for Rich!)'}
+        </div>
       </div>
     );
   };
+
+  const readyOrderCount = orders.filter((o) => canFulfillOrder(o, harvest, goods)).length;
 
   const herdingAnimal =
     herdingAnimalUid !== null
@@ -1774,12 +2103,15 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         selectedTree={selectedTree}
         selectedStructure={selectedStructure}
         herdingAnimalLabel={herdingAnimalLabel}
+        readyOrderCount={readyOrderCount}
+        activeBirdCount={activeBirdCount}
         muted={muted}
         onSelectTool={setActiveTool}
         onSelectSeed={setSelectedSeed}
         onSelectTree={setSelectedTree}
         onSelectStructure={setSelectedStructure}
         onOpenMarket={setMarketTab}
+        onOpenOrders={() => setShowOrders(true)}
         onCustomizeFarmer={onCustomizeFarmer}
         onCenterFarmer={handleCenterFarmer}
         onZoom={handleZoom}
@@ -1820,6 +2152,16 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           onSellGood={handleSellGood}
           onSellAll={handleSellAll}
           onClose={() => setMarketTab(null)}
+        />
+      )}
+      {showOrders && (
+        <OrderBoardModal
+          orders={orders}
+          harvest={harvest}
+          goods={goods}
+          onDeliverOrder={handleDeliverOrder}
+          onSkipOrder={handleSkipOrder}
+          onClose={() => setShowOrders(false)}
         />
       )}
     </div>

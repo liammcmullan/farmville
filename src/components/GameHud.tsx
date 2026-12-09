@@ -18,12 +18,15 @@ interface GameHudProps {
   selectedTree: TreeId;
   selectedStructure: StructureId;
   herdingAnimalLabel: string | null;
+  readyOrderCount: number;
+  activeBirdCount: number;
   muted: boolean;
   onSelectTool: (tool: ToolType) => void;
   onSelectSeed: (cropId: CropId) => void;
   onSelectTree: (treeId: TreeId) => void;
   onSelectStructure: (structureId: StructureId) => void;
   onOpenMarket: (tab: MarketTab) => void;
+  onOpenOrders: () => void;
   onCustomizeFarmer: () => void;
   onCenterFarmer: () => void;
   onZoom: (delta: number) => void;
@@ -46,12 +49,15 @@ export const GameHud: React.FC<GameHudProps> = ({
   selectedTree,
   selectedStructure,
   herdingAnimalLabel,
+  readyOrderCount,
+  activeBirdCount,
   muted,
   onSelectTool,
   onSelectSeed,
   onSelectTree,
   onSelectStructure,
   onOpenMarket,
+  onOpenOrders,
   onCustomizeFarmer,
   onCenterFarmer,
   onZoom,
@@ -108,8 +114,31 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           <button className="hud-btn" onClick={() => onOpenMarket('build')}>
-            🏗️ Coops &amp; Pens
+            🏗️ Build &amp; Gear
           </button>
+
+          <button
+            className={`hud-btn ${readyOrderCount > 0 ? 'accent-green' : ''}`}
+            onClick={onOpenOrders}
+          >
+            📋 Orders
+            {readyOrderCount > 0 && <span className="badge-count">{readyOrderCount}</span>}
+          </button>
+
+          {activeBirdCount > 0 && (
+            <div
+              className="hud-pill"
+              style={{
+                background: '#fee2e2',
+                borderColor: '#dc2626',
+                color: '#991b1b',
+                fontSize: 12,
+                padding: '5px 10px',
+              }}
+            >
+              🐦‍⬛ {activeBirdCount} Crow{activeBirdCount > 1 ? 's' : ''} — Click to Shoo!
+            </div>
+          )}
         </div>
 
         <div className="hud-group">
