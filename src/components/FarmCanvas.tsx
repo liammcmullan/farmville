@@ -36,6 +36,13 @@ import {
   getRibbonTier,
 } from '../data/mastery';
 import { canFulfillOrder, generateTownOrder } from '../data/orders';
+import {
+  advanceWeatherState,
+  createInitialWeatherState,
+  getSeasonSellMultiplier,
+  SEASON_INFO,
+  WEATHER_INFO,
+} from '../data/weather';
 import { Camera, gridToWorld, screenToGrid } from '../engine/iso';
 import { music } from '../engine/music';
 import { pvpClient } from '../engine/pvpClient';
@@ -73,6 +80,7 @@ import {
   TownOrder,
   TractorLevel,
   TreeId,
+  WeatherState,
 } from '../types/game';
 import { PvpRoomState } from '../types/pvp';
 import { CraftingModal } from './CraftingModal';
@@ -84,6 +92,7 @@ import { CROW_PRANK_COST, PvpHudBar } from './PvpHudBar';
 import { PvpResultsModal } from './PvpResultsModal';
 import { RibbonsModal } from './RibbonsModal';
 import { SaveSlotsModal } from './SaveSlotsModal';
+import { WeatherModal } from './WeatherModal';
 
 interface FarmCanvasProps {
   activeSlotId: number;
@@ -264,7 +273,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
   const [showOrders, setShowOrders] = useState(false);
   const [showRibbons, setShowRibbons] = useState(false);
+  const [showWeather, setShowWeather] = useState(false);
   const [showSaveSlots, setShowSaveSlots] = useState(false);
+  const [weatherState, setWeatherState] = useState<WeatherState>(() =>
+    initialSave.weatherState && initialSave.weatherState.season
+      ? initialSave.weatherState
+      : createInitialWeatherState(),
+  );
   const [saveSlotsTick, setSaveSlotsTick] = useState(0);
   const [inGameSyncStatus, setInGameSyncStatus] = useState('Synced ✓');
   const [saveStatusText, setSaveStatusText] = useState(
@@ -305,6 +320,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const brushSizeRef = useRef(brushSize);
   const masteryCountsRef = useRef(masteryCounts);
   const marketBulletinRef = useRef(marketBulletin);
+  const weatherStateRef = useRef(weatherState);
   const autosaveEnabledRef = useRef(autosaveEnabled);
   const activeSlotIdRef = useRef(activeSlotId);
 
@@ -438,6 +454,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     marketBulletinRef.current = marketBulletin;
   }, [marketBulletin]);
   useEffect(() => {
+    weatherStateRef.current = weatherState;
+  }, [weatherState]);
+  useEffect(() => {
     farmerConfigRef.current = farmerConfig;
   }, [farmerConfig]);
 
@@ -477,6 +496,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       tractorLevel: tractorLevelRef.current,
       masteryCounts: masteryCountsRef.current,
       marketBulletin: marketBulletinRef.current,
+      weatherState: weatherStateRef.current,
       tiles: serializeWorldTiles(gridRef.current),
       farmerPos: {
         x: Math.round(farmerRef.current.x),
@@ -1107,8 +1127,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const getEffectiveSellPrice = useCallback((id: CropId | GoodId, basePrice: number): number => {
     const mMult = getMarketMultiplier(id, marketBulletinRef.current);
     const rMult = getRibbonSellMultiplier(masteryCountsRef.current[id] || 0);
+    const sMult = getSeasonSellMultiplier(id, weatherStateRef.current.season);
     const siloMult = id in CROP_MAP ? getSiloCropMultiplier(structuresRef.current) : 1;
-    return Math.round(basePrice * mMult * rMult * siloMult);
+    return Math.round(basePrice * mMult * rMult * sMult * siloMult);
   }, []);
 
   const handleSellHarvest = useCallback(
@@ -1305,9 +1326,25 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         marketBulletinRef.current = fresh;
         setMarketBulletin(fresh);
       }
+      if (weatherStateRef.current.cycleEndsAt <= now) {
+        const prev = weatherStateRef.current;
+        const next = advanceWeatherState(prev);
+        weatherStateRef.current = next;
+        setWeatherState(next);
+        const wMeta = WEATHER_INFO[next.current];
+        const sMeta = SEASON_INFO[next.season];
+        const seasonNote =
+          next.season !== prev.season ? ` · ${sMeta.emoji} ${sMeta.name} begins!` : '';
+        addFloatingText(
+          farmerRef.current.x,
+          farmerRef.current.y,
+          `${wMeta.emoji} ${wMeta.name}${seasonNote}`,
+          next.current === 'rain' ? '#bae6fd' : next.current === 'heatwave' ? '#fed7aa' : '#fef08a',
+        );
+      }
     }, 2000);
     return () => window.clearInterval(id);
-  }, [getOwnedGoodsPool, isPvp]);
+  }, [addFloatingText, getOwnedGoodsPool, isPvp]);
 
   // PvP WebSocket synchronization: live leaderboard, shared market, Gold Rush, and Crow Pranks!
   useEffect(() => {
@@ -1599,6 +1636,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
+      const currentWeather = weatherStateRef.current.current;
+      const weatherMeta = WEATHER_INFO[currentWeather];
+
       for (let y = 0; y < worldSize; y++) {
         for (let x = 0; x < worldSize; x++) {
           const tile = grid[y][x];
@@ -1606,20 +1646,28 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           if (crop) {
             const def = CROP_MAP[crop.cropId];
             if (crop.progress < 1) {
+              // Rain Showers auto-water every planted crop on the farm!
+              if (currentWeather === 'rain' && !crop.watered) {
+                crop.watered = true;
+              }
               const waterMult = crop.watered ? WATER_SPEED_MULTIPLIER : 1;
               const fertMult = getFertilitySpeedMultiplier(tile.fertility);
               const ribbonMult = getRibbonSpeedMultiplier(masteryCountsRef.current[crop.cropId] || 0);
               crop.progress = Math.min(
                 1,
-                crop.progress + (dt * waterMult * fertMult * ribbonMult) / def.growSeconds,
+                crop.progress +
+                  (dt * waterMult * fertMult * ribbonMult * weatherMeta.growthMult) / def.growSeconds,
               );
             } else {
-              // Scarecrows protect a 5x5 area from withering completely!
+              // Scarecrows protect a 5x5 area from withering completely (even in Heatwaves!)
               const guarded = isProtectedByScarecrow(structures, x, y);
               if (!guarded) {
                 const prevElapsed = crop.ripeElapsed ?? 0;
                 if (prevElapsed < def.witherSeconds) {
-                  crop.ripeElapsed = Math.min(def.witherSeconds, prevElapsed + dt);
+                  crop.ripeElapsed = Math.min(
+                    def.witherSeconds,
+                    prevElapsed + dt * weatherMeta.witherMult,
+                  );
                 }
               }
             }
@@ -1953,6 +2001,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             queue: queueRef.current,
             floatingTexts: floatingTextsRef.current,
             particles: particlesRef.current,
+            season: weatherStateRef.current.season,
+            weather: weatherStateRef.current.current,
             time: now * 0.001,
           });
         }
@@ -2757,6 +2807,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         tractorLevel={tractorLevel}
         brushSize={brushSize}
         marketBulletin={marketBulletin}
+        weatherState={weatherState}
         herdingAnimalLabel={herdingAnimalLabel}
         readyOrderCount={readyOrderCount}
         activeBirdCount={activeBirdCount}
@@ -2773,6 +2824,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onOpenMarket={setMarketTab}
         onOpenOrders={() => setShowOrders(true)}
         onOpenRibbons={() => setShowRibbons(true)}
+        onOpenWeather={() => setShowWeather(true)}
         onOpenSaveSlots={() => {
           setInGameSyncStatus('Syncing…');
           void syncAllSlotsFromServer().then((res) => {
@@ -2846,6 +2898,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           worldSize={worldSize}
           canExpandLand={!isPvp}
           siloBonusMult={getSiloCropMultiplier(structuresRef.current)}
+          season={weatherState.season}
           tractorLevel={tractorLevel}
           masteryCounts={masteryCounts}
           marketBulletin={marketBulletin}
@@ -2874,6 +2927,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
       {showRibbons && (
         <RibbonsModal masteryCounts={masteryCounts} onClose={() => setShowRibbons(false)} />
+      )}
+
+      {showWeather && (
+        <WeatherModal weatherState={weatherState} onClose={() => setShowWeather(false)} />
       )}
 
       {showSaveSlots && (

@@ -21,6 +21,8 @@ export function drawTileBase(
   cx: number,
   cy: number,
   time: number,
+  grassA = '#6ec44a',
+  grassB = '#65bc42',
 ): void {
   const checker = (tile.x + tile.y) % 2 === 0;
 
@@ -63,9 +65,9 @@ export function drawTileBase(
     return;
   }
 
-  // Lush FarmVille grass base
+  // Lush FarmVille grass base (tinted dynamically by Season!)
   traceTileDiamond(ctx, cx, cy, 0);
-  ctx.fillStyle = checker ? '#6ec44a' : '#65bc42';
+  ctx.fillStyle = checker ? grassA : grassB;
   ctx.fill();
   ctx.strokeStyle = 'rgba(40, 100, 25, 0.12)';
   ctx.lineWidth = 1;

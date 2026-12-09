@@ -91,6 +91,17 @@ export interface MarketBulletin {
 }
 
 export type RibbonTier = 'none' | 'bronze' | 'silver' | 'gold';
+export type WeatherType = 'sunny' | 'rain' | 'heatwave';
+export type SeasonType = 'spring' | 'summer' | 'autumn';
+
+export interface WeatherState {
+  season: SeasonType;
+  /** Number of weather cycles completed in this season (0..2); advances season on 3 */
+  seasonCycle: number;
+  current: WeatherType;
+  forecast: [WeatherType, WeatherType];
+  cycleEndsAt: number;
+}
 
 export interface OrderRequirement {
   itemType: 'crop' | 'good';
@@ -351,6 +362,8 @@ export interface GameSaveState {
   masteryCounts?: Record<string, number>;
   /** Active Dynamic Market Bulletin */
   marketBulletin?: MarketBulletin;
+  /** Active Weather Forecast & Season state */
+  weatherState?: WeatherState;
   /** Serialized non-default tiles (plowed, planted, orchard trees, fertility) */
   tiles: Array<{
     x: number;

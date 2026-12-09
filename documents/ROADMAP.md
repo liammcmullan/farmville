@@ -76,17 +76,17 @@
   - **🗼 Grain Silo** (`2×2`, `320 🪙`): Boosts all harvested crop sell prices by **+5%** per Silo (up to `+20%`).
   - **🌬️ Spinning Windmill** (`2×2`, `450 🪙`): Animated 4-blade rotating sails; boosts nearby Creameries, Bakeries & Presses by **+40% crafting speed**!
 
+### v2.4.0 — Weather Forecast, Rain & Rotating Seasons
+- **3-Cycle Weather Forecast & Almanac**:
+  - **☀️ Sunny**: Balanced growth and withering.
+  - **🌧️ Rain Showers**: Animated falling raindrops + free farm-wide auto-watering for all planted crops!
+  - **🔥 Heatwaves**: Warm golden sun haze, `+30%` faster crop growth, and `2×` faster withering on unprotected ripe crops (Scarecrows defend!).
+- **Rotating Seasons (`🌸 Spring → ☀️ Summer → 🍂 Autumn`)**: Dynamic seasonal meadow palettes, drifting Spring cherry petals & Autumn golden leaves, and **`+35%` seasonal sell bonuses** across matching crops & goods.
+
 ---
 
 ## Upcoming Planned Features
 
-### Milestone 1 — Weather Forecast, Rain & Seasons
-- **3-Cycle Weather Forecast** in the HUD:
-  - ☀️ **Sunny**: Standard growth.
-  - 🌧️ **Rain Showers**: Animated falling raindrops + free farm-wide watering for all planted crops.
-  - 🔥 **Heatwaves**: `+30%` faster growth, but unprotected ripe crops wither twice as fast.
-- **Rotating Seasons** (Spring / Summer / Autumn) with warm visual meadow shifts and `+35%` seasonal crop price bonuses.
-
 ### Milestone 5 — Expanded Soundtrack & PvP Polish
-- **Expanded Soundtrack**: Wire additional Suno tracks from `documents/music.md` into the rotating playlist.
+- **Expanded Soundtrack**: Wire additional Suno tracks from `documents/music.md` into the rotating playlist (including seasonal/rainy tracks!).
 - **PvP Polish**: 1-click Rematch on the Podium and selectable PvP map sizes.

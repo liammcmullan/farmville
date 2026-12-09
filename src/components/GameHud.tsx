@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CROPS, CROP_MAP, getLevelFromXp, PLOW_COST } from '../data/crops';
 import { GOODS, STRUCTURES, TREE_MAP, TREES } from '../data/farmExtras';
 import { getItemDisplayMeta } from '../data/market';
+import { SEASON_INFO, WEATHER_INFO } from '../data/weather';
 import {
   CropId,
   FarmerConfig,
@@ -11,6 +12,7 @@ import {
   ToolType,
   TractorLevel,
   TreeId,
+  WeatherState,
 } from '../types/game';
 import { MarketTab } from './MarketModal';
 
@@ -30,6 +32,7 @@ interface GameHudProps {
   tractorLevel: TractorLevel;
   brushSize: TractorLevel;
   marketBulletin: MarketBulletin;
+  weatherState: WeatherState;
   herdingAnimalLabel: string | null;
   readyOrderCount: number;
   activeBirdCount: number;
@@ -46,6 +49,7 @@ interface GameHudProps {
   onOpenMarket: (tab: MarketTab) => void;
   onOpenOrders: () => void;
   onOpenRibbons: () => void;
+  onOpenWeather: () => void;
   onOpenSaveSlots: () => void;
   onQuickSave: () => void;
   onCustomizeFarmer: () => void;
@@ -73,6 +77,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   tractorLevel,
   brushSize,
   marketBulletin,
+  weatherState,
   herdingAnimalLabel,
   readyOrderCount,
   activeBirdCount,
@@ -89,6 +94,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onOpenMarket,
   onOpenOrders,
   onOpenRibbons,
+  onOpenWeather,
   onOpenSaveSlots,
   onQuickSave,
   onCustomizeFarmer,
@@ -207,6 +213,31 @@ export const GameHud: React.FC<GameHudProps> = ({
               .map((id) => getItemDisplayMeta(id).emoji)
               .join(' ')}{' '}
             +50%
+          </button>
+
+          <button
+            className="hud-btn"
+            onClick={onOpenWeather}
+            style={{
+              background:
+                weatherState.current === 'rain'
+                  ? '#e0f2fe'
+                  : weatherState.current === 'heatwave'
+                    ? '#ffedd5'
+                    : '#f0fdf4',
+              borderColor:
+                weatherState.current === 'rain'
+                  ? '#0284c7'
+                  : weatherState.current === 'heatwave'
+                    ? '#ea580c'
+                    : '#16a34a',
+              fontSize: 12,
+            }}
+            title="Click to open Weather Almanac & Seasonal Bonuses"
+          >
+            {SEASON_INFO[weatherState.season].emoji} {SEASON_INFO[weatherState.season].name} ·{' '}
+            {WEATHER_INFO[weatherState.current].emoji} → {WEATHER_INFO[weatherState.forecast[0]].emoji}
+            {WEATHER_INFO[weatherState.forecast[1]].emoji}
           </button>
 
           {activeBirdCount > 0 && (

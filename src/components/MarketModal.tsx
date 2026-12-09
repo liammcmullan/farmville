@@ -8,12 +8,14 @@ import {
   TRACTOR_UPGRADES,
 } from '../data/market';
 import { getRibbonEmoji, getRibbonSellMultiplier, getRibbonTier } from '../data/mastery';
+import { getSeasonSellMultiplier, SEASON_INFO } from '../data/weather';
 import {
   AnimalId,
   CropId,
   FarmSizeOption,
   GoodId,
   MarketBulletin,
+  SeasonType,
   StructureId,
   TractorLevel,
   TreeId,
@@ -33,6 +35,7 @@ interface MarketModalProps {
   worldSize: FarmSizeOption;
   canExpandLand?: boolean;
   siloBonusMult?: number;
+  season?: SeasonType;
   tractorLevel: TractorLevel;
   masteryCounts: Record<string, number>;
   marketBulletin: MarketBulletin;
@@ -60,6 +63,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   worldSize,
   canExpandLand = true,
   siloBonusMult = 1,
+  season = 'spring',
   tractorLevel,
   masteryCounts,
   marketBulletin,
@@ -79,7 +83,10 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   const getEffectivePrice = (id: CropId | GoodId, basePrice: number, isCrop = false): number => {
     const marketMult = getMarketMultiplier(id, marketBulletin);
     const ribbonMult = getRibbonSellMultiplier(masteryCounts[id] || 0);
-    return Math.round(basePrice * marketMult * ribbonMult * (isCrop ? siloBonusMult : 1));
+    const seasonMult = getSeasonSellMultiplier(id, season);
+    return Math.round(
+      basePrice * marketMult * ribbonMult * seasonMult * (isCrop ? siloBonusMult : 1),
+    );
   };
 
   const totalCropItems = CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0), 0);
@@ -266,7 +273,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                             <div style={{ fontWeight: 800, fontSize: 15 }}>
                               {crop.plural} {rTier !== 'none' ? getRibbonEmoji(rTier) : ''}
                             </div>
-                            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
                               <span className={`cat-tag ${crop.category}`}>{crop.category}</span>
                               {mMult > 1 && (
                                 <span className="cat-tag" style={{ background: '#dcfce7', color: '#166534' }}>
@@ -276,6 +283,11 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                               {mMult < 1 && (
                                 <span className="cat-tag" style={{ background: '#fee2e2', color: '#991b1b' }}>
                                   -20%
+                                </span>
+                              )}
+                              {getSeasonSellMultiplier(crop.id, season) > 1 && (
+                                <span className="cat-tag" style={{ background: '#fef3c7', color: '#92400e' }}>
+                                  {SEASON_INFO[season].emoji} +35%
                                 </span>
                               )}
                             </div>
@@ -346,7 +358,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                             <div style={{ fontWeight: 800, fontSize: 15 }}>
                               {good.name} {rTier !== 'none' ? getRibbonEmoji(rTier) : ''}
                             </div>
-                            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap' }}>
                               <span className="cat-tag" style={tagStyle}>
                                 {tagLabel}
                               </span>
@@ -358,6 +370,11 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                               {mMult < 1 && (
                                 <span className="cat-tag" style={{ background: '#fee2e2', color: '#991b1b' }}>
                                   -20%
+                                </span>
+                              )}
+                              {getSeasonSellMultiplier(good.id, season) > 1 && (
+                                <span className="cat-tag" style={{ background: '#fef3c7', color: '#92400e' }}>
+                                  {SEASON_INFO[season].emoji} +35%
                                 </span>
                               )}
                             </div>

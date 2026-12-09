@@ -7,6 +7,7 @@ import {
   RECIPE_MAP,
   TREE_MAP,
 } from '../data/farmExtras';
+import { createInitialWeatherState } from '../data/weather';
 import {
   CropId,
   FarmerConfig,
@@ -234,6 +235,7 @@ export function createNewGameState(
     animals: [],
     tractorLevel: 1,
     masteryCounts: {},
+    weatherState: createInitialWeatherState(),
     tiles,
     farmerPos: { x: 8, y: 10 },
     savedAt: Date.now(),
@@ -302,6 +304,9 @@ function hydrateSaveMetadata(parsed: GameSaveState): GameSaveState {
     parsed.tractorLevel === 2 || parsed.tractorLevel === 3 ? parsed.tractorLevel : 1;
   parsed.masteryCounts =
     parsed.masteryCounts && typeof parsed.masteryCounts === 'object' ? parsed.masteryCounts : {};
+  if (!parsed.weatherState || !parsed.weatherState.season) {
+    parsed.weatherState = createInitialWeatherState();
+  }
 
   // Catch up crop growth, withering, orchard trees, animals, and artisan crafting
   const elapsedSec = Math.max(0, (Date.now() - (parsed.savedAt || Date.now())) / 1000);

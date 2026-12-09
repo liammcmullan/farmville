@@ -1,3 +1,4 @@
+import { SEASON_INFO } from '../data/weather';
 import {
   AnimalEntity,
   BirdEntity,
@@ -7,8 +8,10 @@ import {
   Particle,
   PlacedStructure,
   QueuedAction,
+  SeasonType,
   StructureId,
   TileData,
+  WeatherType,
 } from '../types/game';
 import { Camera, gridToWorld, HALF_H, HALF_W, screenToGrid, traceTileDiamond } from './iso';
 import {
@@ -64,6 +67,8 @@ export interface RenderParams {
   queue: QueuedAction[];
   floatingTexts: FloatingText[];
   particles: Particle[];
+  season: SeasonType;
+  weather: WeatherType;
   time: number;
 }
 
@@ -85,15 +90,18 @@ export function renderFarmWorld(params: RenderParams): void {
     queue,
     floatingTexts,
     particles,
+    season,
+    weather,
     time,
   } = params;
 
   const worldSize = grid.length;
+  const seasonMeta = SEASON_INFO[season];
 
-  // Sky / meadow backdrop gradient
+  // Sky / meadow backdrop gradient (tinted by current Season)
   const bg = ctx.createLinearGradient(0, 0, 0, height);
-  bg.addColorStop(0, '#4ea832');
-  bg.addColorStop(1, '#3d8b26');
+  bg.addColorStop(0, seasonMeta.bgTop);
+  bg.addColorStop(1, seasonMeta.bgBottom);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
@@ -117,7 +125,7 @@ export function renderFarmWorld(params: RenderParams): void {
   for (let y = minGY; y <= maxGY; y++) {
     for (let x = minGX; x <= maxGX; x++) {
       const { x: wx, y: wy } = gridToWorld(x, y);
-      drawTileBase(ctx, grid[y][x], wx, wy, time);
+      drawTileBase(ctx, grid[y][x], wx, wy, time, seasonMeta.grassA, seasonMeta.grassB);
     }
   }
 
@@ -470,4 +478,66 @@ export function renderFarmWorld(params: RenderParams): void {
   }
 
   ctx.restore();
+
+  // 8. Screen-space Weather & Seasonal Atmosphere Overlay (Rain, Heatwave, Drifting Petals/Leaves)
+  if (weather === 'rain') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(30, 58, 95, 0.14)';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    const dropCount = 95;
+    for (let i = 0; i < dropCount; i++) {
+      const seed = i * 197.3;
+      const rx = ((seed * 3.7 + time * 140) % (width + 120)) - 60;
+      const ry = ((seed * 5.3 + time * 640) % (height + 80)) - 40;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 8, ry + 20);
+    }
+    ctx.stroke();
+    ctx.restore();
+  } else if (weather === 'heatwave') {
+    ctx.save();
+    const heatGrad = ctx.createRadialGradient(
+      width / 2,
+      height / 2,
+      Math.min(width, height) * 0.28,
+      width / 2,
+      height / 2,
+      Math.max(width, height) * 0.72,
+    );
+    heatGrad.addColorStop(0, 'rgba(251, 191, 36, 0.04)');
+    heatGrad.addColorStop(1, 'rgba(234, 88, 12, 0.18)');
+    ctx.fillStyle = heatGrad;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  // Gentle drifting Spring cherry petals or Autumn golden leaves
+  if (weather !== 'rain' && (season === 'spring' || season === 'autumn')) {
+    ctx.save();
+    const count = 18;
+    for (let i = 0; i < count; i++) {
+      const seed = i * 91.7;
+      const px = ((seed * 7.1 + time * (26 + (i % 5) * 6)) % (width + 60)) - 30;
+      const py =
+        ((seed * 4.3 + time * (18 + (i % 4) * 5) + Math.sin(time * 1.4 + i) * 18) %
+          (height + 60)) -
+        30;
+      ctx.fillStyle =
+        season === 'spring'
+          ? i % 2 === 0
+            ? 'rgba(251, 207, 232, 0.78)'
+            : 'rgba(255, 255, 255, 0.7)'
+          : i % 2 === 0
+            ? 'rgba(245, 158, 11, 0.78)'
+            : 'rgba(234, 88, 12, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(px, py, 4.5, 2.4, time * 0.8 + i, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 }
