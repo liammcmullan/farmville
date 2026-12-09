@@ -357,6 +357,66 @@ export const STRUCTURES: StructureDef[] = [
     boostLabel: 'Fruit Preserves & Cider',
     description: 'Presses Apples, Blueberries & Cherries into Apple Cider (240 🪙), Jam (640 🪙), and Preserves (660 🪙)!',
   },
+  {
+    id: 'cobble_path',
+    name: 'Cobblestone Path',
+    emoji: '🪨',
+    cost: 10,
+    width: 1,
+    height: 1,
+    boostLabel: 'Walkable walkway',
+    description: 'Pave rustic village walkways and plazas anywhere across your homestead. Click with Path tool to pick up.',
+  },
+  {
+    id: 'flowerbed',
+    name: 'Blooming Flowerbed',
+    emoji: '🌺',
+    cost: 40,
+    width: 1,
+    height: 1,
+    boostLabel: 'Village charm',
+    description: 'Timber-edged raised garden bed bursting with colorful swaying country flowers.',
+  },
+  {
+    id: 'bench',
+    name: 'Country Bench',
+    emoji: '🪑',
+    cost: 65,
+    width: 1,
+    height: 1,
+    boostLabel: 'Cozy seating',
+    description: 'Classic wooden park bench for a peaceful village square or creekside view.',
+  },
+  {
+    id: 'lantern',
+    name: 'Lantern Post',
+    emoji: '🏮',
+    cost: 85,
+    width: 1,
+    height: 1,
+    boostLabel: 'Warm village glow',
+    description: 'Wrought-iron country lamp post casting a soft golden lantern aura along your paths.',
+  },
+  {
+    id: 'silo',
+    name: 'Grain Silo',
+    emoji: '🗼',
+    cost: 320,
+    width: 2,
+    height: 2,
+    boostLabel: '+5% Crop sell value',
+    description: 'Classic red-and-silver grain silo! Each Silo boosts all harvested crop sell prices by +5% (stacks up to +20%).',
+  },
+  {
+    id: 'windmill',
+    name: 'Spinning Windmill',
+    emoji: '🌬️',
+    cost: 450,
+    width: 2,
+    height: 2,
+    boostLabel: '5×5 +40% Artisan speed',
+    description: 'Picturesque country windmill with rotating sails! Speeds up all nearby Creameries, Bakeries & Presses by 40%.',
+  },
 ];
 
 export const STRUCTURE_MAP: Record<StructureId, StructureDef> = STRUCTURES.reduce(
@@ -374,6 +434,8 @@ export function createEmptyTreeSaplings(): Record<TreeId, number> {
   return { apple: 0, orange: 0, cherry: 0 };
 }
 
+export const WINDMILL_CRAFT_MULTIPLIER = 1.4;
+
 export function createEmptyStructuresBag(): Record<StructureId, number> {
   return {
     fence: 0,
@@ -385,6 +447,12 @@ export function createEmptyStructuresBag(): Record<StructureId, number> {
     creamery: 0,
     bakery: 0,
     press: 0,
+    cobble_path: 0,
+    flowerbed: 0,
+    bench: 0,
+    lantern: 0,
+    silo: 0,
+    windmill: 0,
   };
 }
 

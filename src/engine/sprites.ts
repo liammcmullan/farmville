@@ -2096,6 +2096,350 @@ export function drawArtisanBuilding(
   }
 }
 
+/** Draw a 1x1 placeable Cobblestone Path tile */
+export function drawCobblePath(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  traceTileDiamond(ctx, cx, cy, 2);
+  ctx.fillStyle = '#d6c199';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(120, 90, 50, 0.35)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Warm cobblestones
+  ctx.fillStyle = '#b8a078';
+  const stones = [
+    [-16, -2, 10, 5],
+    [4, -8, 11, 5.5],
+    [16, 1, 9, 4.5],
+    [-4, 7, 12, 5.5],
+    [-20, 5, 7, 3.5],
+  ];
+  for (const [dx, dy, rx, ry] of stones) {
+    ctx.beginPath();
+    ctx.ellipse(cx + dx, cy + dy, rx, ry, 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Draw a 1x1 Blooming Flowerbed in a raised wooden planter */
+export function drawFlowerbed(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const sway = Math.sin(time * 2.6 + cx * 0.04) * 1.4;
+
+  // Raised timber planter box
+  traceTileDiamond(ctx, cx, cy + 2, 14);
+  ctx.fillStyle = '#78350f';
+  ctx.fill();
+  traceTileDiamond(ctx, cx, cy - 3, 15);
+  ctx.fillStyle = '#5c361a';
+  ctx.fill();
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Lush foliage & colorful swaying blossoms
+  const blooms = [
+    { dx: -16, dy: -4, c: '#f43f5e' },
+    { dx: -6, dy: -10, c: '#facc15' },
+    { dx: 7, dy: -9, c: '#ec4899' },
+    { dx: 17, dy: -3, c: '#fb923c' },
+    { dx: -8, dy: 2, c: '#a855f7' },
+    { dx: 6, dy: 3, c: '#ffffff' },
+    { dx: 0, dy: -4, c: '#fde047' },
+  ];
+  for (const b of blooms) {
+    ctx.fillStyle = '#15803d';
+    ctx.beginPath();
+    ctx.arc(cx + b.dx, cy + b.dy - 1, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = b.c;
+    ctx.beginPath();
+    ctx.arc(cx + b.dx + sway, cy + b.dy - 6, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(cx + b.dx + sway, cy + b.dy - 6, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Draw a 1x1 Country Park Bench */
+export function drawCountryBench(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 6, 24, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Iron legs
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 16, cy - 6);
+  ctx.lineTo(cx - 16, cy + 5);
+  ctx.moveTo(cx + 16, cy - 6);
+  ctx.lineTo(cx + 16, cy + 5);
+  ctx.stroke();
+
+  // Backrest slats
+  ctx.fillStyle = '#b45309';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.roundRect(cx - 21, cy - 22, 42, 6, 2);
+  ctx.roundRect(cx - 21, cy - 14, 42, 5, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Seat plank
+  ctx.fillStyle = '#d97706';
+  ctx.beginPath();
+  ctx.roundRect(cx - 22, cy - 7, 44, 7, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Armrests
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 19, cy - 16);
+  ctx.lineTo(cx - 19, cy - 4);
+  ctx.moveTo(cx + 19, cy - 16);
+  ctx.lineTo(cx + 19, cy - 4);
+  ctx.stroke();
+}
+
+/** Draw a 1x1 Glowing Village Lantern Post */
+export function drawLanternPost(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const glow = 0.22 + Math.sin(time * 3.2 + cx) * 0.06;
+
+  // Warm ambient ground glow
+  const grad = ctx.createRadialGradient(cx, cy - 2, 4, cx, cy - 2, 38);
+  grad.addColorStop(0, `rgba(254, 240, 138, ${glow + 0.14})`);
+  grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 38, 19, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Base pedestal & pole
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 3, 8, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(cx - 2.5, cy - 44, 5, 47);
+
+  // Curved iron lamp arm
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 42);
+  ctx.quadraticCurveTo(cx + 6, cy - 52, cx + 12, cy - 44);
+  ctx.stroke();
+
+  // Glowing lantern housing
+  const lampGrad = ctx.createRadialGradient(cx + 12, cy - 37, 2, cx + 12, cy - 37, 18);
+  lampGrad.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+  lampGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+  ctx.fillStyle = lampGrad;
+  ctx.beginPath();
+  ctx.arc(cx + 12, cy - 37, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(cx + 7.5, cy - 42, 9, 11, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Lantern cap
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(cx + 6, cy - 42);
+  ctx.lineTo(cx + 12, cy - 47);
+  ctx.lineTo(cx + 18, cy - 42);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** Draw a 2x2 Grain Silo (+5% crop sell value each) */
+export function drawGrainSilo(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.24)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 4, cy + 16, 48, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cylindrical red silo body
+  const bodyGrad = ctx.createLinearGradient(cx - 34, cy, cx + 34, cy);
+  bodyGrad.addColorStop(0, '#991b1b');
+  bodyGrad.addColorStop(0.45, '#dc2626');
+  bodyGrad.addColorStop(1, '#7f1d1d');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath();
+  ctx.roundRect(cx - 32, cy - 82, 64, 96, 8);
+  ctx.fill();
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Horizontal steel reinforcement bands
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 2.4;
+  for (const dy of [-62, -40, -18, 2]) {
+    ctx.beginPath();
+    ctx.moveTo(cx - 32, cy + dy);
+    ctx.quadraticCurveTo(cx, cy + dy + 6, cx + 32, cy + dy);
+    ctx.stroke();
+  }
+
+  // Galvanized silver dome roof
+  const domeGrad = ctx.createLinearGradient(cx - 34, cy - 110, cx + 34, cy - 80);
+  domeGrad.addColorStop(0, '#e2e8f0');
+  domeGrad.addColorStop(0.5, '#f8fafc');
+  domeGrad.addColorStop(1, '#94a3b8');
+  ctx.fillStyle = domeGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy - 80, 33, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Top cupola vent
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(cx - 6, cy - 120, 12, 9);
+  ctx.strokeRect(cx - 6, cy - 120, 12, 9);
+
+  // Side ladder
+  ctx.strokeStyle = '#fef3c7';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(cx + 15, cy - 78);
+  ctx.lineTo(cx + 15, cy + 12);
+  ctx.moveTo(cx + 22, cy - 78);
+  ctx.lineTo(cx + 22, cy + 12);
+  for (let y = cy - 72; y <= cy + 8; y += 10) {
+    ctx.moveTo(cx + 15, y);
+    ctx.lineTo(cx + 22, y);
+  }
+  ctx.stroke();
+
+  drawBuildingSign(ctx, cx, cy - 130, '🗼 SILO +5%', '#b91c1c');
+}
+
+/** Draw a 2x2 Spinning Country Windmill (5x5 +40% Artisan speed boost!) */
+export function drawWindmill(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.24)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 4, cy + 18, 56, 25, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stone base
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.moveTo(cx - 38, cy + 14);
+  ctx.lineTo(cx - 32, cy - 16);
+  ctx.lineTo(cx + 32, cy - 16);
+  ctx.lineTo(cx + 38, cy + 14);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Tapered timber windmill tower
+  const towerGrad = ctx.createLinearGradient(cx - 32, cy - 60, cx + 32, cy - 60);
+  towerGrad.addColorStop(0, '#b45309');
+  towerGrad.addColorStop(0.5, '#d97706');
+  towerGrad.addColorStop(1, '#92400e');
+  ctx.fillStyle = towerGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx - 32, cy - 16);
+  ctx.lineTo(cx - 20, cy - 84);
+  ctx.lineTo(cx + 20, cy - 84);
+  ctx.lineTo(cx + 32, cy - 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Rounded wooden cap roof
+  ctx.fillStyle = '#7c2d12';
+  ctx.beginPath();
+  ctx.arc(cx, cy - 82, 22, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#fef3c7';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Little arched door
+  ctx.fillStyle = '#451a03';
+  ctx.beginPath();
+  ctx.roundRect(cx - 8, cy - 8, 16, 22, [8, 8, 0, 0]);
+  ctx.fill();
+
+  // Spinning 4-blade canvas windmill sails!
+  ctx.save();
+  ctx.translate(cx, cy - 76);
+  ctx.rotate(time * 0.95);
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 2);
+    // Wooden spar
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -52);
+    ctx.stroke();
+    // Cream canvas sail lattice
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.92)';
+    ctx.strokeStyle = '#a16207';
+    ctx.lineWidth = 1.4;
+    ctx.fillRect(2, -50, 12, 36);
+    ctx.strokeRect(2, -50, 12, 36);
+    ctx.beginPath();
+    ctx.moveTo(2, -38);
+    ctx.lineTo(14, -38);
+    ctx.moveTo(2, -26);
+    ctx.lineTo(14, -26);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // Hub
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
+
+  drawBuildingSign(ctx, cx, cy - 134, '🌬️ WINDMILL +40%', '#0284c7');
+}
+
 /** Draw a 2x2 Chicken Coop centered at world (cx, cy) */
 export function drawChickenCoop(
   ctx: CanvasRenderingContext2D,

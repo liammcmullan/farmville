@@ -20,6 +20,7 @@ import {
   RECIPE_MAP,
   STRUCTURE_MAP,
   TREE_MAP,
+  WINDMILL_CRAFT_MULTIPLIER,
 } from '../data/farmExtras';
 import {
   generateMarketBulletin,
@@ -183,8 +184,19 @@ function isAnimalWalkable(
   if (!isOpenGrass(grid, x, y)) return false;
   const st = tileHasStructure(structures, x, y);
   if (!st) return true;
-  // Animals can walk inside a Livestock Pasture or through an OPEN Wooden Gate
-  return st.type === 'pasture' || (st.type === 'gate' && Boolean(st.open));
+  // Animals can walk inside a Livestock Pasture, on Cobblestone Paths, or through an OPEN Wooden Gate
+  return st.type === 'pasture' || st.type === 'cobble_path' || (st.type === 'gate' && Boolean(st.open));
+}
+
+function isBoostedByWindmill(structures: PlacedStructure[], x: number, y: number): boolean {
+  return structures.some(
+    (st) => st.type === 'windmill' && Math.abs(x - st.x) <= 3 && Math.abs(y - st.y) <= 3,
+  );
+}
+
+function getSiloCropMultiplier(structures: PlacedStructure[]): number {
+  const count = structures.filter((s) => s.type === 'silo').length;
+  return 1 + Math.min(4, count) * 0.05;
 }
 
 function isProtectedByScarecrow(structures: PlacedStructure[], x: number, y: number): boolean {
@@ -1095,7 +1107,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const getEffectiveSellPrice = useCallback((id: CropId | GoodId, basePrice: number): number => {
     const mMult = getMarketMultiplier(id, marketBulletinRef.current);
     const rMult = getRibbonSellMultiplier(masteryCountsRef.current[id] || 0);
-    return Math.round(basePrice * mMult * rMult);
+    const siloMult = id in CROP_MAP ? getSiloCropMultiplier(structuresRef.current) : 1;
+    return Math.round(basePrice * mMult * rMult * siloMult);
   }, []);
 
   const handleSellHarvest = useCallback(
@@ -1575,7 +1588,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           const rDef = RECIPE_MAP[st.crafting.recipeId];
           if (rDef) {
             const rSpeed = getRibbonSpeedMultiplier(masteryCountsRef.current[rDef.id] || 0);
-            st.crafting.progress = Math.min(1, st.crafting.progress + (dt * rSpeed) / rDef.craftSeconds);
+            const windMult = isBoostedByWindmill(structures, st.x, st.y)
+              ? WINDMILL_CRAFT_MULTIPLIER
+              : 1;
+            st.crafting.progress = Math.min(
+              1,
+              st.crafting.progress + (dt * rSpeed * windMult) / rDef.craftSeconds,
+            );
           }
         }
       }
@@ -2246,7 +2265,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
       // Click an existing 1x1 structure with the matching Build tool to pick it back up into your bag
       if (
-        (stType === 'fence' || stType === 'gate' || stType === 'sprinkler' || stType === 'scarecrow') &&
+        (stType === 'fence' ||
+          stType === 'gate' ||
+          stType === 'sprinkler' ||
+          stType === 'scarecrow' ||
+          stType === 'cobble_path' ||
+          stType === 'flowerbed' ||
+          stType === 'bench' ||
+          stType === 'lantern') &&
         existing?.type === stType
       ) {
         structuresRef.current = structuresRef.current.filter((s) => s.uid !== existing.uid);
@@ -2819,6 +2845,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           animalCounts={animalCounts}
           worldSize={worldSize}
           canExpandLand={!isPvp}
+          siloBonusMult={getSiloCropMultiplier(structuresRef.current)}
           tractorLevel={tractorLevel}
           masteryCounts={masteryCounts}
           marketBulletin={marketBulletin}

@@ -30,6 +30,14 @@ export type GoodId =
 
 export type ArtisanBuildingId = 'creamery' | 'bakery' | 'press';
 
+export type DecorStructureId =
+  | 'cobble_path'
+  | 'flowerbed'
+  | 'bench'
+  | 'lantern'
+  | 'silo'
+  | 'windmill';
+
 export type StructureId =
   | 'fence'
   | 'gate'
@@ -37,7 +45,8 @@ export type StructureId =
   | 'pasture'
   | 'sprinkler'
   | 'scarecrow'
-  | ArtisanBuildingId;
+  | ArtisanBuildingId
+  | DecorStructureId;
 
 export type RecipeId =
   | 'cheese'

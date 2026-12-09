@@ -67,6 +67,15 @@
 - **☁️ Automatic DevBox 3 Save Sync**: Added atomic file-backed REST endpoints (`GET/PUT/DELETE /api/saves/:slotId`) to `farmville-server` (proxied at `/api` via Vite) so all 4 Save Slots automatically sync across Safari, Mac, iPad, and phone (with bi-directional timestamp resolution and local offline fallback).
 - **Save Slots Sync Bar**: Displays live HomeLab Sync status plus a manual **🔄 Sync Now** button in the Save Slots modal.
 
+### v2.3.0 — Homestead Decorations & Country Village Building
+- **🌸 Village & Decor Tab** (in Build Drawer & Market):
+  - **🪨 Cobblestone Path** (`10 🪙`, Buy 5 available): Walkable village walkways.
+  - **🌺 Blooming Flowerbed** (`40 🪙`): Raised timber planter with swaying blossoms.
+  - **🪑 Country Bench** (`65 🪙`): Slatted wooden village seating.
+  - **🏮 Lantern Post** (`85 🪙`): Wrought-iron lamp post with pulsing golden lantern glow.
+  - **🗼 Grain Silo** (`2×2`, `320 🪙`): Boosts all harvested crop sell prices by **+5%** per Silo (up to `+20%`).
+  - **🌬️ Spinning Windmill** (`2×2`, `450 🪙`): Animated 4-blade rotating sails; boosts nearby Creameries, Bakeries & Presses by **+40% crafting speed**!
+
 ---
 
 ## Upcoming Planned Features
@@ -78,6 +87,6 @@
   - 🔥 **Heatwaves**: `+30%` faster growth, but unprotected ripe crops wither twice as fast.
 - **Rotating Seasons** (Spring / Summer / Autumn) with warm visual meadow shifts and `+35%` seasonal crop price bonuses.
 
-### Milestone 4 — Homestead Decorations & Polish
-- **Homestead Decorations**: Placeable Windmills, Silos, Cobblestone Paths, Flowerbeds, and Benches.
+### Milestone 5 — Expanded Soundtrack & PvP Polish
 - **Expanded Soundtrack**: Wire additional Suno tracks from `documents/music.md` into the rotating playlist.
+- **PvP Polish**: 1-click Rematch on the Podium and selectable PvP map sizes.

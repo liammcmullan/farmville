@@ -16,8 +16,13 @@ import {
   drawArtisanBuilding,
   drawBird,
   drawChickenCoop,
+  drawCobblePath,
+  drawCountryBench,
   drawDecor,
   drawFarmer,
+  drawFlowerbed,
+  drawGrainSilo,
+  drawLanternPost,
   drawMarketStand,
   drawOrchardTree,
   drawPastureFrontFence,
@@ -28,6 +33,7 @@ import {
   drawScarecrow,
   drawSprinkler,
   drawTileBase,
+  drawWindmill,
   drawWoodenFence,
   drawWoodenGate,
 } from './sprites';
@@ -118,7 +124,7 @@ export function renderFarmWorld(params: RenderParams): void {
   // 2. Draw outer perimeter fence (back sides)
   drawPerimeterFence(ctx, worldSize);
 
-  // 2b. Draw pasture paddock floors & back fences before animals/entities
+  // 2b. Draw pasture paddock floors & placeable cobblestone paths before entities
   for (const st of structures) {
     if (st.type === 'pasture') {
       const top = gridToWorld(st.x - 0.5, st.y - 0.5);
@@ -126,18 +132,34 @@ export function renderFarmWorld(params: RenderParams): void {
       const bottom = gridToWorld(st.x + 3.5, st.y + 3.5);
       const left = gridToWorld(st.x - 0.5, st.y + 3.5);
       drawPastureGround(ctx, top.x, top.y, right.x, right.y, bottom.x, bottom.y, left.x, left.y);
+    } else if (st.type === 'cobble_path') {
+      if (st.x >= minGX && st.x <= maxGX && st.y >= minGY && st.y <= maxGY) {
+        const pos = gridToWorld(st.x, st.y);
+        drawCobblePath(ctx, pos.x, pos.y);
+      }
     }
   }
 
-  // 2c. Draw Build placement ghost preview (plus 3x3 Sprinkler / 5x5 Scarecrow coverage aura!)
+  // 2c. Draw Build placement ghost preview (plus 3x3 Sprinkler / 5x5 Scarecrow / 5x5 Windmill coverage aura!)
   if (buildPreview) {
-    if (buildPreview.type === 'sprinkler' || buildPreview.type === 'scarecrow') {
+    if (
+      buildPreview.type === 'sprinkler' ||
+      buildPreview.type === 'scarecrow' ||
+      buildPreview.type === 'windmill'
+    ) {
       const radius = buildPreview.type === 'sprinkler' ? 1 : 2;
       const fill =
         buildPreview.type === 'sprinkler'
           ? 'rgba(56, 189, 248, 0.24)'
-          : 'rgba(250, 204, 21, 0.22)';
-      const stroke = buildPreview.type === 'sprinkler' ? '#38bdf8' : '#facc15';
+          : buildPreview.type === 'windmill'
+            ? 'rgba(52, 211, 153, 0.22)'
+            : 'rgba(250, 204, 21, 0.22)';
+      const stroke =
+        buildPreview.type === 'sprinkler'
+          ? '#38bdf8'
+          : buildPreview.type === 'windmill'
+            ? '#10b981'
+            : '#facc15';
       for (let dy = -radius; dy <= radius; dy++) {
         for (let dx = -radius; dx <= radius; dx++) {
           const ax = buildPreview.x + dx;
@@ -302,6 +324,36 @@ export function renderFarmWorld(params: RenderParams): void {
       drawables.push({
         depth: st.x + 0.5 + (st.y + 0.5) + 0.36,
         draw: () => drawArtisanBuilding(ctx, bType, pos.x, pos.y, job, time),
+      });
+    } else if (st.type === 'flowerbed') {
+      const pos = gridToWorld(st.x, st.y);
+      drawables.push({
+        depth: st.x + st.y + 0.2,
+        draw: () => drawFlowerbed(ctx, pos.x, pos.y, time),
+      });
+    } else if (st.type === 'bench') {
+      const pos = gridToWorld(st.x, st.y);
+      drawables.push({
+        depth: st.x + st.y + 0.22,
+        draw: () => drawCountryBench(ctx, pos.x, pos.y),
+      });
+    } else if (st.type === 'lantern') {
+      const pos = gridToWorld(st.x, st.y);
+      drawables.push({
+        depth: st.x + st.y + 0.24,
+        draw: () => drawLanternPost(ctx, pos.x, pos.y, time),
+      });
+    } else if (st.type === 'silo') {
+      const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
+      drawables.push({
+        depth: st.x + 0.5 + (st.y + 0.5) + 0.36,
+        draw: () => drawGrainSilo(ctx, pos.x, pos.y),
+      });
+    } else if (st.type === 'windmill') {
+      const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
+      drawables.push({
+        depth: st.x + 0.5 + (st.y + 0.5) + 0.38,
+        draw: () => drawWindmill(ctx, pos.x, pos.y, time),
       });
     } else if (st.type === 'coop') {
       const pos = gridToWorld(st.x + 0.5, st.y + 0.5);

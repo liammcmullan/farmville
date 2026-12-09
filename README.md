@@ -18,7 +18,7 @@ A cozy isometric 2.5D farming web game inspired by classic Zynga FarmVille, buil
   - **📋 Timed Town Orders**: Fulfill timed town delivery contracts for **+55% bonus coins** and XP.
   - **💦 Brass Sprinklers & 🎃 Scarecrows**: Place `3×3` auto-watering Sprinklers and `5×5` Scarecrows that prevent withering and repel **🐦‍⬛ Pesky Crows** (or click crows to shoo them away!).
   - **✨ Soil Fertility & Crop Rotation**: Rotate different crops on the same plot for **Rich Soil** (`+30%` growth speed + 25% chance of a **Double Harvest**); planting the same crop back-to-back tires the soil (`-20%`).
-- **Artisan Crafting Buildings**: Build `2×2` **🧀 Dairy Creamery**, **🥧 Country Bakery**, and **🍯 Cider & Jam Press** to transform raw harvests into high-value Artisan Cheese, Truffle Brie, Berry & Pumpkin Pies, Cornbread, Cider, and Preserves.
+- **Artisan Crafting Buildings & Country Village Decor**: Build `2×2` **🧀 Dairy Creamery**, **🥧 Country Bakery**, and **🍯 Cider & Jam Press**, plus **🌬️ Spinning Windmills** (`+40%` nearby artisan speed), **🗼 Grain Silos** (`+5%` crop sell value, stacks to `+20%`), **🪨 Cobblestone Paths**, **🌺 Blooming Flowerbeds**, **🪑 Country Benches**, and **🏮 Glowing Lantern Posts**.
 - **Drag-to-Farm, Tractors, Dynamic Market & Mastery Ribbons**:
   - Hold left-click and **drag across rows** to farm entire fields smoothly, and unlock **`2×2` Farm Tractor** & **`3×3` Super Harvester** area-of-effect upgrades.
   - Watch the live **📰 Market Bulletin** ticker for **+50% Festival Booms** and collect **🏅 Bronze / Silver / Gold Mastery Ribbons** for permanent sell-value and growth-speed perks.

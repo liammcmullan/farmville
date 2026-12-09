@@ -32,6 +32,7 @@ interface MarketModalProps {
   animalCounts: Record<AnimalId, number>;
   worldSize: FarmSizeOption;
   canExpandLand?: boolean;
+  siloBonusMult?: number;
   tractorLevel: TractorLevel;
   masteryCounts: Record<string, number>;
   marketBulletin: MarketBulletin;
@@ -58,6 +59,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   animalCounts,
   worldSize,
   canExpandLand = true,
+  siloBonusMult = 1,
   tractorLevel,
   masteryCounts,
   marketBulletin,
@@ -74,10 +76,10 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 }) => {
   const [tab, setTab] = useState<MarketTab>(initialTab);
 
-  const getEffectivePrice = (id: CropId | GoodId, basePrice: number): number => {
+  const getEffectivePrice = (id: CropId | GoodId, basePrice: number, isCrop = false): number => {
     const marketMult = getMarketMultiplier(id, marketBulletin);
     const ribbonMult = getRibbonSellMultiplier(masteryCounts[id] || 0);
-    return Math.round(basePrice * marketMult * ribbonMult);
+    return Math.round(basePrice * marketMult * ribbonMult * (isCrop ? siloBonusMult : 1));
   };
 
   const totalCropItems = CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0), 0);
@@ -85,7 +87,10 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   const totalBarnItems = totalCropItems + totalGoodItems;
 
   const totalBarnValue =
-    CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0) * getEffectivePrice(c.id, c.sellPrice), 0) +
+    CROPS.reduce(
+      (sum, c) => sum + (harvest[c.id] || 0) * getEffectivePrice(c.id, c.sellPrice, true),
+      0,
+    ) +
     GOODS.reduce((sum, g) => sum + (goods[g.id] || 0) * getEffectivePrice(g.id, g.sellPrice), 0);
 
   return (
@@ -245,7 +250,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
               <div className="crop-grid" style={{ marginBottom: 18 }}>
                 {CROPS.map((crop) => {
                   const count = harvest[crop.id] || 0;
-                  const effPrice = getEffectivePrice(crop.id, crop.sellPrice);
+                  const effPrice = getEffectivePrice(crop.id, crop.sellPrice, true);
                   const mMult = getMarketMultiplier(crop.id, marketBulletin);
                   const rTier = getRibbonTier(masteryCounts[crop.id] || 0);
                   return (
@@ -724,6 +729,10 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                   title: '🧀 Artisan Crafting Buildings',
                   ids: ['creamery', 'bakery', 'press'] as StructureId[],
                 },
+                {
+                  title: '🌸 Village Landmarks & Decorations',
+                  ids: ['cobble_path', 'flowerbed', 'bench', 'lantern', 'silo', 'windmill'] as StructureId[],
+                },
               ].map((section) => (
                 <div key={section.title} style={{ marginBottom: 18 }}>
                   <h3 style={{ margin: '0 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
@@ -774,7 +783,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                             >
                               Buy 1 ({st.cost} 🪙)
                             </button>
-                            {st.id === 'fence' && (
+                            {(st.id === 'fence' || st.id === 'cobble_path') && (
                               <button
                                 className="btn-gold"
                                 style={{ flex: 1, padding: '8px 10px', fontSize: 13 }}

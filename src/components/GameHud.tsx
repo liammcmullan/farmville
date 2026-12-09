@@ -110,10 +110,20 @@ export const GameHud: React.FC<GameHudProps> = ({
   const activeCrop = CROP_MAP[selectedSeed];
   const activeTree = TREE_MAP[selectedTree];
 
-  type BuildCategory = 'pens' | 'gear' | 'artisan';
+  type BuildCategory = 'pens' | 'gear' | 'artisan' | 'decor';
   const getCategoryForStructure = (id: StructureId): BuildCategory => {
     if (id === 'sprinkler' || id === 'scarecrow') return 'gear';
     if (id === 'creamery' || id === 'bakery' || id === 'press') return 'artisan';
+    if (
+      id === 'cobble_path' ||
+      id === 'flowerbed' ||
+      id === 'bench' ||
+      id === 'lantern' ||
+      id === 'silo' ||
+      id === 'windmill'
+    ) {
+      return 'decor';
+    }
     return 'pens';
   };
   const [buildCat, setBuildCat] = useState<BuildCategory>(() =>
@@ -125,8 +135,12 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   const buildGroups: Record<BuildCategory, { label: string; ids: StructureId[] }> = {
     pens: { label: '🐾 Pens & Fences', ids: ['fence', 'gate', 'coop', 'pasture'] },
-    gear: { label: '⚙️ Farm Gear', ids: ['sprinkler', 'scarecrow'] },
+    gear: { label: '⚙️ Gear', ids: ['sprinkler', 'scarecrow'] },
     artisan: { label: '🧀 Artisan', ids: ['creamery', 'bakery', 'press'] },
+    decor: {
+      label: '🌸 Village',
+      ids: ['cobble_path', 'flowerbed', 'bench', 'lantern', 'silo', 'windmill'],
+    },
   };
 
   return (

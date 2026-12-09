@@ -89,6 +89,18 @@ export const Minimap: React.FC<MinimapProps> = ({
             } else if (st.type === 'creamery' || st.type === 'bakery' || st.type === 'press') {
               ctx.fillStyle = st.crafting && st.crafting.progress >= 1 ? '#fde047' : '#a855f7';
               ctx.fillRect(st.x * cell, st.y * cell, cell * 2, cell * 2);
+            } else if (st.type === 'cobble_path') {
+              ctx.fillStyle = '#d6c199';
+              ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
+            } else if (st.type === 'flowerbed') {
+              ctx.fillStyle = '#f472b6';
+              ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
+            } else if (st.type === 'silo') {
+              ctx.fillStyle = '#dc2626';
+              ctx.fillRect(st.x * cell, st.y * cell, cell * 2, cell * 2);
+            } else if (st.type === 'windmill') {
+              ctx.fillStyle = '#0ea5e9';
+              ctx.fillRect(st.x * cell, st.y * cell, cell * 2, cell * 2);
             } else if (st.type === 'coop') {
               ctx.fillStyle = '#ea580c';
               ctx.fillRect(st.x * cell, st.y * cell, cell * 2, cell * 2);
