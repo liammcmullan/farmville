@@ -1,0 +1,207 @@
+import {
+  FarmerConfig,
+  FarmerEntity,
+  FloatingText,
+  Particle,
+  QueuedAction,
+  TileData,
+} from '../types/game';
+import { Camera, gridToWorld, traceTileDiamond } from './iso';
+import {
+  drawDecor,
+  drawFarmer,
+  drawMarketStand,
+  drawPerimeterFence,
+  drawPlantedCrop,
+  drawRedBarn,
+  drawTileBase,
+} from './sprites';
+
+export interface RenderParams {
+  ctx: CanvasRenderingContext2D;
+  width: number;
+  height: number;
+  camera: Camera;
+  grid: TileData[][];
+  farmerConfig: FarmerConfig;
+  farmer: FarmerEntity;
+  hoveredTile: { x: number; y: number } | null;
+  queue: QueuedAction[];
+  floatingTexts: FloatingText[];
+  particles: Particle[];
+  time: number;
+}
+
+export function renderFarmWorld(params: RenderParams): void {
+  const {
+    ctx,
+    width,
+    height,
+    camera,
+    grid,
+    farmerConfig,
+    farmer,
+    hoveredTile,
+    queue,
+    floatingTexts,
+    particles,
+    time,
+  } = params;
+
+  const worldSize = grid.length;
+
+  // Sky / meadow backdrop gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, '#4ea832');
+  bg.addColorStop(1, '#3d8b26');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+  ctx.translate(width / 2, height / 2);
+  ctx.scale(camera.zoom, camera.zoom);
+  ctx.translate(-camera.x, -camera.y);
+
+  // 1. Draw all base tiles in diagonal painter's order
+  for (let y = 0; y < worldSize; y++) {
+    for (let x = 0; x < worldSize; x++) {
+      const tile = grid[y][x];
+      const { x: wx, y: wy } = gridToWorld(x, y);
+      drawTileBase(ctx, tile, wx, wy, time);
+    }
+  }
+
+  // 2. Draw outer perimeter fence (back sides)
+  drawPerimeterFence(ctx, worldSize);
+
+  // 3. Draw queued action tile highlights
+  for (let i = 0; i < queue.length; i++) {
+    const q = queue[i];
+    const { x: wx, y: wy } = gridToWorld(q.x, q.y);
+    traceTileDiamond(ctx, wx, wy, 4);
+    ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+    ctx.fill();
+  }
+
+  // 4. Draw hovered tile cursor highlight
+  if (
+    hoveredTile &&
+    hoveredTile.x >= 0 &&
+    hoveredTile.y >= 0 &&
+    hoveredTile.x < worldSize &&
+    hoveredTile.y < worldSize
+  ) {
+    const { x: wx, y: wy } = gridToWorld(hoveredTile.x, hoveredTile.y);
+    traceTileDiamond(ctx, wx, wy, 2);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    ctx.fill();
+  }
+
+  // 5. Depth-sorted drawables: crops, decor, buildings, and farmer
+  interface Drawable {
+    depth: number;
+    draw: () => void;
+  }
+  const drawables: Drawable[] = [];
+
+  for (let y = 0; y < worldSize; y++) {
+    for (let x = 0; x < worldSize; x++) {
+      const tile = grid[y][x];
+      const { x: wx, y: wy } = gridToWorld(x, y);
+      if (tile.crop) {
+        const c = tile.crop;
+        drawables.push({
+          depth: x + y + 0.1,
+          draw: () => drawPlantedCrop(ctx, c, wx, wy, time),
+        });
+      }
+      if (tile.decor) {
+        const d = tile.decor;
+        drawables.push({
+          depth: x + y + 0.2,
+          draw: () => drawDecor(ctx, d, wx, wy, time),
+        });
+      }
+    }
+  }
+
+  // Red Barn at (3.5, 3.5)
+  const barnPos = gridToWorld(3.5, 3.5);
+  drawables.push({
+    depth: 3.5 + 3.5 + 0.4,
+    draw: () => drawRedBarn(ctx, barnPos.x, barnPos.y),
+  });
+
+  // Market Stand at (7.5, 3)
+  const marketPos = gridToWorld(7.5, 3);
+  drawables.push({
+    depth: 7.5 + 3 + 0.35,
+    draw: () => drawMarketStand(ctx, marketPos.x, marketPos.y),
+  });
+
+  // Farmer character
+  const farmerWorld = gridToWorld(farmer.x, farmer.y);
+  drawables.push({
+    depth: farmer.x + farmer.y + 0.3,
+    draw: () => {
+      drawFarmer(ctx, farmerConfig, farmer, farmerWorld.x, farmerWorld.y, 1.08);
+      // Farmer nameplate
+      ctx.save();
+      ctx.font = '700 11px "Nunito", sans-serif';
+      const label = farmerConfig.name;
+      const w = ctx.measureText(label).width + 12;
+      ctx.fillStyle = 'rgba(20, 40, 18, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(farmerWorld.x - w / 2, farmerWorld.y - 78, w, 18, 9);
+      ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, farmerWorld.x, farmerWorld.y - 69);
+      ctx.restore();
+    },
+  });
+
+  drawables.sort((a, b) => a.depth - b.depth);
+  for (const item of drawables) {
+    item.draw();
+  }
+
+  // 6. Particles (dirt puffs, water drops, harvest sparkles)
+  for (const p of particles) {
+    const alpha = Math.max(0, p.life / p.maxLife);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 7. Floating feedback texts (+1 Carrot, +25 Coins, etc.)
+  for (const ft of floatingTexts) {
+    const progress = 1 - ft.life / ft.maxLife;
+    const alpha = ft.life < 0.35 ? ft.life / 0.35 : 1;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    ctx.font = '700 15px "Fredoka", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(20, 20, 20, 0.85)';
+    ctx.lineWidth = 4;
+    ctx.strokeText(ft.text, ft.x, ft.y - progress * 38);
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y - progress * 38);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}

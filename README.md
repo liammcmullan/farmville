@@ -1,0 +1,40 @@
+# Sunny Acres — FarmVille-Style Isometric Web Game
+
+A cozy isometric 2.5D farming web game inspired by classic Zynga FarmVille, built with React, TypeScript, Vite, and HTML5 Canvas 2D.
+
+> **A Liam's HomeLab App**
+
+## Features
+
+- **Customizable Farmer Creator**: Name your farmer and farm, and customize skin tone, hair style & color, hat (straw hat, farm cap, bonnet, or none), shirt, and overalls with a live animated preview.
+- **Sprawling Scrollable Farmland**: A `24 × 24` isometric tile meadow (wider and taller than a laptop screen) with a Red Barn, Seed Market Stand, cobblestone paths, farm pond, perimeter picket fences, trees, hay bales, and wildflowers.
+- **Mouse-Driven Movement & Action Queue**: Left-click anywhere to walk your farmer there, or click multiple plots in sequence to plow, plant, water, and harvest automatically.
+- **Multi-Stage Plant Growth Graphics**: Custom isometric Canvas artwork for every stage — Untilled Grass, Plowed Soil, Planted Seeds, Sprouts, Growing Foliage, and Ripe/Sparkling Harvests.
+- **Vegetables & Fruits Economy**: Start with **Carrots** (starter vegetable), harvest ripe crops, sell them at the Barn for coins, and buy seeds for **Tomatoes, Sweet Corn, Strawberries, Blueberries, Pumpkins, and Watermelons**.
+- **Camera Controls & Minimap**: Right-drag, Pan tool, WASD / Arrow keys, scroll-wheel zoom, Center-on-Farmer button, and a click-to-jump Minimap.
+- **Offline Growth & Auto-Save**: Progress saves automatically to `localStorage`, and planted crops continue growing while you are away.
+
+## Controls
+
+| Input | Action |
+| :--- | :--- |
+| **Left-Click Tile** | Walk farmer to tile & perform active tool (or Multi-Tool auto-action) |
+| **Left-Click Barn / Market** | Open Barn (Sell Harvest) or Seed Market (Buy Seeds) |
+| **Right-Drag / Middle-Drag** | Pan camera across the `24 × 24` farmland |
+| **WASD / Arrow Keys** | Smooth keyboard camera pan |
+| **Scroll Wheel / `+` `-`** | Zoom in and out |
+| **Minimap Click** | Jump camera directly to any section of the farm |
+
+## Running on DevBox 3
+
+```bash
+npm install
+npm run build
+npm run dev   # listens on 0.0.0.0:5190
+```
+
+## Documentation
+
+Additional design and planning markdown files are stored in [`documents/`](./documents/):
+- [`documents/IMPLEMENTATION_PLAN.md`](./documents/IMPLEMENTATION_PLAN.md)
+- [`documents/GAME_GUIDE.md`](./documents/GAME_GUIDE.md)

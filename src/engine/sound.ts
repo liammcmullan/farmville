@@ -1,0 +1,86 @@
+// Lightweight Web Audio API cozy farm sound effects
+
+class SoundEngine {
+  private ctx: AudioContext | null = null;
+  public muted = false;
+
+  private ensureContext(): AudioContext | null {
+    if (this.muted) return null;
+    if (!this.ctx && typeof window !== 'undefined') {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  private playTone(
+    freq: number,
+    endFreq: number,
+    duration: number,
+    type: OscillatorType = 'sine',
+    volume = 0.12,
+    delay = 0,
+  ) {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playPlow() {
+    this.playTone(150, 75, 0.14, 'triangle', 0.16);
+    this.playTone(110, 60, 0.11, 'sine', 0.1, 0.04);
+  }
+
+  playPlant() {
+    this.playTone(320, 480, 0.11, 'sine', 0.12);
+    this.playTone(460, 620, 0.1, 'triangle', 0.09, 0.05);
+  }
+
+  playWater() {
+    this.playTone(540, 820, 0.12, 'sine', 0.08);
+    this.playTone(680, 980, 0.12, 'sine', 0.07, 0.06);
+  }
+
+  playHarvest() {
+    this.playTone(523.25, 587.33, 0.1, 'triangle', 0.13);
+    this.playTone(659.25, 783.99, 0.14, 'triangle', 0.13, 0.07);
+    this.playTone(1046.5, 1174.66, 0.18, 'sine', 0.1, 0.14);
+  }
+
+  playCoin() {
+    this.playTone(987.77, 1318.51, 0.1, 'sine', 0.12);
+    this.playTone(1318.51, 1567.98, 0.18, 'sine', 0.12, 0.08);
+  }
+
+  playStep() {
+    this.playTone(180, 120, 0.045, 'sine', 0.03);
+  }
+
+  playError() {
+    this.playTone(220, 150, 0.14, 'sawtooth', 0.07);
+  }
+}
+
+export const sound = new SoundEngine();

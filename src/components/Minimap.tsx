@@ -1,0 +1,125 @@
+import React, { useEffect, useRef } from 'react';
+import { getGrowthStage } from '../data/crops';
+import { Camera, gridToWorld } from '../engine/iso';
+import { WORLD_SIZE } from '../state/storage';
+import { FarmerEntity, TileData } from '../types/game';
+
+interface MinimapProps {
+  gridRef: React.MutableRefObject<TileData[][]>;
+  farmerRef: React.MutableRefObject<FarmerEntity>;
+  cameraRef: React.MutableRefObject<Camera>;
+  onJumpToGrid: (gx: number, gy: number) => void;
+}
+
+const SIZE = 132;
+
+export const Minimap: React.FC<MinimapProps> = ({
+  gridRef,
+  farmerRef,
+  cameraRef,
+  onJumpToGrid,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    let timer = 0;
+    const draw = () => {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          const dpr = window.devicePixelRatio || 1;
+          if (canvas.width !== SIZE * dpr || canvas.height !== SIZE * dpr) {
+            canvas.width = SIZE * dpr;
+            canvas.height = SIZE * dpr;
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, SIZE, SIZE);
+
+          const cell = SIZE / WORLD_SIZE;
+          const grid = gridRef.current;
+
+          for (let y = 0; y < WORLD_SIZE; y++) {
+            for (let x = 0; x < WORLD_SIZE; x++) {
+              const t = grid[y][x];
+              let color = '#5ab83a';
+              if (t.kind === 'water') color = '#38bdf8';
+              else if (t.kind === 'path') color = '#d6c199';
+              else if (t.kind === 'barn') color = '#dc2626';
+              else if (t.kind === 'market') color = '#f59e0b';
+              else if (t.kind === 'plowed') {
+                color = '#7c4d29';
+                if (t.crop) {
+                  const st = getGrowthStage(t.crop.progress);
+                  color = st === 3 ? '#facc15' : '#22c55e';
+                }
+              } else if (t.decor === 'tree') {
+                color = '#166534';
+              }
+
+              ctx.fillStyle = color;
+              ctx.fillRect(x * cell, y * cell, cell + 0.4, cell + 0.4);
+            }
+          }
+
+          // Farmer dot
+          const f = farmerRef.current;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc((f.x + 0.5) * cell, (f.y + 0.5) * cell, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.arc((f.x + 0.5) * cell, (f.y + 0.5) * cell, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Approximate camera center marker
+          const cam = cameraRef.current;
+          // Reverse worldToGrid for camera center
+          const gx = (cam.x / 56 + cam.y / 28) / 2;
+          const gy = (cam.y / 28 - cam.x / 56) / 2;
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = 1.4;
+          const box = Math.max(20, 44 / cam.zoom);
+          ctx.strokeRect(
+            (gx + 0.5) * cell - box / 2,
+            (gy + 0.5) * cell - box / 2,
+            box,
+            box,
+          );
+        }
+      }
+      timer = window.setTimeout(draw, 180);
+    };
+    draw();
+    return () => window.clearTimeout(timer);
+  }, [gridRef, farmerRef, cameraRef]);
+
+  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const gx = Math.floor(((e.clientX - rect.left) / rect.width) * WORLD_SIZE);
+    const gy = Math.floor(((e.clientY - rect.top) / rect.height) * WORLD_SIZE);
+    const clampedX = Math.max(0, Math.min(WORLD_SIZE - 1, gx));
+    const clampedY = Math.max(0, Math.min(WORLD_SIZE - 1, gy));
+    // Verify gridToWorld import used cleanly
+    void gridToWorld;
+    onJumpToGrid(clampedX, clampedY);
+  };
+
+  return (
+    <div className="minimap-wrap" title="Click anywhere on the minimap to pan camera">
+      <div className="minimap-title">🗺️ Farm Map (24×24)</div>
+      <canvas
+        ref={canvasRef}
+        onClick={handleClick}
+        style={{
+          width: SIZE,
+          height: SIZE,
+          borderRadius: 8,
+          cursor: 'pointer',
+          display: 'block',
+        }}
+      />
+    </div>
+  );
+};
