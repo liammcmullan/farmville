@@ -35,10 +35,12 @@ export const App: React.FC = () => {
   const [showAbout, setShowAbout] = useState(false);
   const [showMenuSlots, setShowMenuSlots] = useState(false);
   const [showPvpLobby, setShowPvpLobby] = useState(false);
+  const [showPvpFarmerEditor, setShowPvpFarmerEditor] = useState(false);
   const [pvpSession, setPvpSession] = useState<{
     room: PvpRoomState;
     clientId: string;
     initialSave: GameSaveState;
+    farmer: FarmerConfig;
   } | null>(null);
   const [slotsVersion, setSlotsVersion] = useState(0);
 
@@ -217,24 +219,54 @@ export const App: React.FC = () => {
           key={`pvp-${pvpSession.room.code}-${pvpSession.room.startedAt}`}
           activeSlotId={activeSlotId}
           initialSave={pvpSession.initialSave}
-          farmerConfig={pvpSession.initialSave.farmer}
+          farmerConfig={pvpSession.farmer}
           autosaveEnabled={false}
           pvpSession={{ room: pvpSession.room, clientId: pvpSession.clientId }}
           onToggleAutosave={handleToggleAutosave}
           onSwitchSlot={(newSlotId) => {
             pvpClient.leaveRoom();
             setPvpSession(null);
+            setShowPvpFarmerEditor(false);
             handleLoadSlot(newSlotId);
           }}
           onSlotsMutated={() => setSlotsVersion((v) => v + 1)}
-          onCustomizeFarmer={() => {}}
+          onCustomizeFarmer={() => setShowPvpFarmerEditor(true)}
           onAbout={() => setShowAbout(true)}
           onMainMenu={() => {
             pvpClient.leaveRoom();
             setPvpSession(null);
+            setShowPvpFarmerEditor(false);
             setScreen('menu');
           }}
         />
+      )}
+
+      {screen === 'pvp' && pvpSession && showPvpFarmerEditor && (
+        <div
+          className="modal-backdrop"
+          style={{ zIndex: 60 }}
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowPvpFarmerEditor(false);
+          }}
+        >
+          <div onMouseDown={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 820 }}>
+            <FarmerCreator
+              initialConfig={pvpSession.farmer}
+              showSizePicker={false}
+              submitLabel="Save Farmer"
+              onSubmit={(updatedFarmer) => {
+                setPvpSession((prev) => (prev ? { ...prev, farmer: updatedFarmer } : prev));
+                pvpClient.send({
+                  type: 'update_profile',
+                  farmerName: updatedFarmer.name,
+                  farmName: updatedFarmer.farmName,
+                });
+                setShowPvpFarmerEditor(false);
+              }}
+              onCancel={() => setShowPvpFarmerEditor(false)}
+            />
+          </div>
+        </div>
       )}
 
       {showPvpLobby && (
@@ -250,7 +282,7 @@ export const App: React.FC = () => {
             const pvpStartSave = createNewGameState(baseFarmer, 24);
             pvpStartSave.coins = 100;
             pvpStartSave.marketBulletin = room.marketBulletin;
-            setPvpSession({ room, clientId, initialSave: pvpStartSave });
+            setPvpSession({ room, clientId, initialSave: pvpStartSave, farmer: baseFarmer });
             setShowPvpLobby(false);
             setScreen('pvp');
           }}

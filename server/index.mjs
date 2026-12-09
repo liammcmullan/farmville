@@ -320,6 +320,15 @@ wss.on('connection', (ws) => {
       return;
     }
 
+    if (msg.type === 'update_profile') {
+      const p = currentRoom.players.get(clientId);
+      if (!p) return;
+      if (msg.farmerName) p.name = String(msg.farmerName).slice(0, 18);
+      if (msg.farmName) p.farmName = String(msg.farmName).slice(0, 24);
+      broadcast(currentRoom, { type: 'room_update', room: serializeRoom(currentRoom) });
+      return;
+    }
+
     if (msg.type === 'update_stats' && currentRoom.status === 'playing') {
       const p = currentRoom.players.get(clientId);
       if (!p) return;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { pvpClient } from '../engine/pvpClient';
 import { FarmerConfig } from '../types/game';
 import { OpenRoomSummary, PvpRoomState } from '../types/pvp';
@@ -28,6 +28,11 @@ export const PvpLobbyModal: React.FC<PvpLobbyModalProps> = ({
   const [includeAiRival, setIncludeAiRival] = useState(true);
   const [joinCode, setJoinCode] = useState('');
 
+  const onMatchStartedRef = useRef(onMatchStarted);
+  useEffect(() => {
+    onMatchStartedRef.current = onMatchStarted;
+  }, [onMatchStarted]);
+
   useEffect(() => {
     let active = true;
     const unsub = pvpClient.subscribe((msg) => {
@@ -41,7 +46,7 @@ export const PvpLobbyModal: React.FC<PvpLobbyModalProps> = ({
         setErrorText(null);
         setRoom(msg.room);
       } else if (msg.type === 'match_started') {
-        onMatchStarted(msg.room, pvpClient.clientId || clientId || '');
+        onMatchStartedRef.current(msg.room, pvpClient.clientId || '');
       } else if (msg.type === 'error') {
         setErrorText(msg.message);
       }
@@ -64,7 +69,7 @@ export const PvpLobbyModal: React.FC<PvpLobbyModalProps> = ({
       active = false;
       unsub();
     };
-  }, [clientId, onMatchStarted]);
+  }, []);
 
   const handleCreate = () => {
     setErrorText(null);
@@ -102,8 +107,13 @@ export const PvpLobbyModal: React.FC<PvpLobbyModalProps> = ({
   const isHost = Boolean(room && clientId && room.hostId === clientId);
 
   return (
-    <div className="modal-backdrop" onClick={handleCancel}>
-      <div className="modal-card" style={{ maxWidth: 680 }} onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) handleCancel();
+      }}
+    >
+      <div className="modal-card" style={{ maxWidth: 680 }} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: 22 }}>⚔️ Harvest Rush PvP</h2>
