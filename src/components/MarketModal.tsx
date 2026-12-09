@@ -107,7 +107,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
             className={`tab-btn ${tab === 'build' ? 'active' : ''}`}
             onClick={() => setTab('build')}
           >
-            🏗️ Coops &amp; Pens
+            🏗️ Build &amp; Artisan
           </button>
         </div>
 
@@ -200,11 +200,23 @@ export const MarketModal: React.FC<MarketModalProps> = ({
               </div>
 
               <h3 style={{ margin: '6px 0 10px', fontSize: 15, color: 'var(--wood-dark)' }}>
-                🥚 Animal Products &amp; 🍎 Orchard Fruits
+                🥚 Livestock, 🍎 Orchard &amp; 🧀 Artisan Goods
               </h3>
               <div className="crop-grid">
                 {GOODS.map((good) => {
                   const count = goods[good.id] || 0;
+                  const tagStyle =
+                    good.source === 'artisan'
+                      ? { background: '#f3e8ff', color: '#6b21a8' }
+                      : good.source === 'animal'
+                        ? { background: '#fef3c7', color: '#92400e' }
+                        : { background: '#dcfce7', color: '#166534' };
+                  const tagLabel =
+                    good.source === 'artisan'
+                      ? 'Artisan'
+                      : good.source === 'animal'
+                        ? 'Livestock'
+                        : 'Orchard';
                   return (
                     <div
                       key={good.id}
@@ -216,14 +228,8 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                           <span style={{ fontSize: 26 }}>{good.emoji}</span>
                           <div>
                             <div style={{ fontWeight: 800, fontSize: 15 }}>{good.name}</div>
-                            <span
-                              className="cat-tag"
-                              style={{
-                                background: good.source === 'animal' ? '#fef3c7' : '#dcfce7',
-                                color: good.source === 'animal' ? '#92400e' : '#166534',
-                              }}
-                            >
-                              {good.source === 'animal' ? 'Livestock' : 'Orchard'}
+                            <span className="cat-tag" style={tagStyle}>
+                              {tagLabel}
                             </span>
                           </div>
                         </div>

@@ -4,6 +4,7 @@ import {
   createEmptyGoods,
   createEmptyStructuresBag,
   createEmptyTreeSaplings,
+  RECIPE_MAP,
   TREE_MAP,
 } from '../data/farmExtras';
 import { CropId, FarmerConfig, GameSaveState, TileData } from '../types/game';
@@ -219,6 +220,16 @@ export function loadGameState(): GameSaveState | null {
         const aDef = ANIMAL_MAP[animal.type];
         if (aDef && animal.progress < 1) {
           animal.progress = Math.min(1, animal.progress + elapsedSec / aDef.produceSeconds);
+        }
+      }
+    }
+    if (elapsedSec > 0 && parsed.structures.length > 0) {
+      for (const st of parsed.structures) {
+        if (st.crafting && st.crafting.progress < 1) {
+          const rDef = RECIPE_MAP[st.crafting.recipeId];
+          if (rDef) {
+            st.crafting.progress = Math.min(1, st.crafting.progress + elapsedSec / rDef.craftSeconds);
+          }
         }
       }
     }

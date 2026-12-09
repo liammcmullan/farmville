@@ -1,7 +1,9 @@
 import {
   AnimalDef,
   AnimalId,
+  ArtisanRecipe,
   GoodId,
+  RecipeId,
   StructureDef,
   StructureId,
   TreeDef,
@@ -121,12 +123,115 @@ export const TREE_MAP: Record<TreeId, TreeDef> = TREES.reduce(
   {} as Record<TreeId, TreeDef>,
 );
 
+export const ARTISAN_RECIPES: ArtisanRecipe[] = [
+  {
+    id: 'cheese',
+    building: 'creamery',
+    name: 'Artisan Cheese',
+    emoji: '🧀',
+    ingredients: [{ itemType: 'good', id: 'milk', qty: 2 }],
+    craftSeconds: 30,
+    sellPrice: 460,
+    xp: 28,
+  },
+  {
+    id: 'truffle_brie',
+    building: 'creamery',
+    name: 'Truffle Brie',
+    emoji: '🧈',
+    ingredients: [
+      { itemType: 'good', id: 'milk', qty: 1 },
+      { itemType: 'good', id: 'truffle', qty: 1 },
+    ],
+    craftSeconds: 45,
+    sellPrice: 680,
+    xp: 45,
+  },
+  {
+    id: 'cornbread',
+    building: 'bakery',
+    name: 'Sweet Cornbread',
+    emoji: '🍞',
+    ingredients: [
+      { itemType: 'crop', id: 'corn', qty: 2 },
+      { itemType: 'good', id: 'egg', qty: 1 },
+    ],
+    craftSeconds: 30,
+    sellPrice: 390,
+    xp: 26,
+  },
+  {
+    id: 'strawberry_pie',
+    building: 'bakery',
+    name: 'Strawberry Pie',
+    emoji: '🥧',
+    ingredients: [
+      { itemType: 'crop', id: 'strawberry', qty: 2 },
+      { itemType: 'good', id: 'egg', qty: 1 },
+    ],
+    craftSeconds: 40,
+    sellPrice: 520,
+    xp: 36,
+  },
+  {
+    id: 'pumpkin_pie',
+    building: 'bakery',
+    name: 'Pumpkin Pie',
+    emoji: '🥮',
+    ingredients: [
+      { itemType: 'crop', id: 'pumpkin', qty: 1 },
+      { itemType: 'good', id: 'egg', qty: 2 },
+    ],
+    craftSeconds: 45,
+    sellPrice: 620,
+    xp: 44,
+  },
+  {
+    id: 'apple_cider',
+    building: 'press',
+    name: 'Apple Cider',
+    emoji: '🧃',
+    ingredients: [{ itemType: 'good', id: 'apple', qty: 2 }],
+    craftSeconds: 25,
+    sellPrice: 240,
+    xp: 20,
+  },
+  {
+    id: 'blueberry_jam',
+    building: 'press',
+    name: 'Blueberry Jam',
+    emoji: '🫙',
+    ingredients: [{ itemType: 'crop', id: 'blueberry', qty: 2 }],
+    craftSeconds: 40,
+    sellPrice: 640,
+    xp: 42,
+  },
+  {
+    id: 'cherry_preserves',
+    building: 'press',
+    name: 'Cherry Preserves',
+    emoji: '🍯',
+    ingredients: [{ itemType: 'good', id: 'cherry', qty: 2 }],
+    craftSeconds: 40,
+    sellPrice: 660,
+    xp: 45,
+  },
+];
+
+export const RECIPE_MAP: Record<RecipeId, ArtisanRecipe> = ARTISAN_RECIPES.reduce(
+  (acc, r) => {
+    acc[r.id] = r;
+    return acc;
+  },
+  {} as Record<RecipeId, ArtisanRecipe>,
+);
+
 export interface GoodMeta {
   id: GoodId;
   name: string;
   emoji: string;
   sellPrice: number;
-  source: 'animal' | 'tree';
+  source: 'animal' | 'tree' | 'artisan';
 }
 
 export const GOODS: GoodMeta[] = [
@@ -143,6 +248,13 @@ export const GOODS: GoodMeta[] = [
     emoji: t.productEmoji,
     sellPrice: t.sellPrice,
     source: 'tree' as const,
+  })),
+  ...ARTISAN_RECIPES.map((r) => ({
+    id: r.id as GoodId,
+    name: r.name,
+    emoji: r.emoji,
+    sellPrice: r.sellPrice,
+    source: 'artisan' as const,
   })),
 ];
 
@@ -215,6 +327,36 @@ export const STRUCTURES: StructureDef[] = [
     boostLabel: '5×5 Anti-Wither & Crows',
     description: 'Protects a 5×5 area from crop withering AND scares away pesky crows! Click with Scarecrow tool to pick up.',
   },
+  {
+    id: 'creamery',
+    name: 'Dairy Creamery',
+    emoji: '🧀',
+    cost: 500,
+    width: 2,
+    height: 2,
+    boostLabel: 'Artisan Dairy Crafting',
+    description: 'Turns Milk & Truffles into high-value Artisan Cheese (460 🪙) and Truffle Brie (680 🪙)!',
+  },
+  {
+    id: 'bakery',
+    name: 'Country Bakery',
+    emoji: '🥧',
+    cost: 650,
+    width: 2,
+    height: 2,
+    boostLabel: 'Artisan Baking',
+    description: 'Bakes Sweet Cornbread (390 🪙), Strawberry Pie (520 🪙), and Pumpkin Pie (620 🪙) from crops & eggs!',
+  },
+  {
+    id: 'press',
+    name: 'Cider & Jam Press',
+    emoji: '🍯',
+    cost: 550,
+    width: 2,
+    height: 2,
+    boostLabel: 'Fruit Preserves & Cider',
+    description: 'Presses Apples, Blueberries & Cherries into Apple Cider (240 🪙), Jam (640 🪙), and Preserves (660 🪙)!',
+  },
 ];
 
 export const STRUCTURE_MAP: Record<StructureId, StructureDef> = STRUCTURES.reduce(
@@ -233,7 +375,17 @@ export function createEmptyTreeSaplings(): Record<TreeId, number> {
 }
 
 export function createEmptyStructuresBag(): Record<StructureId, number> {
-  return { fence: 0, gate: 0, coop: 0, pasture: 0, sprinkler: 0, scarecrow: 0 };
+  return {
+    fence: 0,
+    gate: 0,
+    coop: 0,
+    pasture: 0,
+    sprinkler: 0,
+    scarecrow: 0,
+    creamery: 0,
+    bakery: 0,
+    press: 0,
+  };
 }
 
 export function createEmptyGoods(): Record<GoodId, number> {
@@ -245,5 +397,13 @@ export function createEmptyGoods(): Record<GoodId, number> {
     apple: 0,
     orange: 0,
     cherry: 0,
+    cheese: 0,
+    truffle_brie: 0,
+    cornbread: 0,
+    strawberry_pie: 0,
+    pumpkin_pie: 0,
+    apple_cider: 0,
+    blueberry_jam: 0,
+    cherry_preserves: 0,
   };
 }

@@ -1,8 +1,10 @@
 import { CROP_MAP, getGrowthStage, isCropWithered } from '../data/crops';
-import { ANIMAL_MAP } from '../data/farmExtras';
+import { ANIMAL_MAP, RECIPE_MAP } from '../data/farmExtras';
 import {
   AnimalEntity,
+  ArtisanBuildingId,
   BirdEntity,
+  CraftingJob,
   CropId,
   FarmerConfig,
   FarmerEntity,
@@ -1950,6 +1952,148 @@ export function drawBird(
   }
 
   ctx.restore();
+}
+
+/** Draw a 2x2 Artisan Crafting Building (Dairy Creamery, Country Bakery, or Cider & Jam Press) */
+export function drawArtisanBuilding(
+  ctx: CanvasRenderingContext2D,
+  type: ArtisanBuildingId,
+  cx: number,
+  cy: number,
+  crafting: CraftingJob | null | undefined,
+  time: number,
+): void {
+  const active = Boolean(crafting && crafting.progress < 1);
+  const ready = Boolean(crafting && crafting.progress >= 1);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.24)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 18, 76, 32, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const palette =
+    type === 'creamery'
+      ? { left: '#e2e8f0', right: '#f8fafc', roof: '#2563eb', trim: '#1e3a8a', badge: '🧀 CREAMERY', badgeBg: '#ca8a04' }
+      : type === 'bakery'
+        ? { left: '#c2410c', right: '#ea580c', roof: '#7c2d12', trim: '#fef3c7', badge: '🥧 BAKERY', badgeBg: '#b91c1c' }
+        : { left: '#a16207', right: '#ca8a04', roof: '#15803d', trim: '#fef08a', badge: '🍯 CIDER PRESS', badgeBg: '#15803d' };
+
+  // Left wall
+  ctx.fillStyle = palette.left;
+  ctx.beginPath();
+  ctx.moveTo(cx - 52, cy - 6);
+  ctx.lineTo(cx, cy + 18);
+  ctx.lineTo(cx, cy - 36);
+  ctx.lineTo(cx - 52, cy - 60);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Right wall
+  ctx.fillStyle = palette.right;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + 18);
+  ctx.lineTo(cx + 52, cy - 6);
+  ctx.lineTo(cx + 52, cy - 60);
+  ctx.lineTo(cx, cy - 36);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Stone chimney with animated smoke puffs when actively crafting!
+  ctx.fillStyle = '#64748b';
+  ctx.fillRect(cx + 18, cy - 92, 13, 30);
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(cx + 18, cy - 92, 13, 30);
+
+  if (active) {
+    for (let i = 0; i < 3; i++) {
+      const phase = (time * 0.9 + i * 0.33) % 1;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(1 - phase) * 0.7})`;
+      ctx.beginPath();
+      ctx.arc(
+        cx + 24 + Math.sin(time * 3 + i) * 4 + phase * 10,
+        cy - 98 - phase * 28,
+        5 + phase * 6,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
+
+  // Pitched roof
+  ctx.fillStyle = palette.roof;
+  ctx.beginPath();
+  ctx.moveTo(cx - 60, cy - 56);
+  ctx.lineTo(cx, cy - 92);
+  ctx.lineTo(cx + 60, cy - 56);
+  ctx.lineTo(cx, cy - 30);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = palette.trim;
+  ctx.lineWidth = 2.6;
+  ctx.stroke();
+
+  // Front wooden door
+  ctx.fillStyle = '#78350f';
+  ctx.beginPath();
+  ctx.roundRect(cx + 14, cy - 22, 18, 28, [8, 8, 0, 0]);
+  ctx.fill();
+  ctx.strokeStyle = '#fef3c7';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Warm glowing window on left wall
+  ctx.fillStyle = active ? '#fde047' : '#bae6fd';
+  ctx.beginPath();
+  ctx.roundRect(cx - 36, cy - 34, 18, 16, 4);
+  ctx.fill();
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Building sign
+  drawBuildingSign(ctx, cx, cy - 102, palette.badge, palette.badgeBg);
+
+  // Crafting progress bar pill while working
+  if (active && crafting) {
+    const rDef = RECIPE_MAP[crafting.recipeId];
+    const barW = 58;
+    ctx.fillStyle = 'rgba(20, 20, 20, 0.82)';
+    ctx.beginPath();
+    ctx.roundRect(cx - barW / 2, cy - 82, barW, 11, 6);
+    ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.roundRect(cx - barW / 2 + 2, cy - 80, Math.max(4, (barW - 4) * crafting.progress), 7, 4);
+    ctx.fill();
+    ctx.font = '13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rDef.emoji, cx - barW / 2 - 10, cy - 76);
+  }
+
+  // Bouncing golden product bubble when finished!
+  if (ready && crafting) {
+    const rDef = RECIPE_MAP[crafting.recipeId];
+    const bounce = Math.sin(time * 5) * 4;
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(cx, cy - 72 + bounce, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.font = '20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rDef.emoji, cx, cy - 71 + bounce);
+  }
 }
 
 /** Draw a 2x2 Chicken Coop centered at world (cx, cy) */

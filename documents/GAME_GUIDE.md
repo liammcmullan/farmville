@@ -66,3 +66,12 @@ Open **🏗️ Coops & Pens** in the Market to buy structures, then place them o
   - Planting a **different** crop than the last one grown on a plot creates **Rich Soil** (`+30%` growth speed and a **25% chance for a Double Harvest**!).
   - Planting the **same** crop back-to-back creates **Tired Soil** (`-20%` growth speed) until you rotate.
 - **🐦‍⬛ Pesky Crows**: Crows periodically swoop onto unprotected crops and peck them (accelerating withering and eventually stealing the crop). Click a crow directly to **shoo it away** (`+3 XP`), or cover your fields with **Scarecrows** (`5×5` safe zone)!
+
+## Artisan Crafting Buildings
+Build `2×2` crafting buildings from **🏗️ Build & Artisan** in the Market, place them on open grass, and click them to turn raw harvests into high-value artisan goods!
+
+| Building | Cost | Recipes & Sell Values |
+| :--- | :---: | :--- |
+| **Dairy Creamery** 🧀 | 500 🪙 | **Artisan Cheese** (2 Milk → `460 🪙`), **Truffle Brie** (1 Milk + 1 Truffle → `680 🪙`) |
+| **Country Bakery** 🥧 | 650 🪙 | **Sweet Cornbread** (2 Corn + 1 Egg → `390 🪙`), **Strawberry Pie** (2 Strawberries + 1 Egg → `520 🪙`), **Pumpkin Pie** (1 Pumpkin + 2 Eggs → `620 🪙`) |
+| **Cider & Jam Press** 🍯 | 550 🪙 | **Apple Cider** (2 Apples → `240 🪙`), **Blueberry Jam** (2 Blueberries → `640 🪙`), **Cherry Preserves** (2 Cherries → `660 🪙`) |

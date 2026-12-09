@@ -10,12 +10,14 @@ import {
 } from '../data/crops';
 import {
   ANIMAL_MAP,
+  ARTISAN_RECIPES,
   COOP_SPEED_MULTIPLIER,
   createEmptyGoods,
   createEmptyStructuresBag,
   createEmptyTreeSaplings,
   GOOD_MAP,
   PASTURE_SPEED_MULTIPLIER,
+  RECIPE_MAP,
   STRUCTURE_MAP,
   TREE_MAP,
 } from '../data/farmExtras';
@@ -42,6 +44,7 @@ import {
   Particle,
   PlacedStructure,
   QueuedAction,
+  RecipeId,
   SoilFertility,
   StructureId,
   TileData,
@@ -49,6 +52,7 @@ import {
   TownOrder,
   TreeId,
 } from '../types/game';
+import { CraftingModal } from './CraftingModal';
 import { GameHud } from './GameHud';
 import { MarketModal, MarketTab } from './MarketModal';
 import { Minimap } from './Minimap';
@@ -186,6 +190,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [herdingAnimalUid, setHerdingAnimalUid] = useState<number | null>(null);
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
   const [showOrders, setShowOrders] = useState(false);
+  const [activeCraftingUid, setActiveCraftingUid] = useState<number | null>(null);
+  const [, setCraftingTick] = useState(0);
   const [activeBirdCount, setActiveBirdCount] = useState(0);
   const [orders, setOrders] = useState<TownOrder[]>(() => {
     const existing = (initialSave.orders || []).filter((o) => o.expiresAt > Date.now());
@@ -921,7 +927,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     persistSave();
   }, [addFloatingText, persistSave]);
 
-  // Helper: determine which animal/orchard goods the player can currently produce for Town Orders
+  // Helper: determine which animal/orchard/artisan goods the player can currently produce for Town Orders
   const getOwnedGoodsPool = useCallback((): GoodId[] => {
     const pool = new Set<GoodId>();
     for (const a of animalsRef.current) {
@@ -933,8 +939,82 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         if (tr) pool.add(TREE_MAP[tr.treeId].productId);
       }
     }
+    for (const st of structuresRef.current) {
+      if (st.type === 'creamery' || st.type === 'bakery' || st.type === 'press') {
+        for (const r of ARTISAN_RECIPES) {
+          if (r.building === st.type) pool.add(r.id as GoodId);
+        }
+      }
+    }
     return Array.from(pool);
   }, []);
+
+  const handleStartCraft = useCallback(
+    (structureUid: number, recipeId: RecipeId) => {
+      const st = structuresRef.current.find((s) => s.uid === structureUid);
+      if (!st || st.crafting) return;
+      const recipe = RECIPE_MAP[recipeId];
+      const canCraft = recipe.ingredients.every((ing) => {
+        const have =
+          ing.itemType === 'crop'
+            ? harvestRef.current[ing.id as CropId] || 0
+            : goodsRef.current[ing.id as GoodId] || 0;
+        return have >= ing.qty;
+      });
+      if (!canCraft) {
+        sound.playError();
+        return;
+      }
+
+      const nextHarvest = { ...harvestRef.current };
+      const nextGoods = { ...goodsRef.current };
+      for (const ing of recipe.ingredients) {
+        if (ing.itemType === 'crop') {
+          nextHarvest[ing.id as CropId] = Math.max(0, (nextHarvest[ing.id as CropId] || 0) - ing.qty);
+        } else {
+          nextGoods[ing.id as GoodId] = Math.max(0, (nextGoods[ing.id as GoodId] || 0) - ing.qty);
+        }
+      }
+      harvestRef.current = nextHarvest;
+      setHarvest(nextHarvest);
+      goodsRef.current = nextGoods;
+      setGoods(nextGoods);
+
+      st.crafting = { recipeId, progress: 0 };
+      setCraftingTick((t) => t + 1);
+      sound.playPlant();
+      addFloatingText(st.x + 0.5, st.y + 0.5, `🔥 Crafting ${recipe.emoji} ${recipe.name}!`, '#fde68a');
+      persistSave();
+    },
+    [addFloatingText, persistSave],
+  );
+
+  const handleCollectCraft = useCallback(
+    (structureUid: number) => {
+      const st = structuresRef.current.find((s) => s.uid === structureUid);
+      if (!st || !st.crafting || st.crafting.progress < 1) return;
+      const recipe = RECIPE_MAP[st.crafting.recipeId];
+      st.crafting = null;
+
+      const nextGoods = {
+        ...goodsRef.current,
+        [recipe.id]: (goodsRef.current[recipe.id as GoodId] || 0) + 1,
+      };
+      goodsRef.current = nextGoods;
+      setGoods(nextGoods);
+
+      xpRef.current += recipe.xp;
+      setXp(xpRef.current);
+      totalHarvestedRef.current += 1;
+      setCraftingTick((t) => t + 1);
+
+      sound.playHarvest();
+      spawnBurst(st.x + 0.5, st.y + 0.5, '#facc15', 18);
+      addFloatingText(st.x + 0.5, st.y + 0.5, `+1 ${recipe.emoji} ${recipe.name}!`, '#fde047');
+      persistSave();
+    },
+    [addFloatingText, persistSave, spawnBurst],
+  );
 
   // Periodically refresh expired Town Orders
   useEffect(() => {
@@ -1078,7 +1158,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const grid = gridRef.current;
       const structures = structuresRef.current;
 
-      // Brass Sprinklers auto-water all crops in their 3x3 radius!
+      // Brass Sprinklers auto-water all crops in their 3x3 radius & Artisan Buildings advance crafting!
       for (const st of structures) {
         if (st.type === 'sprinkler') {
           for (let dy = -1; dy <= 1; dy++) {
@@ -1088,6 +1168,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
                 t.crop.watered = true;
               }
             }
+          }
+        }
+        if (st.crafting && st.crafting.progress < 1) {
+          const rDef = RECIPE_MAP[st.crafting.recipeId];
+          if (rDef) {
+            st.crafting.progress = Math.min(1, st.crafting.progress + dt / rDef.craftSeconds);
           }
         }
       }
@@ -1437,10 +1523,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
-      // 7. Refresh hover tooltip live
+      // 7. Refresh hover tooltip & open crafting modal progress live
       tooltipThrottle += dt;
       if (tooltipThrottle >= 0.25) {
         tooltipThrottle = 0;
+        setCraftingTick((t) => (structuresRef.current.some((s) => s.crafting) ? t + 1 : t));
         const aUid = hoveredAnimalUidRef.current;
         if (aUid !== null) {
           const a = animalsRef.current.find((x) => x.uid === aUid);
@@ -1824,7 +1911,22 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       return;
     }
 
-    // 4b. Clicking a Chicken Coop collects all ready eggs from nearby chickens!
+    // 4b. Clicking an Artisan Building collects finished goods immediately or opens CraftingModal!
+    if (
+      clickedStructure &&
+      (clickedStructure.type === 'creamery' ||
+        clickedStructure.type === 'bakery' ||
+        clickedStructure.type === 'press')
+    ) {
+      if (clickedStructure.crafting && clickedStructure.crafting.progress >= 1) {
+        handleCollectCraft(clickedStructure.uid);
+      } else {
+        setActiveCraftingUid(clickedStructure.uid);
+      }
+      return;
+    }
+
+    // 4c. Clicking a Chicken Coop collects all ready eggs from nearby chickens!
     if (
       clickedStructure?.type === 'coop' &&
       (activeToolRef.current === 'smart' || activeToolRef.current === 'harvest')
@@ -2164,6 +2266,21 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           onClose={() => setShowOrders(false)}
         />
       )}
+
+      {activeCraftingUid !== null && (() => {
+        const b = structuresRef.current.find((s) => s.uid === activeCraftingUid);
+        if (!b) return null;
+        return (
+          <CraftingModal
+            building={b}
+            harvest={harvest}
+            goods={goods}
+            onStartCraft={handleStartCraft}
+            onCollectCraft={handleCollectCraft}
+            onClose={() => setActiveCraftingUid(null)}
+          />
+        );
+      })()}
     </div>
   );
 };

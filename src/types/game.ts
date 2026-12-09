@@ -11,8 +11,66 @@ export type CropCategory = 'vegetable' | 'fruit';
 
 export type AnimalId = 'chicken' | 'sheep' | 'cow' | 'pig';
 export type TreeId = 'apple' | 'orange' | 'cherry';
-export type GoodId = 'egg' | 'wool' | 'milk' | 'truffle' | 'apple' | 'orange' | 'cherry';
-export type StructureId = 'fence' | 'gate' | 'coop' | 'pasture' | 'sprinkler' | 'scarecrow';
+export type GoodId =
+  | 'egg'
+  | 'wool'
+  | 'milk'
+  | 'truffle'
+  | 'apple'
+  | 'orange'
+  | 'cherry'
+  | 'cheese'
+  | 'truffle_brie'
+  | 'cornbread'
+  | 'strawberry_pie'
+  | 'pumpkin_pie'
+  | 'apple_cider'
+  | 'blueberry_jam'
+  | 'cherry_preserves';
+
+export type ArtisanBuildingId = 'creamery' | 'bakery' | 'press';
+
+export type StructureId =
+  | 'fence'
+  | 'gate'
+  | 'coop'
+  | 'pasture'
+  | 'sprinkler'
+  | 'scarecrow'
+  | ArtisanBuildingId;
+
+export type RecipeId =
+  | 'cheese'
+  | 'truffle_brie'
+  | 'cornbread'
+  | 'strawberry_pie'
+  | 'pumpkin_pie'
+  | 'apple_cider'
+  | 'blueberry_jam'
+  | 'cherry_preserves';
+
+export interface RecipeIngredient {
+  itemType: 'crop' | 'good';
+  id: CropId | GoodId;
+  qty: number;
+}
+
+export interface ArtisanRecipe {
+  id: RecipeId;
+  building: ArtisanBuildingId;
+  name: string;
+  emoji: string;
+  ingredients: RecipeIngredient[];
+  craftSeconds: number;
+  sellPrice: number;
+  xp: number;
+}
+
+export interface CraftingJob {
+  recipeId: RecipeId;
+  /** Progress from 0 to 1 */
+  progress: number;
+}
 export type SoilFertility = 'rich' | 'normal' | 'tired';
 
 export interface OrderRequirement {
@@ -61,6 +119,8 @@ export interface PlacedStructure {
   y: number;
   /** Used by 'gate' structures: true = open (animals can pass), false = closed */
   open?: boolean;
+  /** Active crafting job for artisan buildings (creamery, bakery, press) */
+  crafting?: CraftingJob | null;
 }
 
 export interface AnimalDef {

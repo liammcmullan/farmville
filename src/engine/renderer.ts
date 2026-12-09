@@ -13,6 +13,7 @@ import {
 import { Camera, gridToWorld, HALF_H, HALF_W, traceTileDiamond } from './iso';
 import {
   drawAnimal,
+  drawArtisanBuilding,
   drawBird,
   drawChickenCoop,
   drawDecor,
@@ -270,6 +271,14 @@ export function renderFarmWorld(params: RenderParams): void {
       drawables.push({
         depth: st.x + st.y + 0.26,
         draw: () => drawScarecrow(ctx, pos.x, pos.y, time),
+      });
+    } else if (st.type === 'creamery' || st.type === 'bakery' || st.type === 'press') {
+      const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
+      const bType = st.type;
+      const job = st.crafting;
+      drawables.push({
+        depth: st.x + 0.5 + (st.y + 0.5) + 0.36,
+        draw: () => drawArtisanBuilding(ctx, bType, pos.x, pos.y, job, time),
       });
     } else if (st.type === 'coop') {
       const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
