@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { getLevelFromXp } from '../data/crops';
 import { SaveSlotSummary } from '../types/game';
 
@@ -44,9 +44,16 @@ export const SaveSlotsModal: React.FC<SaveSlotsModalProps> = ({
   onDeleteSlot,
   onClose,
 }) => {
+  const [confirmDeleteSlot, setConfirmDeleteSlot] = useState<number | null>(null);
+
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" style={{ maxWidth: 660 }} onClick={(e) => e.stopPropagation()}>
+    <div
+      className="modal-backdrop"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="modal-card" style={{ maxWidth: 660 }} onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: 22 }}>💾 Save Game Slots</h2>
@@ -238,14 +245,62 @@ export const SaveSlotsModal: React.FC<SaveSlotsModalProps> = ({
                             background: '#991b1b',
                             borderColor: '#7f1d1d',
                           }}
-                          onClick={() => onDeleteSlot(slotNum)}
+                          onClick={() => setConfirmDeleteSlot(slotNum)}
                           title={`Delete Slot ${slotNum}`}
                         >
-                          🗑️
+                          🗑️ Delete
                         </button>
                       )}
                     </div>
                   </div>
+
+                  {slot && confirmDeleteSlot === slotNum && (
+                    <div
+                      style={{
+                        marginTop: 8,
+                        background: '#fef2f2',
+                        border: '2px solid #dc2626',
+                        borderRadius: 12,
+                        padding: '10px 12px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ fontSize: 13, fontWeight: 900, color: '#991b1b' }}>
+                        ⚠️ Permanently delete Slot {slotNum} (“{slot.farmName}”)?
+                      </div>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#7f1d1d' }}>
+                        Warning: Deleting a saved game is <strong>permanent and irreversible</strong>.
+                        This farm will be erased from both this browser and DevBox 3 HomeLab Sync.
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                        <button
+                          className="btn-wood"
+                          style={{ padding: '6px 14px', fontSize: 12 }}
+                          onClick={() => setConfirmDeleteSlot(null)}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          className="btn-wood"
+                          style={{
+                            padding: '6px 14px',
+                            fontSize: 12,
+                            background: '#dc2626',
+                            borderColor: '#7f1d1d',
+                            color: '#ffffff',
+                          }}
+                          onClick={() => {
+                            onDeleteSlot(slotNum);
+                            setConfirmDeleteSlot(null);
+                          }}
+                        >
+                          🗑️ Yes, Permanently Delete
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
