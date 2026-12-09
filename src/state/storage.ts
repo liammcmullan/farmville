@@ -29,9 +29,12 @@ export const FARM_SIZE_OPTIONS: Array<{
   label: string;
   subtitle: string;
 }> = [
-  { size: 24, label: 'Classic (24×24)', subtitle: '576 tiles · Cozy classic homestead' },
-  { size: 36, label: 'Grand Ranch (36×36)', subtitle: '1,296 tiles · 2.25× wider farmland' },
-  { size: 48, label: 'Mega Estate (48×48)', subtitle: '2,304 tiles · Huge 4× sprawling empire!' },
+  { size: 24, label: 'Classic (24×24)', subtitle: '576 tiles · Cozy homestead' },
+  { size: 36, label: 'Grand Ranch (36×36)', subtitle: '1,296 tiles · 2.25× area' },
+  { size: 48, label: 'Mega Estate (48×48)', subtitle: '2,304 tiles · 4× area + creek' },
+  { size: 64, label: 'Frontier (64×64)', subtitle: '4,096 tiles · 7× valley' },
+  { size: 96, label: 'Kingdom (96×96)', subtitle: '9,216 tiles · 16× expanse' },
+  { size: 128, label: 'Continent (128×128)', subtitle: '16,384 tiles · 28× massive!' },
 ];
 
 export const DEFAULT_FARMER: FarmerConfig = {
@@ -58,7 +61,7 @@ export function createEmptyInventory(): Record<CropId, number> {
 }
 
 export function normalizeWorldSize(size?: number): FarmSizeOption {
-  if (size === 36 || size === 48) return size;
+  if (size === 36 || size === 48 || size === 64 || size === 96 || size === 128) return size;
   return 24;
 }
 
@@ -98,12 +101,39 @@ export function createInitialWorld(size: FarmSizeOption = DEFAULT_WORLD_SIZE): T
     }
   }
 
-  // Scenic farm pond near bottom-right corner
-  const pondStart = size - 6;
-  for (let y = pondStart; y <= pondStart + 2; y++) {
-    for (let x = pondStart; x <= pondStart + 3; x++) {
+  // Scenic farm pond in the classic lower-right meadow (kept at consistent coords so expanding preserves everything!)
+  for (let y = 18; y <= 20; y++) {
+    for (let x = 18; x <= 21; x++) {
       if (grid[y]?.[x]) {
         grid[y][x].kind = 'water';
+      }
+    }
+  }
+
+  // Winding meadow creek with cobblestone bridges on Mega Estate (48x48+) and larger maps!
+  if (size >= 48) {
+    const creekX = 32;
+    for (let y = 4; y < size - 4; y++) {
+      const meander = Math.round(Math.sin(y * 0.22) * 2);
+      const wx = creekX + meander;
+      if (grid[y]?.[wx]?.kind === 'grass') {
+        grid[y][wx].kind = 'water';
+      }
+      if (grid[y]?.[wx + 1]?.kind === 'grass') {
+        grid[y][wx + 1].kind = 'water';
+      }
+    }
+    // Crossable cobblestone bridges over the creek every 16 tiles
+    for (let by = 12; by < size - 6; by += 16) {
+      for (let bx = creekX - 3; bx <= creekX + 4; bx++) {
+        if (grid[by]?.[bx]) {
+          grid[by][bx].kind = 'path';
+          grid[by][bx].decor = undefined;
+        }
+        if (grid[by + 1]?.[bx]) {
+          grid[by + 1][bx].kind = 'path';
+          grid[by + 1][bx].decor = undefined;
+        }
       }
     }
   }
@@ -116,7 +146,7 @@ export function createInitialWorld(size: FarmSizeOption = DEFAULT_WORLD_SIZE): T
   }
 
   // Decorative perimeter trees spaced neatly around any farm size
-  for (let i = 1; i < size - 1; i += 5) {
+  for (let i = 1; i < size - 1; i += 6) {
     if (grid[1]?.[i]?.kind === 'grass') grid[1][i].decor = 'tree';
     if (grid[size - 2]?.[i]?.kind === 'grass') grid[size - 2][i].decor = 'tree';
     if (grid[i]?.[1]?.kind === 'grass') grid[i][1].decor = 'tree';
@@ -136,8 +166,8 @@ export function createInitialWorld(size: FarmSizeOption = DEFAULT_WORLD_SIZE): T
   }
 
   // Scattered wildflowers scaled across the meadow
-  for (let y = 4; y < size - 3; y += 5) {
-    for (let x = 4; x < size - 3; x += 6) {
+  for (let y = 4; y < size - 3; y += 6) {
+    for (let x = 4; x < size - 3; x += 7) {
       const fx = x + ((y * 3) % 3);
       const fy = y + ((x * 2) % 3);
       if (grid[fy]?.[fx]?.kind === 'grass' && !grid[fy][fx].decor) {
@@ -147,6 +177,34 @@ export function createInitialWorld(size: FarmSizeOption = DEFAULT_WORLD_SIZE): T
   }
 
   return grid;
+}
+
+/** Expand an existing grid in-place to a larger FarmSizeOption while preserving all existing tiles! */
+export function expandExistingWorld(
+  oldGrid: TileData[][],
+  newSize: FarmSizeOption,
+): TileData[][] {
+  const oldSize = oldGrid.length;
+  const fresh = createInitialWorld(newSize);
+  // Copy every single existing tile verbatim so crops, trees, fertility, and cleared land stay untouched
+  for (let y = 0; y < oldSize; y++) {
+    for (let x = 0; x < oldSize; x++) {
+      fresh[y][x] = {
+        ...oldGrid[y][x],
+        crop: oldGrid[y][x].crop ? { ...oldGrid[y][x].crop! } : null,
+        tree: oldGrid[y][x].tree ? { ...oldGrid[y][x].tree! } : null,
+      };
+      // Clear old perimeter boundary trees along the former right/bottom edges so the new land opens up cleanly!
+      if (
+        (x === oldSize - 2 || y === oldSize - 2) &&
+        fresh[y][x].decor === 'tree' &&
+        !fresh[y][x].tree
+      ) {
+        fresh[y][x].decor = undefined;
+      }
+    }
+  }
+  return fresh;
 }
 
 export function createNewGameState(

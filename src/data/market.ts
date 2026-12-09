@@ -1,6 +1,6 @@
 import { CROP_MAP, CROPS } from './crops';
 import { GOOD_MAP, GOODS } from './farmExtras';
-import { CropId, GoodId, MarketBulletin } from '../types/game';
+import { CropId, FarmSizeOption, GoodId, MarketBulletin } from '../types/game';
 
 const BULLETIN_TITLES = [
   'County Harvest Festival',
@@ -9,6 +9,24 @@ const BULLETIN_TITLES = [
   'Country Fair Rush',
   'Homestead Trade Bulletin',
 ];
+
+export const LAND_EXPANSIONS: Array<{
+  fromSize: FarmSizeOption;
+  toSize: FarmSizeOption;
+  label: string;
+  cost: number;
+  tilesGain: number;
+}> = [
+  { fromSize: 24, toSize: 36, label: 'Grand Ranch (36×36)', cost: 1000, tilesGain: 720 },
+  { fromSize: 36, toSize: 48, label: 'Mega Estate (48×48)', cost: 2200, tilesGain: 1008 },
+  { fromSize: 48, toSize: 64, label: 'Frontier Valley (64×64)', cost: 4500, tilesGain: 1792 },
+  { fromSize: 64, toSize: 96, label: 'Farming Kingdom (96×96)', cost: 9000, tilesGain: 5120 },
+  { fromSize: 96, toSize: 128, label: 'Vast Continent (128×128)', cost: 18000, tilesGain: 7168 },
+];
+
+export function getNextLandExpansion(currentSize: FarmSizeOption) {
+  return LAND_EXPANSIONS.find((e) => e.fromSize === currentSize) || null;
+}
 
 export const TRACTOR_UPGRADES = [
   {

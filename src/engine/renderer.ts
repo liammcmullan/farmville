@@ -10,7 +10,7 @@ import {
   StructureId,
   TileData,
 } from '../types/game';
-import { Camera, gridToWorld, HALF_H, HALF_W, traceTileDiamond } from './iso';
+import { Camera, gridToWorld, HALF_H, HALF_W, screenToGrid, traceTileDiamond } from './iso';
 import {
   drawAnimal,
   drawArtisanBuilding,
@@ -96,20 +96,22 @@ export function renderFarmWorld(params: RenderParams): void {
   ctx.scale(camera.zoom, camera.zoom);
   ctx.translate(-camera.x, -camera.y);
 
-  // Compute visible world-space bounding box for fast viewport culling on 36x36 / 48x48 farms
-  const margin = 160;
-  const minWX = camera.x - width / (2 * camera.zoom) - margin;
-  const maxWX = camera.x + width / (2 * camera.zoom) + margin;
-  const minWY = camera.y - height / (2 * camera.zoom) - margin;
-  const maxWY = camera.y + height / (2 * camera.zoom) + margin;
+  // True screen-corner grid culling: project the 4 viewport corners into grid bounds so 128x128 runs at 60 FPS!
+  const c0 = screenToGrid(-120, -120, camera, width, height);
+  const c1 = screenToGrid(width + 120, -120, camera, width, height);
+  const c2 = screenToGrid(-120, height + 160, camera, width, height);
+  const c3 = screenToGrid(width + 120, height + 160, camera, width, height);
+
+  const minGX = Math.max(0, Math.floor(Math.min(c0.x, c1.x, c2.x, c3.x)) - 2);
+  const maxGX = Math.min(worldSize - 1, Math.ceil(Math.max(c0.x, c1.x, c2.x, c3.x)) + 2);
+  const minGY = Math.max(0, Math.floor(Math.min(c0.y, c1.y, c2.y, c3.y)) - 2);
+  const maxGY = Math.min(worldSize - 1, Math.ceil(Math.max(c0.y, c1.y, c2.y, c3.y)) + 2);
 
   // 1. Draw visible base tiles in diagonal painter's order
-  for (let y = 0; y < worldSize; y++) {
-    for (let x = 0; x < worldSize; x++) {
+  for (let y = minGY; y <= maxGY; y++) {
+    for (let x = minGX; x <= maxGX; x++) {
       const { x: wx, y: wy } = gridToWorld(x, y);
-      if (wx < minWX || wx > maxWX || wy < minWY || wy > maxWY) continue;
-      const tile = grid[y][x];
-      drawTileBase(ctx, tile, wx, wy, time);
+      drawTileBase(ctx, grid[y][x], wx, wy, time);
     }
   }
 
@@ -217,12 +219,11 @@ export function renderFarmWorld(params: RenderParams): void {
   }
   const drawables: Drawable[] = [];
 
-  for (let y = 0; y < worldSize; y++) {
-    for (let x = 0; x < worldSize; x++) {
+  for (let y = minGY; y <= maxGY; y++) {
+    for (let x = minGX; x <= maxGX; x++) {
       const tile = grid[y][x];
       if (!tile.crop && !tile.tree && !tile.decor) continue;
       const { x: wx, y: wy } = gridToWorld(x, y);
-      if (wx < minWX || wx > maxWX || wy < minWY || wy > maxWY) continue;
       if (tile.crop) {
         const c = tile.crop;
         drawables.push({

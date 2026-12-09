@@ -4,12 +4,14 @@ import { ANIMALS, GOODS, STRUCTURES, TREES } from '../data/farmExtras';
 import {
   getItemDisplayMeta,
   getMarketMultiplier,
+  getNextLandExpansion,
   TRACTOR_UPGRADES,
 } from '../data/market';
 import { getRibbonEmoji, getRibbonSellMultiplier, getRibbonTier } from '../data/mastery';
 import {
   AnimalId,
   CropId,
+  FarmSizeOption,
   GoodId,
   MarketBulletin,
   StructureId,
@@ -28,6 +30,8 @@ interface MarketModalProps {
   structuresBag: Record<StructureId, number>;
   goods: Record<GoodId, number>;
   animalCounts: Record<AnimalId, number>;
+  worldSize: FarmSizeOption;
+  canExpandLand?: boolean;
   tractorLevel: TractorLevel;
   masteryCounts: Record<string, number>;
   marketBulletin: MarketBulletin;
@@ -36,6 +40,7 @@ interface MarketModalProps {
   onBuyTree: (treeId: TreeId) => void;
   onBuyStructure: (structureId: StructureId, qty: number) => void;
   onBuyTractor: (level: 2 | 3) => void;
+  onExpandLand?: () => void;
   onSellHarvest: (cropId: CropId, qty: number) => void;
   onSellGood: (goodId: GoodId, qty: number) => void;
   onSellAll: () => void;
@@ -51,6 +56,8 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   structuresBag,
   goods,
   animalCounts,
+  worldSize,
+  canExpandLand = true,
   tractorLevel,
   masteryCounts,
   marketBulletin,
@@ -59,6 +66,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   onBuyTree,
   onBuyStructure,
   onBuyTractor,
+  onExpandLand,
   onSellHarvest,
   onSellGood,
   onSellAll,
@@ -608,6 +616,52 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
           {tab === 'build' && (
             <div>
+              {canExpandLand && (() => {
+                const nextExp = getNextLandExpansion(worldSize);
+                return (
+                  <div style={{ marginBottom: 18 }}>
+                    <h3 style={{ margin: '0 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
+                      🗺️ Expand Farmland (Current: {worldSize}×{worldSize})
+                    </h3>
+                    <div
+                      className="crop-card"
+                      style={{
+                        borderColor: nextExp ? '#16a34a' : '#eab308',
+                        background: nextExp ? '#f0fdf4' : '#fefce8',
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 12,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: 15 }}>
+                          {nextExp
+                            ? `Upgrade to ${nextExp.label}`
+                            : '🏆 Maximum Farm Size Reached (128×128 — 16,384 tiles!)'}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 700, marginTop: 2 }}>
+                          {nextExp
+                            ? `Adds +${nextExp.tilesGain.toLocaleString()} new meadow tiles (keeps every crop, animal, coop & building intact!)`
+                            : 'You own the entire valley!'}
+                        </div>
+                      </div>
+                      {nextExp && onExpandLand && (
+                        <button
+                          className="btn-primary"
+                          style={{ padding: '9px 18px', fontSize: 14, whiteSpace: 'nowrap' }}
+                          disabled={coins < nextExp.cost}
+                          onClick={onExpandLand}
+                        >
+                          🗺️ Expand ({nextExp.cost.toLocaleString()} 🪙)
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
               <h3 style={{ margin: '0 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
                 🚜 Tractor &amp; Harvester Upgrades (Area-of-Effect Farming)
               </h3>

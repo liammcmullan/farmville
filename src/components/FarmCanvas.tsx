@@ -25,6 +25,7 @@ import {
   generateMarketBulletin,
   getItemDisplayMeta,
   getMarketMultiplier,
+  getNextLandExpansion,
   TRACTOR_UPGRADES,
 } from '../data/market';
 import {
@@ -41,6 +42,7 @@ import { BuildPreview, renderFarmWorld } from '../engine/renderer';
 import { sound } from '../engine/sound';
 import {
   deleteSlotState,
+  expandExistingWorld,
   hydrateWorldFromSave,
   listSaveSlots,
   normalizeWorldSize,
@@ -54,6 +56,7 @@ import {
   CropId,
   FarmerConfig,
   FarmerEntity,
+  FarmSizeOption,
   FloatingText,
   GameSaveState,
   GoodId,
@@ -213,7 +216,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [pvpEventToast, setPvpEventToast] = useState<string | null>(null);
   const [prankCooldownSec, setPrankCooldownSec] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const worldSize = normalizeWorldSize(initialSave.worldSize);
+  const [worldSize, setWorldSize] = useState<FarmSizeOption>(() =>
+    normalizeWorldSize(initialSave.worldSize),
+  );
+  const worldSizeRef = useRef<FarmSizeOption>(worldSize);
+  useEffect(() => {
+    worldSizeRef.current = worldSize;
+  }, [worldSize]);
 
   // React UI state
   const [coins, setCoins] = useState(initialSave.coins);
@@ -1048,6 +1057,39 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     });
   }, []);
 
+  const handleExpandLand = useCallback(() => {
+    if (isPvp) return;
+    const nextExp = getNextLandExpansion(worldSizeRef.current);
+    if (!nextExp) return;
+    if (coinsRef.current < nextExp.cost) {
+      sound.playError();
+      return;
+    }
+    coinsRef.current -= nextExp.cost;
+    setCoins(coinsRef.current);
+
+    gridRef.current = expandExistingWorld(gridRef.current, nextExp.toSize);
+    worldSizeRef.current = nextExp.toSize;
+    setWorldSize(nextExp.toSize);
+
+    sound.playHarvest();
+    spawnBurst(farmerRef.current.x, farmerRef.current.y, '#4ade80', 28);
+    addFloatingText(
+      farmerRef.current.x,
+      farmerRef.current.y,
+      `🗺️ Expanded to ${nextExp.label}!`,
+      '#fde047',
+    );
+    // Persist immediately with new worldSize
+    saveSlotState(activeSlotIdRef.current, {
+      ...buildCurrentSavePayload(),
+      worldSize: nextExp.toSize,
+      tiles: serializeWorldTiles(gridRef.current),
+    });
+    setSaveSlotsTick((v) => v + 1);
+    onSlotsMutated();
+  }, [addFloatingText, buildCurrentSavePayload, isPvp, onSlotsMutated, spawnBurst]);
+
   const getEffectiveSellPrice = useCallback((id: CropId | GoodId, basePrice: number): number => {
     const mMult = getMarketMultiplier(id, marketBulletinRef.current);
     const rMult = getRibbonSellMultiplier(masteryCountsRef.current[id] || 0);
@@ -1442,16 +1484,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     [getOwnedGoodsPool],
   );
 
-  // Camera helpers scaled dynamically to farm worldSize (24x24, 36x36, or 48x48)
+  // Camera helpers scaled dynamically to farm worldSize (24x24 up to 128x128)
   const clampCamera = useCallback(
     (cam: Camera) => {
-      const maxX = worldSize * 56 + 120;
-      const maxY = worldSize * 56 + 140;
+      const sz = worldSizeRef.current;
+      const maxX = sz * 56 + 160;
+      const maxY = sz * 56 + 180;
       cam.x = Math.max(-maxX, Math.min(maxX, cam.x));
-      cam.y = Math.max(-140, Math.min(maxY, cam.y));
-      cam.zoom = Math.max(0.45, Math.min(1.65, cam.zoom));
+      cam.y = Math.max(-160, Math.min(maxY, cam.y));
+      cam.zoom = Math.max(0.25, Math.min(1.65, cam.zoom));
     },
-    [worldSize],
+    [],
   );
 
   const handleCenterFarmer = useCallback(() => {
@@ -1501,8 +1544,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      // 1. Keyboard camera pan (WASD / Arrows)
-      const panSpeed = 520 / cameraRef.current.zoom;
+      // 1. Keyboard camera pan (WASD / Arrows — hold Shift for 2.4x fast pan across giant maps!)
+      const shiftBoost = keysDown.has('shift') ? 2.4 : 1;
+      const panSpeed = (520 * shiftBoost) / cameraRef.current.zoom;
       if (keysDown.has('w') || keysDown.has('arrowup')) cameraRef.current.y -= panSpeed * dt;
       if (keysDown.has('s') || keysDown.has('arrowdown')) cameraRef.current.y += panSpeed * dt;
       if (keysDown.has('a') || keysDown.has('arrowleft')) cameraRef.current.x -= panSpeed * dt;
@@ -2766,6 +2810,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           structuresBag={structuresBag}
           goods={goods}
           animalCounts={animalCounts}
+          worldSize={worldSize}
+          canExpandLand={!isPvp}
           tractorLevel={tractorLevel}
           masteryCounts={masteryCounts}
           marketBulletin={marketBulletin}
@@ -2774,6 +2820,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           onBuyTree={handleBuyTree}
           onBuyStructure={handleBuyStructure}
           onBuyTractor={handleBuyTractor}
+          onExpandLand={handleExpandLand}
           onSellHarvest={handleSellHarvest}
           onSellGood={handleSellGood}
           onSellAll={handleSellAll}

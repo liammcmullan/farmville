@@ -140,7 +140,9 @@ export const Minimap: React.FC<MinimapProps> = ({
     return () => window.clearTimeout(timer);
   }, [gridRef, animalsRef, structuresRef, farmerRef, cameraRef]);
 
-  const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const draggingRef = useRef(false);
+
+  const jumpFromPointer = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const worldSize = gridRef.current.length || 24;
     const rect = e.currentTarget.getBoundingClientRect();
     const gx = Math.floor(((e.clientX - rect.left) / rect.width) * worldSize);
@@ -154,13 +156,25 @@ export const Minimap: React.FC<MinimapProps> = ({
   const displaySize = gridRef.current.length || 24;
 
   return (
-    <div className="minimap-wrap" title="Click anywhere on the minimap to pan camera">
+    <div className="minimap-wrap" title="Click or drag on the minimap to pan camera">
       <div className="minimap-title">
         🗺️ Farm Map ({displaySize}×{displaySize})
       </div>
       <canvas
         ref={canvasRef}
-        onClick={handleClick}
+        onMouseDown={(e) => {
+          draggingRef.current = true;
+          jumpFromPointer(e);
+        }}
+        onMouseMove={(e) => {
+          if (draggingRef.current) jumpFromPointer(e);
+        }}
+        onMouseUp={() => {
+          draggingRef.current = false;
+        }}
+        onMouseLeave={() => {
+          draggingRef.current = false;
+        }}
         style={{
           width: SIZE,
           height: SIZE,

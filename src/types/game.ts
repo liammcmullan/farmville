@@ -294,7 +294,7 @@ export interface Particle {
   maxLife: number;
 }
 
-export type FarmSizeOption = 24 | 36 | 48;
+export type FarmSizeOption = 24 | 36 | 48 | 64 | 96 | 128;
 
 export interface SaveSlotSummary {
   slotId: number;

@@ -58,6 +58,11 @@
   - **🏆 End-of-Match Podium**: Crowns the winner with Total Profit, Harvests, and Gold Rush stats.
 - **Dual-Scene Soundtrack**: Plays `menu-theme.mp3` on the Main Menu & Farmer Creator, switching smoothly to `MorningDew.mp3` in-game.
 
+### v2.1.0 — Massive Farm Maps (Up to 128×128) & In-Game Land Expansions
+- **6 Farm Sizes**: Classic (`24×24`), Grand Ranch (`36×36`), Mega Estate (`48×48`), Frontier (`64×64`), Kingdom (`96×96`), and Vast Continent (`128×128` — 16,384 tiles!).
+- **🗺️ Buy Land Expansions**: Grow any existing saved farm step-by-step (`24 → 36 → 48 → 64 → 96 → 128`) from the Build Market while keeping all crops, animals, coops, fences, and artisan buildings intact.
+- **Screen-Corner Grid Culling & Navigation**: Projects viewport corners into grid bounds for locked 60 FPS on `128×128` maps, plus winding meadow creeks with cobblestone bridges (`48×48+`), `0.25×` wide zoom-out, `Shift + WASD` fast pan, and click-and-drag Minimap panning.
+
 ---
 
 ## Upcoming Planned Features
