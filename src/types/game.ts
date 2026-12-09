@@ -72,6 +72,16 @@ export interface CraftingJob {
   progress: number;
 }
 export type SoilFertility = 'rich' | 'normal' | 'tired';
+export type TractorLevel = 1 | 2 | 3;
+
+export interface MarketBulletin {
+  title: string;
+  boomingIds: Array<CropId | GoodId>;
+  surplusId: CropId | GoodId;
+  expiresAt: number;
+}
+
+export type RibbonTier = 'none' | 'bronze' | 'silver' | 'gold';
 
 export interface OrderRequirement {
   itemType: 'crop' | 'good';
@@ -312,6 +322,12 @@ export interface GameSaveState {
   }>;
   /** Active timed Town Orders */
   orders?: TownOrder[];
+  /** Tractor upgrade level (1 = 1x1 hand, 2 = 2x2 Tractor, 3 = 3x3 Super Harvester) */
+  tractorLevel?: TractorLevel;
+  /** Lifetime harvested/crafted counts per crop or good ID for Mastery Ribbons */
+  masteryCounts?: Record<string, number>;
+  /** Active Dynamic Market Bulletin */
+  marketBulletin?: MarketBulletin;
   /** Serialized non-default tiles (plowed, planted, orchard trees, fertility) */
   tiles: Array<{
     x: number;

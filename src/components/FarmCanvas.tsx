@@ -21,6 +21,18 @@ import {
   STRUCTURE_MAP,
   TREE_MAP,
 } from '../data/farmExtras';
+import {
+  generateMarketBulletin,
+  getItemDisplayMeta,
+  getMarketMultiplier,
+  TRACTOR_UPGRADES,
+} from '../data/market';
+import {
+  getRibbonEmoji,
+  getRibbonSellMultiplier,
+  getRibbonSpeedMultiplier,
+  getRibbonTier,
+} from '../data/mastery';
 import { canFulfillOrder, generateTownOrder } from '../data/orders';
 import { Camera, gridToWorld, screenToGrid } from '../engine/iso';
 import { music } from '../engine/music';
@@ -51,6 +63,7 @@ import {
   TileData,
   ToolType,
   TownOrder,
+  TractorLevel,
   TreeId,
 } from '../types/game';
 import { CraftingModal } from './CraftingModal';
@@ -58,6 +71,7 @@ import { GameHud } from './GameHud';
 import { MarketModal, MarketTab } from './MarketModal';
 import { Minimap } from './Minimap';
 import { OrderBoardModal } from './OrderBoardModal';
+import { RibbonsModal } from './RibbonsModal';
 
 interface FarmCanvasProps {
   initialSave: GameSaveState;
@@ -199,6 +213,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [herdingAnimalUid, setHerdingAnimalUid] = useState<number | null>(null);
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
   const [showOrders, setShowOrders] = useState(false);
+  const [showRibbons, setShowRibbons] = useState(false);
+  const [tractorLevel, setTractorLevel] = useState<TractorLevel>(initialSave.tractorLevel || 1);
+  const [brushSize, setBrushSize] = useState<TractorLevel>(initialSave.tractorLevel || 1);
+  const [masteryCounts, setMasteryCounts] = useState<Record<string, number>>(
+    initialSave.masteryCounts || {},
+  );
+  const [marketBulletin, setMarketBulletin] = useState(() =>
+    initialSave.marketBulletin && initialSave.marketBulletin.expiresAt > Date.now()
+      ? initialSave.marketBulletin
+      : generateMarketBulletin(),
+  );
   const [activeCraftingUid, setActiveCraftingUid] = useState<number | null>(null);
   const [, setCraftingTick] = useState(0);
   const [activeBirdCount, setActiveBirdCount] = useState(0);
@@ -220,6 +245,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const nextBirdUidRef = useRef(1);
   const birdSpawnTimerRef = useRef(20);
   const ordersRef = useRef(orders);
+  const tractorLevelRef = useRef(tractorLevel);
+  const brushSizeRef = useRef(brushSize);
+  const masteryCountsRef = useRef(masteryCounts);
+  const marketBulletinRef = useRef(marketBulletin);
   const structuresRef = useRef<PlacedStructure[]>(
     (initialSave.structures || []).map((s) => ({ ...s })),
   );
@@ -330,6 +359,18 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     ordersRef.current = orders;
   }, [orders]);
   useEffect(() => {
+    tractorLevelRef.current = tractorLevel;
+  }, [tractorLevel]);
+  useEffect(() => {
+    brushSizeRef.current = brushSize;
+  }, [brushSize]);
+  useEffect(() => {
+    masteryCountsRef.current = masteryCounts;
+  }, [masteryCounts]);
+  useEffect(() => {
+    marketBulletinRef.current = marketBulletin;
+  }, [marketBulletin]);
+  useEffect(() => {
     farmerConfigRef.current = farmerConfig;
   }, [farmerConfig]);
 
@@ -365,6 +406,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         homeStructureUid: a.homeStructureUid,
       })),
       orders: ordersRef.current,
+      tractorLevel: tractorLevelRef.current,
+      masteryCounts: masteryCountsRef.current,
+      marketBulletin: marketBulletinRef.current,
       tiles: serializeWorldTiles(gridRef.current),
       farmerPos: {
         x: Math.round(farmerRef.current.x),
@@ -414,6 +458,30 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     }
   }, []);
 
+  const recordMastery = useCallback(
+    (itemId: CropId | GoodId, qty: number, gx: number, gy: number) => {
+      const prev = masteryCountsRef.current[itemId] || 0;
+      const next = prev + qty;
+      const updated = { ...masteryCountsRef.current, [itemId]: next };
+      masteryCountsRef.current = updated;
+      setMasteryCounts(updated);
+
+      const prevTier = getRibbonTier(prev);
+      const nextTier = getRibbonTier(next);
+      if (nextTier !== prevTier && nextTier !== 'none') {
+        const meta = getItemDisplayMeta(itemId);
+        spawnBurst(gx, gy, '#fde047', 24);
+        addFloatingText(
+          gx,
+          gy - 0.5,
+          `${getRibbonEmoji(nextTier)} ${nextTier.toUpperCase()} RIBBON: ${meta.name}!`,
+          '#fde047',
+        );
+      }
+    },
+    [addFloatingText, spawnBurst],
+  );
+
   const performTileAction = useCallback(
     (action: QueuedAction) => {
       const farmer = farmerRef.current;
@@ -437,6 +505,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           sound.playHarvest();
           spawnBurst(animal.x, animal.y, '#facc15', 14);
           addFloatingText(animal.x, animal.y, `+1 ${def.productEmoji} ${def.productName}!`, '#fde047');
+          recordMastery(def.productId, 1, animal.x, animal.y);
           persistSave();
         }
         return;
@@ -481,6 +550,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
               `+${collected} 🥚 Collected from Coop!`,
               '#fde047',
             );
+            recordMastery('egg', collected, coop.x + 0.5, coop.y + 0.5);
             persistSave();
           }
         }
@@ -510,6 +580,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           sound.playHarvest();
           spawnBurst(tile.x, tile.y, '#fb923c', 16);
           addFloatingText(tile.x, tile.y, `+1 ${def.productEmoji} ${def.productName}!`, '#fde047');
+          recordMastery(def.productId, 1, tile.x, tile.y);
           persistSave();
         }
         return;
@@ -683,10 +754,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             : `+1 ${cropDef.emoji} ${cropDef.name}!`,
           '#fde047',
         );
+        recordMastery(cropDef.id, yieldQty, tile.x, tile.y);
         persistSave();
       }
     },
-    [addFloatingText, persistSave, spawnBurst],
+    [addFloatingText, persistSave, recordMastery, spawnBurst],
   );
 
   // Market actions
@@ -863,13 +935,56 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     [addFloatingText, persistSave],
   );
 
+  const handleBuyTractor = useCallback(
+    (level: 2 | 3) => {
+      const upgrade = TRACTOR_UPGRADES.find((u) => u.level === level);
+      if (!upgrade || tractorLevelRef.current >= level) return;
+      if (level === 3 && tractorLevelRef.current < 2) return;
+      if (coinsRef.current < upgrade.cost) {
+        sound.playError();
+        return;
+      }
+      coinsRef.current -= upgrade.cost;
+      setCoins(coinsRef.current);
+      tractorLevelRef.current = level;
+      setTractorLevel(level);
+      brushSizeRef.current = level;
+      setBrushSize(level);
+      sound.playHarvest();
+      spawnBurst(farmerRef.current.x, farmerRef.current.y, '#facc15', 22);
+      addFloatingText(
+        farmerRef.current.x,
+        farmerRef.current.y,
+        `🚜 Unlocked ${upgrade.name}!`,
+        '#fde047',
+      );
+      persistSave();
+    },
+    [addFloatingText, persistSave, spawnBurst],
+  );
+
+  const handleCycleBrushSize = useCallback(() => {
+    setBrushSize((prev) => {
+      const max = tractorLevelRef.current;
+      const next = prev >= max ? 1 : ((prev + 1) as TractorLevel);
+      brushSizeRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const getEffectiveSellPrice = useCallback((id: CropId | GoodId, basePrice: number): number => {
+    const mMult = getMarketMultiplier(id, marketBulletinRef.current);
+    const rMult = getRibbonSellMultiplier(masteryCountsRef.current[id] || 0);
+    return Math.round(basePrice * mMult * rMult);
+  }, []);
+
   const handleSellHarvest = useCallback(
     (cropId: CropId, qty: number) => {
       const owned = harvestRef.current[cropId] || 0;
       const sellQty = Math.min(owned, qty);
       if (sellQty <= 0) return;
       const def = CROP_MAP[cropId];
-      const earned = def.sellPrice * sellQty;
+      const earned = getEffectiveSellPrice(cropId, def.sellPrice) * sellQty;
       const nextHarvest = { ...harvestRef.current, [cropId]: owned - sellQty };
       harvestRef.current = nextHarvest;
       setHarvest(nextHarvest);
@@ -881,7 +996,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       addFloatingText(farmerRef.current.x, farmerRef.current.y, `+${earned} 🪙`, '#fde047');
       persistSave();
     },
-    [addFloatingText, persistSave],
+    [addFloatingText, getEffectiveSellPrice, persistSave],
   );
 
   const handleSellGood = useCallback(
@@ -890,7 +1005,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const sellQty = Math.min(owned, qty);
       if (sellQty <= 0) return;
       const def = GOOD_MAP[goodId];
-      const earned = def.sellPrice * sellQty;
+      const earned = getEffectiveSellPrice(goodId, def.sellPrice) * sellQty;
       const nextGoods = { ...goodsRef.current, [goodId]: owned - sellQty };
       goodsRef.current = nextGoods;
       setGoods(nextGoods);
@@ -902,7 +1017,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       addFloatingText(farmerRef.current.x, farmerRef.current.y, `+${earned} 🪙`, '#fde047');
       persistSave();
     },
-    [addFloatingText, persistSave],
+    [addFloatingText, getEffectiveSellPrice, persistSave],
   );
 
   const handleSellAll = useCallback(() => {
@@ -911,7 +1026,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     (Object.keys(nextHarvest) as CropId[]).forEach((id) => {
       const count = nextHarvest[id] || 0;
       if (count > 0) {
-        earned += count * CROP_MAP[id].sellPrice;
+        earned += count * getEffectiveSellPrice(id, CROP_MAP[id].sellPrice);
         nextHarvest[id] = 0;
       }
     });
@@ -919,7 +1034,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     (Object.keys(nextGoods) as GoodId[]).forEach((id) => {
       const count = nextGoods[id] || 0;
       if (count > 0) {
-        earned += count * GOOD_MAP[id].sellPrice;
+        earned += count * getEffectiveSellPrice(id, GOOD_MAP[id].sellPrice);
         nextGoods[id] = 0;
       }
     });
@@ -935,7 +1050,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     sound.playCoin();
     addFloatingText(farmerRef.current.x, farmerRef.current.y, `+${earned} 🪙 Sold All!`, '#fde047');
     persistSave();
-  }, [addFloatingText, persistSave]);
+  }, [addFloatingText, getEffectiveSellPrice, persistSave]);
 
   // Helper: determine which animal/orchard/artisan goods the player can currently produce for Town Orders
   const getOwnedGoodsPool = useCallback((): GoodId[] => {
@@ -1021,12 +1136,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       sound.playHarvest();
       spawnBurst(st.x + 0.5, st.y + 0.5, '#facc15', 18);
       addFloatingText(st.x + 0.5, st.y + 0.5, `+1 ${recipe.emoji} ${recipe.name}!`, '#fde047');
+      recordMastery(recipe.id as GoodId, 1, st.x + 0.5, st.y + 0.5);
       persistSave();
     },
-    [addFloatingText, persistSave, spawnBurst],
+    [addFloatingText, persistSave, recordMastery, spawnBurst],
   );
 
-  // Periodically refresh expired Town Orders
+  // Periodically refresh expired Town Orders & Dynamic Market Bulletin
   useEffect(() => {
     const id = window.setInterval(() => {
       const now = Date.now();
@@ -1043,6 +1159,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         });
         return changed ? next : prev;
       });
+      if (marketBulletinRef.current.expiresAt <= now) {
+        const fresh = generateMarketBulletin();
+        marketBulletinRef.current = fresh;
+        setMarketBulletin(fresh);
+      }
     }, 2000);
     return () => window.clearInterval(id);
   }, [getOwnedGoodsPool]);
@@ -1183,7 +1304,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         if (st.crafting && st.crafting.progress < 1) {
           const rDef = RECIPE_MAP[st.crafting.recipeId];
           if (rDef) {
-            st.crafting.progress = Math.min(1, st.crafting.progress + dt / rDef.craftSeconds);
+            const rSpeed = getRibbonSpeedMultiplier(masteryCountsRef.current[rDef.id] || 0);
+            st.crafting.progress = Math.min(1, st.crafting.progress + (dt * rSpeed) / rDef.craftSeconds);
           }
         }
       }
@@ -1197,7 +1319,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             if (crop.progress < 1) {
               const waterMult = crop.watered ? WATER_SPEED_MULTIPLIER : 1;
               const fertMult = getFertilitySpeedMultiplier(tile.fertility);
-              crop.progress = Math.min(1, crop.progress + (dt * waterMult * fertMult) / def.growSeconds);
+              const ribbonMult = getRibbonSpeedMultiplier(masteryCountsRef.current[crop.cropId] || 0);
+              crop.progress = Math.min(
+                1,
+                crop.progress + (dt * waterMult * fertMult * ribbonMult) / def.growSeconds,
+              );
             } else {
               // Scarecrows protect a 5x5 area from withering completely!
               const guarded = isProtectedByScarecrow(structures, x, y);
@@ -1431,7 +1557,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const dist = Math.hypot(dx, dy);
 
       if (dist > 0.08) {
-        const speed = 4.6; // tiles per second
+        const speed = tractorLevelRef.current === 3 ? 6.5 : tractorLevelRef.current === 2 ? 5.75 : 4.6;
         const step = Math.min(dist, speed * dt);
         farmer.x += (dx / dist) * step;
         farmer.y += (dy / dist) * step;
@@ -1512,6 +1638,15 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             };
           }
 
+          const farmingBrush =
+            activeToolRef.current === 'smart' ||
+            activeToolRef.current === 'plow' ||
+            activeToolRef.current === 'plant' ||
+            activeToolRef.current === 'water' ||
+            activeToolRef.current === 'harvest'
+              ? brushSizeRef.current
+              : 1;
+
           renderFarmWorld({
             ctx,
             width: w,
@@ -1525,6 +1660,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             farmerConfig: farmerConfigRef.current,
             farmer: farmerRef.current,
             hoveredTile: hoveredTileRef.current,
+            brushSize: farmingBrush,
             queue: queueRef.current,
             floatingTexts: floatingTextsRef.current,
             particles: particlesRef.current,
@@ -1612,6 +1748,51 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     return best;
   };
 
+  // Drag-to-Farm sweep ref (hold left mouse button to plow/plant/water/harvest whole rows!)
+  const farmDragRef = useRef<{
+    active: boolean;
+    dragged: boolean;
+    startGx: number;
+    startGy: number;
+    visited: Set<string>;
+  }>({ active: false, dragged: false, startGx: -1, startGy: -1, visited: new Set() });
+
+  const enqueueBrushTiles = useCallback((gx: number, gy: number) => {
+    const tool = activeToolRef.current;
+    const isFarmingTool =
+      tool === 'smart' || tool === 'plow' || tool === 'plant' || tool === 'water' || tool === 'harvest';
+    const bSize = isFarmingTool ? brushSizeRef.current : 1;
+    const startOff = bSize === 3 ? -1 : 0;
+    const endOff = bSize === 3 ? 1 : bSize - 1;
+
+    for (let dy = startOff; dy <= endOff; dy++) {
+      for (let dx = startOff; dx <= endOff; dx++) {
+        const tx = gx + dx;
+        const ty = gy + dy;
+        if (tx < 0 || ty < 0 || tx >= WORLD_SIZE || ty >= WORLD_SIZE) continue;
+        const tile = gridRef.current[ty][tx];
+        if (
+          tile.kind === 'water' ||
+          tile.kind === 'barn' ||
+          tile.kind === 'market' ||
+          tile.decor === 'tree'
+        ) {
+          continue;
+        }
+        const alreadyQueued = queueRef.current.some((q) => q.x === tx && q.y === ty);
+        if (!alreadyQueued) {
+          queueRef.current.push({
+            x: tx,
+            y: ty,
+            tool,
+            seedId: selectedSeedRef.current,
+            treeId: selectedTreeRef.current,
+          });
+        }
+      }
+    }
+  }, []);
+
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const isPanButton = e.button === 2 || e.button === 1 || (e.button === 0 && activeTool === 'pan');
     if (isPanButton) {
@@ -1623,6 +1804,35 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         camStartY: cameraRef.current.y,
         moved: false,
       };
+      return;
+    }
+
+    if (
+      e.button === 0 &&
+      (activeTool === 'smart' ||
+        activeTool === 'plow' ||
+        activeTool === 'plant' ||
+        activeTool === 'water' ||
+        activeTool === 'harvest')
+    ) {
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const g = screenToGrid(
+          e.clientX - rect.left,
+          e.clientY - rect.top,
+          cameraRef.current,
+          rect.width,
+          rect.height,
+        );
+        farmDragRef.current = {
+          active: true,
+          dragged: false,
+          startGx: Math.round(g.x),
+          startGy: Math.round(g.y),
+          visited: new Set(),
+        };
+      }
     }
   };
 
@@ -1646,6 +1856,23 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     const g = screenToGrid(sx, sy, cameraRef.current, rect.width, rect.height);
     const gx = Math.round(g.x);
     const gy = Math.round(g.y);
+
+    // Click-and-drag row farming sweep!
+    if (farmDragRef.current.active && gx >= 0 && gy >= 0 && gx < WORLD_SIZE && gy < WORLD_SIZE) {
+      if (gx !== farmDragRef.current.startGx || gy !== farmDragRef.current.startGy) {
+        if (!farmDragRef.current.dragged) {
+          farmDragRef.current.dragged = true;
+          const startKey = `${farmDragRef.current.startGx},${farmDragRef.current.startGy}`;
+          farmDragRef.current.visited.add(startKey);
+          enqueueBrushTiles(farmDragRef.current.startGx, farmDragRef.current.startGy);
+        }
+        const key = `${gx},${gy}`;
+        if (!farmDragRef.current.visited.has(key)) {
+          farmDragRef.current.visited.add(key);
+          enqueueBrushTiles(gx, gy);
+        }
+      }
+    }
 
     // Check hovered animal first
     const hoveredAnimal = findAnimalNearGrid(g.x, g.y);
@@ -1701,6 +1928,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     if (dragRef.current.active) {
       dragRef.current.active = false;
       return;
+    }
+    if (farmDragRef.current.active) {
+      const wasDragged = farmDragRef.current.dragged;
+      farmDragRef.current.active = false;
+      farmDragRef.current.dragged = false;
+      if (wasDragged) return;
     }
     if (e.button !== 0 || activeTool === 'pan') return;
 
@@ -1979,16 +2212,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       return;
     }
 
-    const last = queueRef.current[queueRef.current.length - 1];
-    if (!last || last.x !== gx || last.y !== gy) {
-      queueRef.current.push({
-        x: gx,
-        y: gy,
-        tool: activeToolRef.current,
-        seedId: selectedSeedRef.current,
-        treeId: selectedTreeRef.current,
-      });
-    }
+    enqueueBrushTiles(gx, gy);
   };
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
@@ -2206,6 +2430,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onMouseUp={handleMouseUp}
         onMouseLeave={() => {
           dragRef.current.active = false;
+          farmDragRef.current.active = false;
           hoveredTileRef.current = null;
           hoveredAnimalUidRef.current = null;
           setTooltip(null);
@@ -2233,6 +2458,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         selectedSeed={selectedSeed}
         selectedTree={selectedTree}
         selectedStructure={selectedStructure}
+        tractorLevel={tractorLevel}
+        brushSize={brushSize}
+        marketBulletin={marketBulletin}
         herdingAnimalLabel={herdingAnimalLabel}
         readyOrderCount={readyOrderCount}
         activeBirdCount={activeBirdCount}
@@ -2242,8 +2470,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onSelectSeed={setSelectedSeed}
         onSelectTree={setSelectedTree}
         onSelectStructure={setSelectedStructure}
+        onCycleBrushSize={handleCycleBrushSize}
         onOpenMarket={setMarketTab}
         onOpenOrders={() => setShowOrders(true)}
+        onOpenRibbons={() => setShowRibbons(true)}
         onCustomizeFarmer={onCustomizeFarmer}
         onCenterFarmer={handleCenterFarmer}
         onZoom={handleZoom}
@@ -2277,10 +2507,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           structuresBag={structuresBag}
           goods={goods}
           animalCounts={animalCounts}
+          tractorLevel={tractorLevel}
+          masteryCounts={masteryCounts}
+          marketBulletin={marketBulletin}
           onBuySeed={handleBuySeed}
           onBuyAnimal={handleBuyAnimal}
           onBuyTree={handleBuyTree}
           onBuyStructure={handleBuyStructure}
+          onBuyTractor={handleBuyTractor}
           onSellHarvest={handleSellHarvest}
           onSellGood={handleSellGood}
           onSellAll={handleSellAll}
@@ -2296,6 +2530,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           onSkipOrder={handleSkipOrder}
           onClose={() => setShowOrders(false)}
         />
+      )}
+
+      {showRibbons && (
+        <RibbonsModal masteryCounts={masteryCounts} onClose={() => setShowRibbons(false)} />
       )}
 
       {activeCraftingUid !== null && (() => {

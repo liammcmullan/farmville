@@ -150,6 +150,8 @@ export function createNewGameState(farmer: FarmerConfig): GameSaveState {
     structures: [],
     goods: createEmptyGoods(),
     animals: [],
+    tractorLevel: 1,
+    masteryCounts: {},
     tiles,
     farmerPos: { x: 8, y: 10 },
     savedAt: Date.now(),
@@ -178,6 +180,8 @@ export function loadGameState(): GameSaveState | null {
     parsed.goods = { ...createEmptyGoods(), ...(parsed.goods || {}) };
     parsed.animals = Array.isArray(parsed.animals) ? parsed.animals : [];
     parsed.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
+    parsed.tractorLevel = parsed.tractorLevel === 2 || parsed.tractorLevel === 3 ? parsed.tractorLevel : 1;
+    parsed.masteryCounts = parsed.masteryCounts && typeof parsed.masteryCounts === 'object' ? parsed.masteryCounts : {};
 
     // Catch up crop growth, withering, orchard trees, and animals for elapsed offline time
     const elapsedSec = Math.max(0, (Date.now() - (parsed.savedAt || Date.now())) / 1000);

@@ -1,7 +1,17 @@
 import React from 'react';
 import { CROPS, CROP_MAP, getLevelFromXp, PLOW_COST } from '../data/crops';
 import { GOODS, STRUCTURES, TREE_MAP, TREES } from '../data/farmExtras';
-import { CropId, FarmerConfig, GoodId, StructureId, ToolType, TreeId } from '../types/game';
+import { getItemDisplayMeta } from '../data/market';
+import {
+  CropId,
+  FarmerConfig,
+  GoodId,
+  MarketBulletin,
+  StructureId,
+  ToolType,
+  TractorLevel,
+  TreeId,
+} from '../types/game';
 import { MarketTab } from './MarketModal';
 
 interface GameHudProps {
@@ -17,6 +27,9 @@ interface GameHudProps {
   selectedSeed: CropId;
   selectedTree: TreeId;
   selectedStructure: StructureId;
+  tractorLevel: TractorLevel;
+  brushSize: TractorLevel;
+  marketBulletin: MarketBulletin;
   herdingAnimalLabel: string | null;
   readyOrderCount: number;
   activeBirdCount: number;
@@ -26,8 +39,10 @@ interface GameHudProps {
   onSelectSeed: (cropId: CropId) => void;
   onSelectTree: (treeId: TreeId) => void;
   onSelectStructure: (structureId: StructureId) => void;
+  onCycleBrushSize: () => void;
   onOpenMarket: (tab: MarketTab) => void;
   onOpenOrders: () => void;
+  onOpenRibbons: () => void;
   onCustomizeFarmer: () => void;
   onCenterFarmer: () => void;
   onZoom: (delta: number) => void;
@@ -50,6 +65,9 @@ export const GameHud: React.FC<GameHudProps> = ({
   selectedSeed,
   selectedTree,
   selectedStructure,
+  tractorLevel,
+  brushSize,
+  marketBulletin,
   herdingAnimalLabel,
   readyOrderCount,
   activeBirdCount,
@@ -59,8 +77,10 @@ export const GameHud: React.FC<GameHudProps> = ({
   onSelectSeed,
   onSelectTree,
   onSelectStructure,
+  onCycleBrushSize,
   onOpenMarket,
   onOpenOrders,
+  onOpenRibbons,
   onCustomizeFarmer,
   onCenterFarmer,
   onZoom,
@@ -129,6 +149,23 @@ export const GameHud: React.FC<GameHudProps> = ({
             {readyOrderCount > 0 && <span className="badge-count">{readyOrderCount}</span>}
           </button>
 
+          <button className="hud-btn" onClick={onOpenRibbons} title="Mastery Ribbons">
+            🏅 Ribbons
+          </button>
+
+          <button
+            className="hud-btn"
+            onClick={() => onOpenMarket('sell')}
+            style={{ background: '#fefce8', borderColor: '#eab308', fontSize: 12 }}
+            title={`${marketBulletin.title} — Click to sell at +50% prices!`}
+          >
+            📈{' '}
+            {marketBulletin.boomingIds
+              .map((id) => getItemDisplayMeta(id).emoji)
+              .join(' ')}{' '}
+            +50%
+          </button>
+
           {activeBirdCount > 0 && (
             <div
               className="hud-pill"
@@ -171,7 +208,7 @@ export const GameHud: React.FC<GameHudProps> = ({
       {/* Controls helper (bottom-left) */}
       <div className="controls-hint">
         <div>
-          <strong>Left-Click</strong>: Move farmer &amp; farm plots
+          <strong>Left-Click / Drag</strong>: Farm &amp; sweep rows
         </div>
         <div>
           <strong>Right-Drag / WASD</strong>: Pan across farmland
@@ -354,6 +391,20 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           <div style={{ width: 2, height: 34, background: '#dcc7a1', margin: '0 2px' }} />
+
+          {tractorLevel >= 2 && (
+            <button
+              className={`tool-btn ${brushSize > 1 ? 'active' : ''}`}
+              onClick={onCycleBrushSize}
+              title="Toggle Tractor Area-of-Effect size (1×1 / 2×2 / 3×3)"
+              style={{ minWidth: 56 }}
+            >
+              <span className="tool-icon">🚜</span>
+              <span>
+                {brushSize}×{brushSize}
+              </span>
+            </button>
+          )}
 
           <button className="tool-btn" onClick={() => onZoom(0.15)} title="Zoom In" style={{ minWidth: 42 }}>
             <span className="tool-icon">➕</span>

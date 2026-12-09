@@ -75,3 +75,12 @@ Build `2×2` crafting buildings from **🏗️ Build & Artisan** in the Market, 
 | **Dairy Creamery** 🧀 | 500 🪙 | **Artisan Cheese** (2 Milk → `460 🪙`), **Truffle Brie** (1 Milk + 1 Truffle → `680 🪙`) |
 | **Country Bakery** 🥧 | 650 🪙 | **Sweet Cornbread** (2 Corn + 1 Egg → `390 🪙`), **Strawberry Pie** (2 Strawberries + 1 Egg → `520 🪙`), **Pumpkin Pie** (1 Pumpkin + 2 Eggs → `620 🪙`) |
 | **Cider & Jam Press** 🍯 | 550 🪙 | **Apple Cider** (2 Apples → `240 🪙`), **Blueberry Jam** (2 Blueberries → `640 🪙`), **Cherry Preserves** (2 Cherries → `660 🪙`) |
+
+## Drag-to-Farm, Tractor Upgrades, Dynamic Market & Mastery Ribbons
+- **Click-and-Drag Row Farming**: Hold the left mouse button and sweep across tiles to queue plowing, planting, watering, or harvesting along entire rows!
+- **🚜 Tractor Upgrades** *(in Build & Artisan)*:
+  - **Farm Tractor (`2×2`)** — `800 🪙`: Area-of-effect `2×2` farming + `+25%` walking speed.
+  - **Super Harvester (`3×3`)** — `2,200 🪙`: Area-of-effect `3×3` farming + `+40%` walking speed.
+  - Use the **🚜 `1×1 / 2×2 / 3×3`** toolbar button anytime to toggle brush size.
+- **📰 Dynamic Market Bulletin**: Rotates every 4 minutes with **2 Booming `+50%` items** and **1 Surplus `-20%` item** shown in the top HUD ticker and Barn.
+- **🏅 Mastery Ribbons** *(top HUD)*: Harvest/craft items to unlock permanent **Bronze (10: +10% value)**, **Silver (30: +20% value & +10% speed)**, and **Gold (75: +35% value & +20% speed)** ribbons!

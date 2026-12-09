@@ -54,6 +54,7 @@ export interface RenderParams {
   farmerConfig: FarmerConfig;
   farmer: FarmerEntity;
   hoveredTile: { x: number; y: number } | null;
+  brushSize: 1 | 2 | 3;
   queue: QueuedAction[];
   floatingTexts: FloatingText[];
   particles: Particle[];
@@ -74,6 +75,7 @@ export function renderFarmWorld(params: RenderParams): void {
     farmerConfig,
     farmer,
     hoveredTile,
+    brushSize,
     queue,
     floatingTexts,
     particles,
@@ -173,21 +175,31 @@ export function renderFarmWorld(params: RenderParams): void {
     ctx.fill();
   }
 
-  // 4. Draw hovered tile cursor highlight
+  // 4. Draw hovered tile cursor highlight (supports 2x2 / 3x3 Tractor AoE footprint!)
   if (
     hoveredTile &&
+    !buildPreview &&
     hoveredTile.x >= 0 &&
     hoveredTile.y >= 0 &&
     hoveredTile.x < worldSize &&
     hoveredTile.y < worldSize
   ) {
-    const { x: wx, y: wy } = gridToWorld(hoveredTile.x, hoveredTile.y);
-    traceTileDiamond(ctx, wx, wy, 2);
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
-    ctx.fill();
+    const startOff = brushSize === 3 ? -1 : 0;
+    const endOff = brushSize === 3 ? 1 : brushSize - 1;
+    for (let dy = startOff; dy <= endOff; dy++) {
+      for (let dx = startOff; dx <= endOff; dx++) {
+        const tx = hoveredTile.x + dx;
+        const ty = hoveredTile.y + dy;
+        if (tx < 0 || ty < 0 || tx >= worldSize || ty >= worldSize) continue;
+        const { x: wx, y: wy } = gridToWorld(tx, ty);
+        traceTileDiamond(ctx, wx, wy, 2);
+        ctx.strokeStyle = brushSize > 1 ? '#facc15' : '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = brushSize > 1 ? 'rgba(250, 204, 21, 0.2)' : 'rgba(255, 255, 255, 0.18)';
+        ctx.fill();
+      }
+    }
   }
 
   // 5. Depth-sorted drawables: crops, decor, buildings, and farmer

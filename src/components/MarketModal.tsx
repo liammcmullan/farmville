@@ -1,7 +1,21 @@
 import React, { useState } from 'react';
 import { CROPS } from '../data/crops';
 import { ANIMALS, GOODS, STRUCTURES, TREES } from '../data/farmExtras';
-import { AnimalId, CropId, GoodId, StructureId, TreeId } from '../types/game';
+import {
+  getItemDisplayMeta,
+  getMarketMultiplier,
+  TRACTOR_UPGRADES,
+} from '../data/market';
+import { getRibbonEmoji, getRibbonSellMultiplier, getRibbonTier } from '../data/mastery';
+import {
+  AnimalId,
+  CropId,
+  GoodId,
+  MarketBulletin,
+  StructureId,
+  TractorLevel,
+  TreeId,
+} from '../types/game';
 
 export type MarketTab = 'sell' | 'buy' | 'extras' | 'build';
 
@@ -14,10 +28,14 @@ interface MarketModalProps {
   structuresBag: Record<StructureId, number>;
   goods: Record<GoodId, number>;
   animalCounts: Record<AnimalId, number>;
+  tractorLevel: TractorLevel;
+  masteryCounts: Record<string, number>;
+  marketBulletin: MarketBulletin;
   onBuySeed: (cropId: CropId, qty: number) => void;
   onBuyAnimal: (animalId: AnimalId) => void;
   onBuyTree: (treeId: TreeId) => void;
   onBuyStructure: (structureId: StructureId, qty: number) => void;
+  onBuyTractor: (level: 2 | 3) => void;
   onSellHarvest: (cropId: CropId, qty: number) => void;
   onSellGood: (goodId: GoodId, qty: number) => void;
   onSellAll: () => void;
@@ -33,10 +51,14 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   structuresBag,
   goods,
   animalCounts,
+  tractorLevel,
+  masteryCounts,
+  marketBulletin,
   onBuySeed,
   onBuyAnimal,
   onBuyTree,
   onBuyStructure,
+  onBuyTractor,
   onSellHarvest,
   onSellGood,
   onSellAll,
@@ -44,13 +66,19 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 }) => {
   const [tab, setTab] = useState<MarketTab>(initialTab);
 
+  const getEffectivePrice = (id: CropId | GoodId, basePrice: number): number => {
+    const marketMult = getMarketMultiplier(id, marketBulletin);
+    const ribbonMult = getRibbonSellMultiplier(masteryCounts[id] || 0);
+    return Math.round(basePrice * marketMult * ribbonMult);
+  };
+
   const totalCropItems = CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0), 0);
   const totalGoodItems = GOODS.reduce((sum, g) => sum + (goods[g.id] || 0), 0);
   const totalBarnItems = totalCropItems + totalGoodItems;
 
   const totalBarnValue =
-    CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0) * c.sellPrice, 0) +
-    GOODS.reduce((sum, g) => sum + (goods[g.id] || 0) * g.sellPrice, 0);
+    CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0) * getEffectivePrice(c.id, c.sellPrice), 0) +
+    GOODS.reduce((sum, g) => sum + (goods[g.id] || 0) * getEffectivePrice(g.id, g.sellPrice), 0);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -114,6 +142,61 @@ export const MarketModal: React.FC<MarketModalProps> = ({
         <div className="modal-body">
           {tab === 'sell' && (
             <div>
+              {/* Live Dynamic Market Bulletin */}
+              <div
+                style={{
+                  background: '#fefce8',
+                  border: '2px solid #eab308',
+                  borderRadius: 14,
+                  padding: '10px 14px',
+                  marginBottom: 12,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  fontSize: 13,
+                  fontWeight: 800,
+                }}
+              >
+                <div>📰 {marketBulletin.title}</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {marketBulletin.boomingIds.map((bid) => {
+                    const m = getItemDisplayMeta(bid);
+                    return (
+                      <span
+                        key={bid}
+                        style={{
+                          background: '#dcfce7',
+                          color: '#166534',
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          fontSize: 12,
+                        }}
+                      >
+                        📈 {m.emoji} {m.name} +50%
+                      </span>
+                    );
+                  })}
+                  {(() => {
+                    const sm = getItemDisplayMeta(marketBulletin.surplusId);
+                    return (
+                      <span
+                        style={{
+                          background: '#fee2e2',
+                          color: '#991b1b',
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          fontSize: 12,
+                        }}
+                      >
+                        📉 {sm.emoji} {sm.name} -20%
+                      </span>
+                    );
+                  })()}
+                </div>
+              </div>
+
               <div
                 style={{
                   display: 'flex',
@@ -154,6 +237,9 @@ export const MarketModal: React.FC<MarketModalProps> = ({
               <div className="crop-grid" style={{ marginBottom: 18 }}>
                 {CROPS.map((crop) => {
                   const count = harvest[crop.id] || 0;
+                  const effPrice = getEffectivePrice(crop.id, crop.sellPrice);
+                  const mMult = getMarketMultiplier(crop.id, marketBulletin);
+                  const rTier = getRibbonTier(masteryCounts[crop.id] || 0);
                   return (
                     <div
                       key={crop.id}
@@ -164,14 +250,28 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span style={{ fontSize: 26 }}>{crop.emoji}</span>
                           <div>
-                            <div style={{ fontWeight: 800, fontSize: 15 }}>{crop.plural}</div>
-                            <span className={`cat-tag ${crop.category}`}>{crop.category}</span>
+                            <div style={{ fontWeight: 800, fontSize: 15 }}>
+                              {crop.plural} {rTier !== 'none' ? getRibbonEmoji(rTier) : ''}
+                            </div>
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                              <span className={`cat-tag ${crop.category}`}>{crop.category}</span>
+                              {mMult > 1 && (
+                                <span className="cat-tag" style={{ background: '#dcfce7', color: '#166534' }}>
+                                  +50%
+                                </span>
+                              )}
+                              {mMult < 1 && (
+                                <span className="cat-tag" style={{ background: '#fee2e2', color: '#991b1b' }}>
+                                  -20%
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
                           <div style={{ fontWeight: 900, fontSize: 17 }}>×{count}</div>
                           <div style={{ fontSize: 12, color: '#a16207', fontWeight: 800 }}>
-                            🪙 {crop.sellPrice} each
+                            🪙 {effPrice} each
                           </div>
                         </div>
                       </div>
@@ -183,7 +283,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                           disabled={count < 1}
                           onClick={() => onSellHarvest(crop.id, 1)}
                         >
-                          Sell 1 (+{crop.sellPrice} 🪙)
+                          Sell 1 (+{effPrice} 🪙)
                         </button>
                         <button
                           className="btn-gold"
@@ -191,7 +291,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                           disabled={count < 1}
                           onClick={() => onSellHarvest(crop.id, count)}
                         >
-                          Sell All (+{count * crop.sellPrice} 🪙)
+                          Sell All (+{count * effPrice} 🪙)
                         </button>
                       </div>
                     </div>
@@ -205,6 +305,9 @@ export const MarketModal: React.FC<MarketModalProps> = ({
               <div className="crop-grid">
                 {GOODS.map((good) => {
                   const count = goods[good.id] || 0;
+                  const effPrice = getEffectivePrice(good.id, good.sellPrice);
+                  const mMult = getMarketMultiplier(good.id, marketBulletin);
+                  const rTier = getRibbonTier(masteryCounts[good.id] || 0);
                   const tagStyle =
                     good.source === 'artisan'
                       ? { background: '#f3e8ff', color: '#6b21a8' }
@@ -227,16 +330,30 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <span style={{ fontSize: 26 }}>{good.emoji}</span>
                           <div>
-                            <div style={{ fontWeight: 800, fontSize: 15 }}>{good.name}</div>
-                            <span className="cat-tag" style={tagStyle}>
-                              {tagLabel}
-                            </span>
+                            <div style={{ fontWeight: 800, fontSize: 15 }}>
+                              {good.name} {rTier !== 'none' ? getRibbonEmoji(rTier) : ''}
+                            </div>
+                            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                              <span className="cat-tag" style={tagStyle}>
+                                {tagLabel}
+                              </span>
+                              {mMult > 1 && (
+                                <span className="cat-tag" style={{ background: '#dcfce7', color: '#166534' }}>
+                                  +50%
+                                </span>
+                              )}
+                              {mMult < 1 && (
+                                <span className="cat-tag" style={{ background: '#fee2e2', color: '#991b1b' }}>
+                                  -20%
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
                           <div style={{ fontWeight: 900, fontSize: 17 }}>×{count}</div>
                           <div style={{ fontSize: 12, color: '#a16207', fontWeight: 800 }}>
-                            🪙 {good.sellPrice} each
+                            🪙 {effPrice} each
                           </div>
                         </div>
                       </div>
@@ -248,7 +365,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                           disabled={count < 1}
                           onClick={() => onSellGood(good.id, 1)}
                         >
-                          Sell 1 (+{good.sellPrice} 🪙)
+                          Sell 1 (+{effPrice} 🪙)
                         </button>
                         <button
                           className="btn-gold"
@@ -256,7 +373,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                           disabled={count < 1}
                           onClick={() => onSellGood(good.id, count)}
                         >
-                          Sell All (+{count * good.sellPrice} 🪙)
+                          Sell All (+{count * effPrice} 🪙)
                         </button>
                       </div>
                     </div>
@@ -491,10 +608,61 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
           {tab === 'build' && (
             <div>
+              <h3 style={{ margin: '0 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
+                🚜 Tractor &amp; Harvester Upgrades (Area-of-Effect Farming)
+              </h3>
+              <div className="crop-grid" style={{ marginBottom: 18 }}>
+                {TRACTOR_UPGRADES.map((u) => {
+                  const owned = tractorLevel >= u.level;
+                  const locked = u.level === 3 && tractorLevel < 2;
+                  return (
+                    <div
+                      key={u.level}
+                      className="crop-card"
+                      style={{
+                        borderColor: owned ? '#16a34a' : '#dcc7a1',
+                        background: owned ? '#f0fdf4' : '#fffdf7',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 28 }}>{u.emoji}</span>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 15 }}>{u.name}</div>
+                            <span
+                              className="cat-tag"
+                              style={{
+                                background: owned ? '#dcfce7' : '#fef3c7',
+                                color: owned ? '#166534' : '#92400e',
+                              }}
+                            >
+                              {owned ? 'Unlocked ✓' : locked ? 'Requires 2×2 Tractor' : 'Upgrade'}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
+                        {u.description}
+                      </p>
+                      <button
+                        className={owned ? 'btn-wood' : 'btn-gold'}
+                        style={{ padding: '8px 12px', fontSize: 13 }}
+                        disabled={owned || locked || coins < u.cost}
+                        onClick={() => onBuyTractor(u.level)}
+                      >
+                        {owned ? 'Owned ✓' : `Unlock (${u.cost.toLocaleString()} 🪙)`}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <h3 style={{ margin: '0 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
+                🏗️ Coops, Pastures, Gear &amp; Artisan Buildings
+              </h3>
               <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--muted)', fontWeight: 700 }}>
-                Build Chicken Coops, fenced Livestock Pastures, or custom Wooden Fences to keep your
-                animals organized and boost their production! Use the <strong>🐾 Herd</strong> tool
-                to move existing animals into any coop or pen.
+                Build Chicken Coops, fenced Livestock Pastures, Sprinklers, Scarecrows, or Artisan
+                buildings! Use the <strong>🐾 Herd</strong> tool to move animals into any coop or pen.
               </p>
               <div className="crop-grid">
                 {STRUCTURES.map((st) => {

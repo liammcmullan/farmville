@@ -34,6 +34,13 @@
 ### v1.4.0 — Artisan Crafting Buildings
 - Placeable `2×2` **🧀 Dairy Creamery** (Artisan Cheese, Truffle Brie), **🥧 Country Bakery** (Sweet Cornbread, Strawberry Pie, Pumpkin Pie), and **🍯 Cider & Jam Press** (Apple Cider, Blueberry Jam, Cherry Preserves).
 - Animated chimney smoke, live crafting progress bars, floating ready-product bubbles, Barn selling, and Artisan Town Orders.
+- Background music player (`MorningDew.mp3`) with separate HUD music toggle (`🎵`).
+
+### v1.5.0 — Drag-to-Farm, Tractor Upgrades, Dynamic Market & Mastery Ribbons
+- **Click-and-Drag Row Farming**: Hold and sweep across plots to plow, plant, water, or harvest whole rows in one motion.
+- **🚜 Tractor Upgrades**: Unlockable `2×2` **Farm Tractor** (`800 🪙`) and `3×3` **Super Harvester** (`2,200 🪙`) with a live multi-tile gold cursor, toolbar `1×1 / 2×2 / 3×3` brush toggle, and faster farmer walking speed.
+- **📰 Dynamic Market Bulletin**: Rotates every 4 minutes with **2 Booming `+50%` Festival items** and **1 Surplus `-20%` item**, displayed live in the HUD ticker and Barn.
+- **🏅 Mastery Ribbons**: Classic FarmVille Bronze (`10`), Silver (`30`), and Gold (`75`) ribbons for every crop, livestock product, orchard fruit, and artisan good granting permanent sell-price (`+10%` / `+20%` / `+35%`) and growth/craft speed (`+10%` / `+20%`) perks.
 
 ---
 
@@ -46,15 +53,7 @@
   - 🔥 **Heatwaves**: `+30%` faster growth, but unprotected ripe crops wither twice as fast.
 - **Rotating Seasons** (Spring / Summer / Autumn) with warm visual meadow shifts and `+35%` seasonal crop price bonuses.
 
-### Milestone 2 — Click-and-Drag Row Farming & Tractor Upgrades
-- **Drag-to-Farm**: Click and drag across rows of plots to plow, plant, water, or harvest effortlessly in one smooth sweep.
-- **🚜 Tractor & Harvester Upgrades**: Unlock `2×2` and `3×3` area-of-effect plowing, planting, and harvesting for large-scale homestead management.
-
-### Milestone 3 — Dynamic Market Bulletin & Crop Mastery Ribbons
-- **Dynamic Market Prices**: Periodic Market Bulletins highlighting booming crops/goods (`+50%` festival demand) vs. surpluses (`-20%`), rewarding strategic Barn storage and timing.
-- **FarmVille Mastery Ribbons**: Bronze / Silver / Gold ribbons for every crop, orchard tree, animal, and artisan good unlocking permanent speed and sell-price bonuses.
-
 ### Milestone 4 — Cross-Device HomeLab Save Sync & Polish
 - **DevBox 3 Backend Sync**: Lightweight Node + SQLite API on `devbox3` so your farm automatically syncs across MacBook, iPad, and phone.
 - **Homestead Decorations**: Placeable Windmills, Silos, Cobblestone Paths, Flowerbeds, and Benches.
-- **Cozy Background Music**: Toggleable procedural acoustic/banjo country farm loop separate from SFX.
+- **Expanded Soundtrack**: Wire additional Suno tracks from `documents/music.md` into the rotating playlist.
