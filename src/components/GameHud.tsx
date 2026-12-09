@@ -1,7 +1,7 @@
 import React from 'react';
 import { CROPS, CROP_MAP, getLevelFromXp, PLOW_COST } from '../data/crops';
-import { GOODS, TREE_MAP, TREES } from '../data/farmExtras';
-import { CropId, FarmerConfig, GoodId, ToolType, TreeId } from '../types/game';
+import { GOODS, STRUCTURES, TREE_MAP, TREES } from '../data/farmExtras';
+import { CropId, FarmerConfig, GoodId, StructureId, ToolType, TreeId } from '../types/game';
 import { MarketTab } from './MarketModal';
 
 interface GameHudProps {
@@ -11,14 +11,18 @@ interface GameHudProps {
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
   treeSaplings: Record<TreeId, number>;
+  structuresBag: Record<StructureId, number>;
   goods: Record<GoodId, number>;
   activeTool: ToolType;
   selectedSeed: CropId;
   selectedTree: TreeId;
+  selectedStructure: StructureId;
+  herdingAnimalLabel: string | null;
   muted: boolean;
   onSelectTool: (tool: ToolType) => void;
   onSelectSeed: (cropId: CropId) => void;
   onSelectTree: (treeId: TreeId) => void;
+  onSelectStructure: (structureId: StructureId) => void;
   onOpenMarket: (tab: MarketTab) => void;
   onCustomizeFarmer: () => void;
   onCenterFarmer: () => void;
@@ -35,14 +39,18 @@ export const GameHud: React.FC<GameHudProps> = ({
   seeds,
   harvest,
   treeSaplings,
+  structuresBag,
   goods,
   activeTool,
   selectedSeed,
   selectedTree,
+  selectedStructure,
+  herdingAnimalLabel,
   muted,
   onSelectTool,
   onSelectSeed,
   onSelectTree,
+  onSelectStructure,
   onOpenMarket,
   onCustomizeFarmer,
   onCenterFarmer,
@@ -58,6 +66,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   const ownedSeeds = CROPS.filter((c) => (seeds[c.id] || 0) > 0);
   const ownedTrees = TREES.filter((t) => (treeSaplings[t.id] || 0) > 0);
   const totalSaplings = TREES.reduce((s, t) => s + (treeSaplings[t.id] || 0), 0);
+  const totalStructures = STRUCTURES.reduce((s, st) => s + (structuresBag[st.id] || 0), 0);
   const activeCrop = CROP_MAP[selectedSeed];
   const activeTree = TREE_MAP[selectedTree];
 
@@ -96,6 +105,10 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           <button className="hud-btn" onClick={() => onOpenMarket('extras')}>
             🐄 Animals &amp; 🌳 Trees
+          </button>
+
+          <button className="hud-btn" onClick={() => onOpenMarket('build')}>
+            🏗️ Coops &amp; Pens
           </button>
         </div>
 
@@ -185,6 +198,39 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
         )}
 
+        {activeTool === 'build' && (
+          <div className="seed-tray">
+            {STRUCTURES.map((st) => (
+              <button
+                key={st.id}
+                className={`seed-chip ${selectedStructure === st.id ? 'active' : ''}`}
+                onClick={() => onSelectStructure(st.id)}
+              >
+                <span>{st.emoji}</span>
+                <span>{st.name}</span>
+                <span className="badge-count">{structuresBag[st.id] || 0}</span>
+              </button>
+            ))}
+            <button
+              className="seed-chip"
+              onClick={() => onOpenMarket('build')}
+              style={{ background: '#fef08a', borderColor: '#ca8a04' }}
+            >
+              + Buy More
+            </button>
+          </div>
+        )}
+
+        {activeTool === 'herd' && (
+          <div className="seed-tray">
+            <div className="seed-chip active" style={{ cursor: 'default' }}>
+              {herdingAnimalLabel
+                ? `🐾 Moving ${herdingAnimalLabel} — click a Coop, Pasture, or open grass tile!`
+                : '🐾 Click any Chicken, Sheep, Cow, or Pig to move it into a Coop or Pasture!'}
+            </div>
+          </div>
+        )}
+
         <div className="toolbar">
           <button
             className={`tool-btn ${activeTool === 'smart' ? 'active' : ''}`}
@@ -238,6 +284,24 @@ export const GameHud: React.FC<GameHudProps> = ({
           >
             <span className="tool-icon">🧺</span>
             <span>Harvest</span>
+          </button>
+
+          <button
+            className={`tool-btn ${activeTool === 'build' ? 'active' : ''}`}
+            onClick={() => onSelectTool('build')}
+            title="Place Chicken Coops, Livestock Pastures, or Wooden Fences"
+          >
+            <span className="tool-icon">🏗️</span>
+            <span>Build ({totalStructures})</span>
+          </button>
+
+          <button
+            className={`tool-btn ${activeTool === 'herd' ? 'active' : ''}`}
+            onClick={() => onSelectTool('herd')}
+            title="Move any farm animal into a Chicken Coop, Livestock Pasture, or fenced pen"
+          >
+            <span className="tool-icon">🐾</span>
+            <span>Herd</span>
           </button>
 
           <button

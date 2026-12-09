@@ -2,6 +2,7 @@ import { CROP_MAP, WATER_SPEED_MULTIPLIER } from '../data/crops';
 import {
   ANIMAL_MAP,
   createEmptyGoods,
+  createEmptyStructuresBag,
   createEmptyTreeSaplings,
   TREE_MAP,
 } from '../data/farmExtras';
@@ -144,6 +145,8 @@ export function createNewGameState(farmer: FarmerConfig): GameSaveState {
     seeds,
     harvest: createEmptyInventory(),
     treeSaplings: createEmptyTreeSaplings(),
+    structuresBag: createEmptyStructuresBag(),
+    structures: [],
     goods: createEmptyGoods(),
     animals: [],
     tiles,
@@ -167,8 +170,10 @@ export function loadGameState(): GameSaveState | null {
     const parsed = JSON.parse(raw) as GameSaveState;
     if (!parsed || !parsed.farmer) return null;
 
-    // Ensure new animal/tree fields exist for older saves
+    // Ensure new animal/tree/structure fields exist for older saves
     parsed.treeSaplings = { ...createEmptyTreeSaplings(), ...(parsed.treeSaplings || {}) };
+    parsed.structuresBag = { ...createEmptyStructuresBag(), ...(parsed.structuresBag || {}) };
+    parsed.structures = Array.isArray(parsed.structures) ? parsed.structures : [];
     parsed.goods = { ...createEmptyGoods(), ...(parsed.goods || {}) };
     parsed.animals = Array.isArray(parsed.animals) ? parsed.animals : [];
 

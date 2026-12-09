@@ -47,3 +47,12 @@ Buy saplings in **Animals & Trees**, then click any open grass tile with the **T
 | **Apple Tree** 🍎 | 220 🪙 | Crisp Apples 🍎 | 50s | 70 🪙 | 14 |
 | **Orange Tree** 🍊 | 380 🪙 | Sweet Oranges 🍊 | 70s | 125 🪙 | 22 |
 | **Cherry Tree** 🍒 | 600 🪙 | Ruby Cherries 🍒 | 90s | 210 🪙 | 34 |
+
+## Coops, Pastures, Wooden Fences & Herding
+Open **🏗️ Coops & Pens** in the Market to buy structures, then place them on open grass with the **🏗️ Build** tool (green footprint = valid, red = blocked). Use the **🐾 Herd** tool to pick up any animal and move it into a Coop, Pasture, or fenced enclosure!
+
+| Structure | Size | Cost | Bonus / Effect |
+| :--- | :---: | :---: | :--- |
+| **Wooden Fence** 🪵 | 1×1 | 15 🪙 | Blocks animals so you can build custom pens of any shape (click a placed fence with the Fence tool to pick it back up) |
+| **Chicken Coop** 🐔 | 2×2 | 300 🪙 | Keeps Chickens nearby, boosts egg speed by **+35%**, and lets you collect all ready eggs in one click |
+| **Livestock Pasture** 🐄 | 4×4 | 400 🪙 | Pre-fenced paddock with water trough & hay feeder; holds Cows, Sheep, and Pigs inside and boosts production by **+25%** |

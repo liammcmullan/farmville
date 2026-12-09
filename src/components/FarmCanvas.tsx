@@ -9,13 +9,17 @@ import {
 } from '../data/crops';
 import {
   ANIMAL_MAP,
+  COOP_SPEED_MULTIPLIER,
   createEmptyGoods,
+  createEmptyStructuresBag,
   createEmptyTreeSaplings,
   GOOD_MAP,
+  PASTURE_SPEED_MULTIPLIER,
+  STRUCTURE_MAP,
   TREE_MAP,
 } from '../data/farmExtras';
 import { Camera, gridToWorld, screenToGrid } from '../engine/iso';
-import { renderFarmWorld } from '../engine/renderer';
+import { BuildPreview, renderFarmWorld } from '../engine/renderer';
 import { sound } from '../engine/sound';
 import {
   hydrateWorldFromSave,
@@ -33,7 +37,9 @@ import {
   GameSaveState,
   GoodId,
   Particle,
+  PlacedStructure,
   QueuedAction,
+  StructureId,
   TileData,
   ToolType,
   TreeId,
@@ -82,6 +88,49 @@ function isOpenGrass(grid: TileData[][], x: number, y: number): boolean {
   return Boolean(t && t.kind === 'grass' && !t.decor && !t.tree);
 }
 
+function tileHasStructure(structures: PlacedStructure[], x: number, y: number): PlacedStructure | null {
+  for (const st of structures) {
+    const def = STRUCTURE_MAP[st.type];
+    if (x >= st.x && x < st.x + def.width && y >= st.y && y < st.y + def.height) {
+      return st;
+    }
+  }
+  return null;
+}
+
+function canPlaceStructureAt(
+  grid: TileData[][],
+  structures: PlacedStructure[],
+  type: StructureId,
+  gx: number,
+  gy: number,
+): boolean {
+  const def = STRUCTURE_MAP[type];
+  for (let dy = 0; dy < def.height; dy++) {
+    for (let dx = 0; dx < def.width; dx++) {
+      const x = gx + dx;
+      const y = gy + dy;
+      if (x < 0 || y < 0 || x >= WORLD_SIZE || y >= WORLD_SIZE) return false;
+      if (!isOpenGrass(grid, x, y)) return false;
+      if (tileHasStructure(structures, x, y)) return false;
+    }
+  }
+  return true;
+}
+
+function isAnimalWalkable(
+  grid: TileData[][],
+  structures: PlacedStructure[],
+  x: number,
+  y: number,
+): boolean {
+  if (!isOpenGrass(grid, x, y)) return false;
+  const st = tileHasStructure(structures, x, y);
+  if (!st) return true;
+  // Animals can walk inside a Livestock Pasture, but not through fences or coop walls
+  return st.type === 'pasture';
+}
+
 export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   initialSave,
   farmerConfig,
@@ -100,6 +149,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     ...createEmptyTreeSaplings(),
     ...(initialSave.treeSaplings || {}),
   }));
+  const [structuresBag, setStructuresBag] = useState<Record<StructureId, number>>(() => ({
+    ...createEmptyStructuresBag(),
+    ...(initialSave.structuresBag || {}),
+  }));
   const [goods, setGoods] = useState<Record<GoodId, number>>(() => ({
     ...createEmptyGoods(),
     ...(initialSave.goods || {}),
@@ -109,12 +162,20 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [activeTool, setActiveTool] = useState<ToolType>('smart');
   const [selectedSeed, setSelectedSeed] = useState<CropId>('carrot');
   const [selectedTree, setSelectedTree] = useState<TreeId>('apple');
+  const [selectedStructure, setSelectedStructure] = useState<StructureId>('coop');
+  const [herdingAnimalUid, setHerdingAnimalUid] = useState<number | null>(null);
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
   const [muted, setMuted] = useState(sound.muted);
   const [tooltip, setTooltip] = useState<HoverTooltipInfo | null>(null);
 
   // Mutable simulation refs for 60 FPS loop
   const gridRef = useRef<TileData[][]>(hydrateWorldFromSave(initialSave));
+  const structuresRef = useRef<PlacedStructure[]>(
+    (initialSave.structures || []).map((s) => ({ ...s })),
+  );
+  const nextStructureUidRef = useRef(
+    structuresRef.current.reduce((m, s) => Math.max(m, s.uid), 0) + 1,
+  );
   const animalsRef = useRef<AnimalEntity[]>(
     (initialSave.animals || []).map((a) => ({
       uid: a.uid,
@@ -127,6 +188,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       walkCycle: 0,
       idleTimer: 1 + Math.random() * 3,
       progress: a.progress,
+      homeStructureUid: a.homeStructureUid,
     })),
   );
   const nextAnimalUidRef = useRef(
@@ -164,10 +226,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const seedsRef = useRef(seeds);
   const harvestRef = useRef(harvest);
   const treeSaplingsRef = useRef(treeSaplings);
+  const structuresBagRef = useRef(structuresBag);
   const goodsRef = useRef(goods);
   const activeToolRef = useRef(activeTool);
   const selectedSeedRef = useRef(selectedSeed);
   const selectedTreeRef = useRef(selectedTree);
+  const selectedStructureRef = useRef(selectedStructure);
+  const herdingAnimalUidRef = useRef(herdingAnimalUid);
   const farmerConfigRef = useRef(farmerConfig);
   const totalHarvestedRef = useRef(initialSave.totalHarvested);
   const totalEarnedRef = useRef(initialSave.totalEarned);
@@ -188,10 +253,16 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     treeSaplingsRef.current = treeSaplings;
   }, [treeSaplings]);
   useEffect(() => {
+    structuresBagRef.current = structuresBag;
+  }, [structuresBag]);
+  useEffect(() => {
     goodsRef.current = goods;
   }, [goods]);
   useEffect(() => {
     activeToolRef.current = activeTool;
+    if (activeTool !== 'herd') {
+      setHerdingAnimalUid(null);
+    }
   }, [activeTool]);
   useEffect(() => {
     selectedSeedRef.current = selectedSeed;
@@ -199,6 +270,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   useEffect(() => {
     selectedTreeRef.current = selectedTree;
   }, [selectedTree]);
+  useEffect(() => {
+    selectedStructureRef.current = selectedStructure;
+  }, [selectedStructure]);
+  useEffect(() => {
+    herdingAnimalUidRef.current = herdingAnimalUid;
+  }, [herdingAnimalUid]);
   useEffect(() => {
     farmerConfigRef.current = farmerConfig;
   }, [farmerConfig]);
@@ -223,6 +300,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       seeds: seedsRef.current,
       harvest: harvestRef.current,
       treeSaplings: treeSaplingsRef.current,
+      structuresBag: structuresBagRef.current,
+      structures: structuresRef.current,
       goods: goodsRef.current,
       animals: animalsRef.current.map((a) => ({
         uid: a.uid,
@@ -230,6 +309,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         x: a.x,
         y: a.y,
         progress: a.progress,
+        homeStructureUid: a.homeStructureUid,
       })),
       tiles: serializeWorldTiles(gridRef.current),
       farmerPos: {
@@ -308,6 +388,51 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         return;
       }
 
+      // 1b. Collect all ready eggs from a Chicken Coop in one click!
+      if (action.coopUid !== undefined) {
+        const coop = structuresRef.current.find((s) => s.uid === action.coopUid);
+        if (coop) {
+          let collected = 0;
+          const chickenDef = ANIMAL_MAP.chicken;
+          for (const animal of animalsRef.current) {
+            if (
+              animal.type === 'chicken' &&
+              animal.progress >= 1 &&
+              (animal.homeStructureUid === coop.uid ||
+                (animal.x >= coop.x - 2 &&
+                  animal.x <= coop.x + 3 &&
+                  animal.y >= coop.y - 2 &&
+                  animal.y <= coop.y + 3))
+            ) {
+              animal.progress = 0;
+              collected += 1;
+            }
+          }
+          if (collected > 0) {
+            const nextGoods = {
+              ...goodsRef.current,
+              egg: (goodsRef.current.egg || 0) + collected,
+            };
+            goodsRef.current = nextGoods;
+            setGoods(nextGoods);
+            xpRef.current += collected * chickenDef.xp;
+            setXp(xpRef.current);
+            totalHarvestedRef.current += collected;
+            farmer.actionAnim = 0.45;
+            sound.playHarvest();
+            spawnBurst(coop.x + 0.5, coop.y + 0.5, '#facc15', 18);
+            addFloatingText(
+              coop.x + 0.5,
+              coop.y + 0.5,
+              `+${collected} 🥚 Collected from Coop!`,
+              '#fde047',
+            );
+            persistSave();
+          }
+        }
+        return;
+      }
+
       const tile = gridRef.current[action.y]?.[action.x];
       if (!tile) return;
 
@@ -363,7 +488,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       }
 
       // 4. Resolve smart tool behavior for crops/plots
-      let resolved: Exclude<ToolType, 'smart' | 'pan' | 'plantTree'> | 'clear' | 'walk' = 'walk';
+      let resolved: Exclude<ToolType, 'smart' | 'pan' | 'plantTree' | 'build' | 'herd'> | 'clear' | 'walk' = 'walk';
       const cropWithered = Boolean(tile.crop && isCropWithered(tile.crop));
       if (cropWithered && (tool === 'smart' || tool === 'plow' || tool === 'harvest')) {
         resolved = 'clear';
@@ -377,7 +502,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         } else {
           resolved = 'walk';
         }
-      } else if (tool !== 'pan') {
+      } else if (tool !== 'pan' && tool !== 'build' && tool !== 'herd') {
         resolved = tool;
       }
 
@@ -514,21 +639,54 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         return;
       }
 
-      // Find an open grass tile near the farmer
-      const fx = Math.round(farmerRef.current.x);
-      const fy = Math.round(farmerRef.current.y);
-      let spawnX = fx;
-      let spawnY = fy;
+      // Find a smart spawn spot: Chickens prefer a Chicken Coop; Cows/Sheep/Pigs prefer a Pasture!
+      let spawnX = Math.round(farmerRef.current.x);
+      let spawnY = Math.round(farmerRef.current.y);
+      let homeStructureUid: number | undefined;
       let found = false;
-      for (let r = 1; r <= 8 && !found; r++) {
-        for (let dy = -r; dy <= r && !found; dy++) {
-          for (let dx = -r; dx <= r && !found; dx++) {
-            const cx = fx + dx;
-            const cy = fy + dy;
-            if (isOpenGrass(gridRef.current, cx, cy)) {
+
+      if (animalId === 'chicken') {
+        const coop = structuresRef.current.find((s) => s.type === 'coop');
+        if (coop) {
+          const candidates = [
+            [coop.x + 2, coop.y + 1],
+            [coop.x + 1, coop.y + 2],
+            [coop.x - 1, coop.y + 1],
+            [coop.x + 1, coop.y - 1],
+          ];
+          for (const [cx, cy] of candidates) {
+            if (isAnimalWalkable(gridRef.current, structuresRef.current, cx, cy)) {
               spawnX = cx;
               spawnY = cy;
+              homeStructureUid = coop.uid;
               found = true;
+              break;
+            }
+          }
+        }
+      } else {
+        const pasture = structuresRef.current.find((s) => s.type === 'pasture');
+        if (pasture) {
+          spawnX = pasture.x + 1 + Math.floor(Math.random() * 2);
+          spawnY = pasture.y + 1 + Math.floor(Math.random() * 2);
+          homeStructureUid = pasture.uid;
+          found = true;
+        }
+      }
+
+      if (!found) {
+        const fx = Math.round(farmerRef.current.x);
+        const fy = Math.round(farmerRef.current.y);
+        for (let r = 1; r <= 8 && !found; r++) {
+          for (let dy = -r; dy <= r && !found; dy++) {
+            for (let dx = -r; dx <= r && !found; dx++) {
+              const cx = fx + dx;
+              const cy = fy + dy;
+              if (isAnimalWalkable(gridRef.current, structuresRef.current, cx, cy)) {
+                spawnX = cx;
+                spawnY = cy;
+                found = true;
+              }
             }
           }
         }
@@ -548,6 +706,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         walkCycle: 0,
         idleTimer: 1.5 + Math.random() * 2,
         progress: 0,
+        homeStructureUid,
       };
       animalsRef.current.push(newAnimal);
       setAnimalListVersion((v) => v + 1);
@@ -583,6 +742,36 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         farmerRef.current.y,
         `+1 ${def.emoji} ${def.name} Sapling`,
         '#bbf7d0',
+      );
+      persistSave();
+    },
+    [addFloatingText, persistSave],
+  );
+
+  const handleBuyStructure = useCallback(
+    (structureId: StructureId, qty: number) => {
+      const def = STRUCTURE_MAP[structureId];
+      const cost = def.cost * qty;
+      if (coinsRef.current < cost) {
+        sound.playError();
+        return;
+      }
+      coinsRef.current -= cost;
+      setCoins(coinsRef.current);
+      const nextBag = {
+        ...structuresBagRef.current,
+        [structureId]: (structuresBagRef.current[structureId] || 0) + qty,
+      };
+      structuresBagRef.current = nextBag;
+      setStructuresBag(nextBag);
+      setSelectedStructure(structureId);
+      setActiveTool('build');
+      sound.playCoin();
+      addFloatingText(
+        farmerRef.current.x,
+        farmerRef.current.y,
+        `+${qty} ${def.emoji} ${def.name}`,
+        '#fde68a',
       );
       persistSave();
     },
@@ -750,11 +939,37 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
-      // 3. Roaming farm animals & production timers
+      // 3. Roaming farm animals, containment & Coop/Pasture speed boosts
+      const structures = structuresRef.current;
       for (const animal of animalsRef.current) {
         const aDef = ANIMAL_MAP[animal.type];
+
+        // Determine if animal is boosted by a Chicken Coop or Livestock Pasture
+        let speedMult = 1;
+        const homeSt = animal.homeStructureUid
+          ? structures.find((s) => s.uid === animal.homeStructureUid)
+          : undefined;
+        const standingSt = tileHasStructure(structures, Math.round(animal.x), Math.round(animal.y));
+
+        if (animal.type === 'chicken') {
+          const nearCoop =
+            (homeSt && homeSt.type === 'coop') ||
+            structures.some(
+              (s) =>
+                s.type === 'coop' &&
+                animal.x >= s.x - 2 &&
+                animal.x <= s.x + 3 &&
+                animal.y >= s.y - 2 &&
+                animal.y <= s.y + 3,
+            );
+          if (nearCoop) speedMult = COOP_SPEED_MULTIPLIER;
+        }
+        if (standingSt?.type === 'pasture' || homeSt?.type === 'pasture') {
+          speedMult = Math.max(speedMult, PASTURE_SPEED_MULTIPLIER);
+        }
+
         if (animal.progress < 1) {
-          animal.progress = Math.min(1, animal.progress + dt / aDef.produceSeconds);
+          animal.progress = Math.min(1, animal.progress + (dt * speedMult) / aDef.produceSeconds);
         }
 
         const adx = animal.targetX - animal.x;
@@ -774,12 +989,39 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           animal.idleTimer -= dt;
           if (animal.idleTimer <= 0) {
             animal.idleTimer = 2.5 + Math.random() * 4.5;
-            // Pick a nearby open grass tile to stroll to
-            const rx = Math.round(animal.x) + Math.floor(Math.random() * 5) - 2;
-            const ry = Math.round(animal.y) + Math.floor(Math.random() * 5) - 2;
-            if (isOpenGrass(grid, rx, ry)) {
-              animal.targetX = rx;
-              animal.targetY = ry;
+
+            if (homeSt?.type === 'pasture' || standingSt?.type === 'pasture') {
+              // Stay neatly inside the 4x4 fenced pasture!
+              const p = homeSt?.type === 'pasture' ? homeSt : standingSt!;
+              const rx = p.x + Math.floor(Math.random() * 4);
+              const ry = p.y + Math.floor(Math.random() * 4);
+              if (isAnimalWalkable(grid, structures, rx, ry)) {
+                animal.targetX = rx;
+                animal.targetY = ry;
+              }
+            } else if (animal.type === 'chicken' && homeSt?.type === 'coop') {
+              // Stay happily around the Chicken Coop yard!
+              const rx = homeSt.x - 1 + Math.floor(Math.random() * 4);
+              const ry = homeSt.y - 1 + Math.floor(Math.random() * 4);
+              if (isAnimalWalkable(grid, structures, rx, ry)) {
+                animal.targetX = rx;
+                animal.targetY = ry;
+              }
+            } else {
+              // Free-range wander: step 1 tile at a time so custom wooden fences act as solid walls!
+              const dirs = [
+                [1, 0],
+                [-1, 0],
+                [0, 1],
+                [0, -1],
+              ];
+              const [dxStep, dyStep] = dirs[Math.floor(Math.random() * dirs.length)];
+              const rx = Math.round(animal.x) + dxStep;
+              const ry = Math.round(animal.y) + dyStep;
+              if (isAnimalWalkable(grid, structures, rx, ry)) {
+                animal.targetX = rx;
+                animal.targetY = ry;
+              }
             }
           }
         }
@@ -870,6 +1112,23 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           }
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+          // Build placement ghost preview
+          let buildPreview: BuildPreview | null = null;
+          if (activeToolRef.current === 'build' && hoveredTileRef.current) {
+            const stType = selectedStructureRef.current;
+            const stDef = STRUCTURE_MAP[stType];
+            const hx = hoveredTileRef.current.x;
+            const hy = hoveredTileRef.current.y;
+            buildPreview = {
+              type: stType,
+              x: hx,
+              y: hy,
+              width: stDef.width,
+              height: stDef.height,
+              valid: canPlaceStructureAt(gridRef.current, structuresRef.current, stType, hx, hy),
+            };
+          }
+
           renderFarmWorld({
             ctx,
             width: w,
@@ -877,6 +1136,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             camera: cameraRef.current,
             grid: gridRef.current,
             animals: animalsRef.current,
+            structures: structuresRef.current,
+            buildPreview,
             farmerConfig: farmerConfigRef.current,
             farmer: farmerRef.current,
             hoveredTile: hoveredTileRef.current,
@@ -1065,7 +1326,134 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       rect.height,
     );
 
-    // Check if user clicked a farm animal ready to collect
+    const gx = Math.round(g.x);
+    const gy = Math.round(g.y);
+
+    // 1. Handle Build mode (place Coop, Pasture, or Fence — or click an existing Fence to pick it up)
+    if (activeToolRef.current === 'build') {
+      if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
+      const stType = selectedStructureRef.current;
+      const existing = tileHasStructure(structuresRef.current, gx, gy);
+
+      // Click an existing fence with the Fence tool to remove it back into your bag
+      if (stType === 'fence' && existing?.type === 'fence') {
+        structuresRef.current = structuresRef.current.filter((s) => s.uid !== existing.uid);
+        const nextBag = {
+          ...structuresBagRef.current,
+          fence: (structuresBagRef.current.fence || 0) + 1,
+        };
+        structuresBagRef.current = nextBag;
+        setStructuresBag(nextBag);
+        sound.playPlow();
+        addFloatingText(gx, gy, '🪵 Fence picked up', '#fde68a');
+        persistSave();
+        return;
+      }
+
+      const owned = structuresBagRef.current[stType] || 0;
+      if (owned <= 0) {
+        sound.playError();
+        addFloatingText(gx, gy, 'Buy in Coops & Pens!', '#fca5a5');
+        return;
+      }
+      if (!canPlaceStructureAt(gridRef.current, structuresRef.current, stType, gx, gy)) {
+        sound.playError();
+        addFloatingText(gx, gy, 'Need open grass space!', '#fca5a5');
+        return;
+      }
+
+      const newSt: PlacedStructure = {
+        uid: nextStructureUidRef.current++,
+        type: stType,
+        x: gx,
+        y: gy,
+      };
+      structuresRef.current = [...structuresRef.current, newSt];
+      const nextBag = { ...structuresBagRef.current, [stType]: owned - 1 };
+      structuresBagRef.current = nextBag;
+      setStructuresBag(nextBag);
+      sound.playPlant();
+      spawnBurst(gx, gy, '#facc15', 14);
+      addFloatingText(gx, gy, `Built ${STRUCTURE_MAP[stType].emoji} ${STRUCTURE_MAP[stType].name}!`, '#bbf7d0');
+      persistSave();
+      return;
+    }
+
+    // 2. Handle Herd mode (pick up an animal, then click a Coop, Pasture, or grass tile to place it)
+    if (activeToolRef.current === 'herd') {
+      const currentHerdUid = herdingAnimalUidRef.current;
+      if (currentHerdUid === null) {
+        const picked = findAnimalNearGrid(g.x, g.y);
+        if (picked) {
+          setHerdingAnimalUid(picked.uid);
+          sound.playPlant();
+          addFloatingText(picked.x, picked.y, `🐾 Selected ${ANIMAL_MAP[picked.type].name}`, '#fef08a');
+        } else {
+          sound.playError();
+        }
+        return;
+      }
+
+      // Drop selected animal at clicked Coop, Pasture, or grass tile
+      if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
+      const animal = animalsRef.current.find((a) => a.uid === currentHerdUid);
+      if (!animal) {
+        setHerdingAnimalUid(null);
+        return;
+      }
+
+      const clickedSt = tileHasStructure(structuresRef.current, gx, gy);
+      if (clickedSt?.type === 'pasture') {
+        const destX = Math.max(clickedSt.x, Math.min(clickedSt.x + 3, gx));
+        const destY = Math.max(clickedSt.y, Math.min(clickedSt.y + 3, gy));
+        animal.x = destX;
+        animal.y = destY;
+        animal.targetX = destX;
+        animal.targetY = destY;
+        animal.homeStructureUid = clickedSt.uid;
+        setHerdingAnimalUid(null);
+        sound.playHarvest();
+        spawnBurst(destX, destY, '#4ade80', 12);
+        addFloatingText(destX, destY, '🐄 Moved to Pasture (+25%)!', '#bbf7d0');
+        persistSave();
+        return;
+      }
+
+      if (clickedSt?.type === 'coop' && animal.type === 'chicken') {
+        const destX = Math.min(WORLD_SIZE - 1, clickedSt.x + 2);
+        const destY = Math.min(WORLD_SIZE - 1, clickedSt.y + 1);
+        animal.x = destX;
+        animal.y = destY;
+        animal.targetX = destX;
+        animal.targetY = destY;
+        animal.homeStructureUid = clickedSt.uid;
+        setHerdingAnimalUid(null);
+        sound.playHarvest();
+        spawnBurst(destX, destY, '#facc15', 12);
+        addFloatingText(destX, destY, '🐔 Assigned to Coop (+35%)!', '#fef08a');
+        persistSave();
+        return;
+      }
+
+      if (isAnimalWalkable(gridRef.current, structuresRef.current, gx, gy)) {
+        animal.x = gx;
+        animal.y = gy;
+        animal.targetX = gx;
+        animal.targetY = gy;
+        animal.homeStructureUid = undefined;
+        setHerdingAnimalUid(null);
+        sound.playPlant();
+        spawnBurst(gx, gy, '#86efac', 10);
+        addFloatingText(gx, gy, `🐾 Moved ${ANIMAL_MAP[animal.type].name}!`, '#bbf7d0');
+        persistSave();
+      } else {
+        sound.playError();
+        addFloatingText(gx, gy, 'Click open grass, Coop, or Pasture!', '#fca5a5');
+      }
+      return;
+    }
+
+    // 3. Check if user clicked a farm animal ready to collect
     const clickedAnimal = findAnimalNearGrid(g.x, g.y);
     if (clickedAnimal && (activeToolRef.current === 'smart' || activeToolRef.current === 'harvest')) {
       queueRef.current.push({
@@ -1077,9 +1465,22 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       return;
     }
 
-    const gx = Math.round(g.x);
-    const gy = Math.round(g.y);
     if (gx < 0 || gy < 0 || gx >= WORLD_SIZE || gy >= WORLD_SIZE) return;
+
+    // 4. Clicking a Chicken Coop collects all ready eggs from nearby chickens!
+    const clickedStructure = tileHasStructure(structuresRef.current, gx, gy);
+    if (
+      clickedStructure?.type === 'coop' &&
+      (activeToolRef.current === 'smart' || activeToolRef.current === 'harvest')
+    ) {
+      queueRef.current.push({
+        x: Math.min(WORLD_SIZE - 1, clickedStructure.x + 2),
+        y: Math.min(WORLD_SIZE - 1, clickedStructure.y + 1),
+        tool: activeToolRef.current,
+        coopUid: clickedStructure.uid,
+      });
+      return;
+    }
 
     const tile = gridRef.current[gy][gx];
     if (tile.kind === 'barn') {
@@ -1280,6 +1681,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     );
   };
 
+  const herdingAnimal =
+    herdingAnimalUid !== null
+      ? animalsRef.current.find((a) => a.uid === herdingAnimalUid) || null
+      : null;
+  const herdingAnimalLabel = herdingAnimal
+    ? `${ANIMAL_MAP[herdingAnimal.type].emoji} ${ANIMAL_MAP[herdingAnimal.type].name}`
+    : null;
+
   return (
     <div className="game-shell">
       <canvas
@@ -1310,14 +1719,18 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         seeds={seeds}
         harvest={harvest}
         treeSaplings={treeSaplings}
+        structuresBag={structuresBag}
         goods={goods}
         activeTool={activeTool}
         selectedSeed={selectedSeed}
         selectedTree={selectedTree}
+        selectedStructure={selectedStructure}
+        herdingAnimalLabel={herdingAnimalLabel}
         muted={muted}
         onSelectTool={setActiveTool}
         onSelectSeed={setSelectedSeed}
         onSelectTree={setSelectedTree}
+        onSelectStructure={setSelectedStructure}
         onOpenMarket={setMarketTab}
         onCustomizeFarmer={onCustomizeFarmer}
         onCenterFarmer={handleCenterFarmer}
@@ -1333,6 +1746,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       <Minimap
         gridRef={gridRef}
         animalsRef={animalsRef}
+        structuresRef={structuresRef}
         farmerRef={farmerRef}
         cameraRef={cameraRef}
         onJumpToGrid={handleJumpToGrid}
@@ -1347,11 +1761,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           seeds={seeds}
           harvest={harvest}
           treeSaplings={treeSaplings}
+          structuresBag={structuresBag}
           goods={goods}
           animalCounts={animalCounts}
           onBuySeed={handleBuySeed}
           onBuyAnimal={handleBuyAnimal}
           onBuyTree={handleBuyTree}
+          onBuyStructure={handleBuyStructure}
           onSellHarvest={handleSellHarvest}
           onSellGood={handleSellGood}
           onSellAll={handleSellAll}

@@ -2,11 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import { getGrowthStage, isCropWithered } from '../data/crops';
 import { Camera, gridToWorld } from '../engine/iso';
 import { WORLD_SIZE } from '../state/storage';
-import { AnimalEntity, FarmerEntity, TileData } from '../types/game';
+import { AnimalEntity, FarmerEntity, PlacedStructure, TileData } from '../types/game';
 
 interface MinimapProps {
   gridRef: React.MutableRefObject<TileData[][]>;
   animalsRef: React.MutableRefObject<AnimalEntity[]>;
+  structuresRef: React.MutableRefObject<PlacedStructure[]>;
   farmerRef: React.MutableRefObject<FarmerEntity>;
   cameraRef: React.MutableRefObject<Camera>;
   onJumpToGrid: (gx: number, gy: number) => void;
@@ -17,6 +18,7 @@ const SIZE = 132;
 export const Minimap: React.FC<MinimapProps> = ({
   gridRef,
   animalsRef,
+  structuresRef,
   farmerRef,
   cameraRef,
   onJumpToGrid,
@@ -70,6 +72,21 @@ export const Minimap: React.FC<MinimapProps> = ({
             }
           }
 
+          // Placed structures (fences, chicken coops, livestock pastures)
+          for (const st of structuresRef.current) {
+            if (st.type === 'fence') {
+              ctx.fillStyle = '#d97706';
+              ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
+            } else if (st.type === 'coop') {
+              ctx.fillStyle = '#ea580c';
+              ctx.fillRect(st.x * cell, st.y * cell, cell * 2, cell * 2);
+            } else if (st.type === 'pasture') {
+              ctx.strokeStyle = '#d97706';
+              ctx.lineWidth = 1.6;
+              ctx.strokeRect(st.x * cell, st.y * cell, cell * 4, cell * 4);
+            }
+          }
+
           // Roaming farm animals
           for (const a of animalsRef.current) {
             ctx.fillStyle = a.progress >= 1 ? '#fde047' : '#f472b6';
@@ -109,7 +126,7 @@ export const Minimap: React.FC<MinimapProps> = ({
     };
     draw();
     return () => window.clearTimeout(timer);
-  }, [gridRef, animalsRef, farmerRef, cameraRef]);
+  }, [gridRef, animalsRef, structuresRef, farmerRef, cameraRef]);
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

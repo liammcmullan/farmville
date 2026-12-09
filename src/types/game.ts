@@ -12,6 +12,25 @@ export type CropCategory = 'vegetable' | 'fruit';
 export type AnimalId = 'chicken' | 'sheep' | 'cow' | 'pig';
 export type TreeId = 'apple' | 'orange' | 'cherry';
 export type GoodId = 'egg' | 'wool' | 'milk' | 'truffle' | 'apple' | 'orange' | 'cherry';
+export type StructureId = 'fence' | 'coop' | 'pasture';
+
+export interface StructureDef {
+  id: StructureId;
+  name: string;
+  emoji: string;
+  cost: number;
+  width: number;
+  height: number;
+  boostLabel: string;
+  description: string;
+}
+
+export interface PlacedStructure {
+  uid: number;
+  type: StructureId;
+  x: number;
+  y: number;
+}
 
 export interface AnimalDef {
   id: AnimalId;
@@ -53,6 +72,8 @@ export interface AnimalEntity {
   idleTimer: number;
   /** Production progress from 0 to 1 */
   progress: number;
+  /** Optional assigned Coop or Pasture structure UID */
+  homeStructureUid?: number;
 }
 
 export interface OrchardTree {
@@ -114,7 +135,16 @@ export interface TileData {
   decor?: 'tree' | 'hay' | 'flower' | 'bush';
 }
 
-export type ToolType = 'smart' | 'plow' | 'plant' | 'plantTree' | 'water' | 'harvest' | 'pan';
+export type ToolType =
+  | 'smart'
+  | 'plow'
+  | 'plant'
+  | 'plantTree'
+  | 'water'
+  | 'harvest'
+  | 'build'
+  | 'herd'
+  | 'pan';
 
 export interface QueuedAction {
   x: number;
@@ -123,6 +153,7 @@ export interface QueuedAction {
   seedId?: CropId;
   treeId?: TreeId;
   animalUid?: number;
+  coopUid?: number;
 }
 
 export interface FarmerEntity {
@@ -169,6 +200,10 @@ export interface GameSaveState {
   harvest: Record<CropId, number>;
   /** Owned tree saplings waiting to be planted */
   treeSaplings?: Record<TreeId, number>;
+  /** Owned structures waiting to be placed */
+  structuresBag?: Record<StructureId, number>;
+  /** Placed fences, chicken coops, and livestock pastures */
+  structures?: PlacedStructure[];
   /** Harvested animal products & orchard fruits in the Barn */
   goods?: Record<GoodId, number>;
   /** Roaming farm animals */
@@ -178,6 +213,7 @@ export interface GameSaveState {
     x: number;
     y: number;
     progress: number;
+    homeStructureUid?: number;
   }>;
   /** Serialized non-default tiles (plowed, planted, orchard trees) */
   tiles: Array<{

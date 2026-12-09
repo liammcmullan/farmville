@@ -1,4 +1,12 @@
-import { AnimalDef, AnimalId, GoodId, TreeDef, TreeId } from '../types/game';
+import {
+  AnimalDef,
+  AnimalId,
+  GoodId,
+  StructureDef,
+  StructureId,
+  TreeDef,
+  TreeId,
+} from '../types/game';
 
 export const ANIMALS: AnimalDef[] = [
   {
@@ -146,8 +154,56 @@ export const GOOD_MAP: Record<GoodId, GoodMeta> = GOODS.reduce(
   {} as Record<GoodId, GoodMeta>,
 );
 
+export const STRUCTURES: StructureDef[] = [
+  {
+    id: 'fence',
+    name: 'Wooden Fence',
+    emoji: '🪵',
+    cost: 15,
+    width: 1,
+    height: 1,
+    boostLabel: 'Contains animals',
+    description: 'Build custom pens of any shape — animals will not walk past fence posts. Click a placed fence to remove it.',
+  },
+  {
+    id: 'coop',
+    name: 'Chicken Coop',
+    emoji: '🐔',
+    cost: 300,
+    width: 2,
+    height: 2,
+    boostLabel: '+35% Egg speed',
+    description: 'Cozy 2×2 hen house with a fenced run. Keeps Chickens nearby, boosts egg laying by 35%, and lets you collect all ready eggs in one click!',
+  },
+  {
+    id: 'pasture',
+    name: 'Livestock Pasture',
+    emoji: '🐄',
+    cost: 400,
+    width: 4,
+    height: 4,
+    boostLabel: '+25% Livestock speed',
+    description: 'Spacious 4×4 pre-fenced paddock with a water trough and hay feeder. Holds Cows, Sheep, and Pigs inside and boosts production by 25%!',
+  },
+];
+
+export const STRUCTURE_MAP: Record<StructureId, StructureDef> = STRUCTURES.reduce(
+  (acc, s) => {
+    acc[s.id] = s;
+    return acc;
+  },
+  {} as Record<StructureId, StructureDef>,
+);
+
+export const COOP_SPEED_MULTIPLIER = 1.35;
+export const PASTURE_SPEED_MULTIPLIER = 1.25;
+
 export function createEmptyTreeSaplings(): Record<TreeId, number> {
   return { apple: 0, orange: 0, cherry: 0 };
+}
+
+export function createEmptyStructuresBag(): Record<StructureId, number> {
+  return { fence: 0, coop: 0, pasture: 0 };
 }
 
 export function createEmptyGoods(): Record<GoodId, number> {

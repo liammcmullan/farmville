@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { CROPS } from '../data/crops';
-import { ANIMALS, GOODS, TREES } from '../data/farmExtras';
-import { AnimalId, CropId, GoodId, TreeId } from '../types/game';
+import { ANIMALS, GOODS, STRUCTURES, TREES } from '../data/farmExtras';
+import { AnimalId, CropId, GoodId, StructureId, TreeId } from '../types/game';
 
-export type MarketTab = 'sell' | 'buy' | 'extras';
+export type MarketTab = 'sell' | 'buy' | 'extras' | 'build';
 
 interface MarketModalProps {
   initialTab: MarketTab;
@@ -11,11 +11,13 @@ interface MarketModalProps {
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
   treeSaplings: Record<TreeId, number>;
+  structuresBag: Record<StructureId, number>;
   goods: Record<GoodId, number>;
   animalCounts: Record<AnimalId, number>;
   onBuySeed: (cropId: CropId, qty: number) => void;
   onBuyAnimal: (animalId: AnimalId) => void;
   onBuyTree: (treeId: TreeId) => void;
+  onBuyStructure: (structureId: StructureId, qty: number) => void;
   onSellHarvest: (cropId: CropId, qty: number) => void;
   onSellGood: (goodId: GoodId, qty: number) => void;
   onSellAll: () => void;
@@ -28,11 +30,13 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   seeds,
   harvest,
   treeSaplings,
+  structuresBag,
   goods,
   animalCounts,
   onBuySeed,
   onBuyAnimal,
   onBuyTree,
+  onBuyStructure,
   onSellHarvest,
   onSellGood,
   onSellAll,
@@ -58,7 +62,9 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 ? '🏪 Seed Market'
                 : tab === 'extras'
                   ? '🐄 Animals & Orchard Trees'
-                  : '🏚️ Barn · Sell Produce'}
+                  : tab === 'build'
+                    ? '🏗️ Coops, Pastures & Fences'
+                    : '🏚️ Barn · Sell Produce'}
             </h2>
             <span
               style={{
@@ -96,6 +102,12 @@ export const MarketModal: React.FC<MarketModalProps> = ({
             onClick={() => setTab('extras')}
           >
             🐄 Animals &amp; 🌳 Trees
+          </button>
+          <button
+            className={`tab-btn ${tab === 'build' ? 'active' : ''}`}
+            onClick={() => setTab('build')}
+          >
+            🏗️ Coops &amp; Pens
           </button>
         </div>
 
@@ -459,6 +471,76 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                       >
                         Buy Sapling ({tree.cost} 🪙)
                       </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {tab === 'build' && (
+            <div>
+              <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--muted)', fontWeight: 700 }}>
+                Build Chicken Coops, fenced Livestock Pastures, or custom Wooden Fences to keep your
+                animals organized and boost their production! Use the <strong>🐾 Herd</strong> tool
+                to move existing animals into any coop or pen.
+              </p>
+              <div className="crop-grid">
+                {STRUCTURES.map((st) => {
+                  const owned = structuresBag[st.id] || 0;
+                  return (
+                    <div key={st.id} className="crop-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 30 }}>{st.emoji}</span>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 16 }}>{st.name}</div>
+                            <span
+                              className="cat-tag"
+                              style={{ background: '#fef3c7', color: '#92400e' }}
+                            >
+                              {st.width}×{st.height} · {st.boostLabel}
+                            </span>
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            background: '#dcfce7',
+                            color: '#166534',
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 800,
+                          }}
+                        >
+                          Ready: {owned}
+                        </div>
+                      </div>
+
+                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
+                        {st.description}
+                      </p>
+
+                      <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                        <button
+                          className="btn-primary"
+                          style={{ flex: 1, padding: '8px 10px', fontSize: 13 }}
+                          disabled={coins < st.cost}
+                          onClick={() => onBuyStructure(st.id, 1)}
+                        >
+                          Buy 1 ({st.cost} 🪙)
+                        </button>
+                        {st.id === 'fence' && (
+                          <button
+                            className="btn-gold"
+                            style={{ flex: 1, padding: '8px 10px', fontSize: 13 }}
+                            disabled={coins < st.cost * 5}
+                            onClick={() => onBuyStructure(st.id, 5)}
+                          >
+                            Buy 5 ({st.cost * 5} 🪙)
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}

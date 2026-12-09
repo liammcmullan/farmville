@@ -1509,3 +1509,282 @@ export function drawAnimal(
 
   ctx.restore();
 }
+
+/** Draw a 1x1 placeable wooden fence section */
+export function drawWoodenFence(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 5, 28, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Horizontal wooden rails
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 4.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 28, cy - 16);
+  ctx.lineTo(cx + 28, cy - 16);
+  ctx.moveTo(cx - 28, cy - 7);
+  ctx.lineTo(cx + 28, cy - 7);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 28, cy - 17);
+  ctx.lineTo(cx + 28, cy - 17);
+  ctx.moveTo(cx - 28, cy - 8);
+  ctx.lineTo(cx + 28, cy - 8);
+  ctx.stroke();
+
+  // Three sturdy fence posts
+  for (const dx of [-22, 0, 22]) {
+    ctx.fillStyle = '#b45309';
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx + dx - 4, cy - 26, 8, 30, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Post cap highlight
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(cx + dx - 3, cy - 25, 6, 3);
+  }
+}
+
+/** Draw a 2x2 Chicken Coop centered at world (cx, cy) */
+export function drawChickenCoop(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  readyEggs: number,
+  time: number,
+): void {
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 16, 72, 30, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Warm straw yard patch
+  ctx.fillStyle = 'rgba(234, 179, 8, 0.28)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 6, cy + 12, 64, 28, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stilts
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(cx - 38, cy - 6, 7, 16);
+  ctx.fillRect(cx + 31, cy - 6, 7, 16);
+  ctx.fillRect(cx - 4, cy + 4, 7, 16);
+
+  // Left timber wall
+  ctx.fillStyle = '#b45309';
+  ctx.beginPath();
+  ctx.moveTo(cx - 46, cy - 8);
+  ctx.lineTo(cx, cy + 12);
+  ctx.lineTo(cx, cy - 32);
+  ctx.lineTo(cx - 46, cy - 52);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Right wall (warm red painted coop)
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + 12);
+  ctx.lineTo(cx + 46, cy - 8);
+  ctx.lineTo(cx + 46, cy - 52);
+  ctx.lineTo(cx, cy - 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Pitched shingle roof
+  ctx.fillStyle = '#713f12';
+  ctx.beginPath();
+  ctx.moveTo(cx - 54, cy - 50);
+  ctx.lineTo(cx, cy - 82);
+  ctx.lineTo(cx + 54, cy - 50);
+  ctx.lineTo(cx, cy - 26);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#fef3c7';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Little hen door & wooden ramp
+  ctx.fillStyle = '#451a03';
+  ctx.beginPath();
+  ctx.roundRect(cx + 15, cy - 22, 16, 20, [8, 8, 0, 0]);
+  ctx.fill();
+
+  ctx.fillStyle = '#d97706';
+  ctx.beginPath();
+  ctx.moveTo(cx + 17, cy - 2);
+  ctx.lineTo(cx + 31, cy - 4);
+  ctx.lineTo(cx + 46, cy + 14);
+  ctx.lineTo(cx + 30, cy + 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+
+  // Side nest box with straw
+  ctx.fillStyle = '#d97706';
+  ctx.fillRect(cx - 38, cy - 26, 24, 15);
+  ctx.strokeRect(cx - 38, cy - 26, 24, 15);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(cx - 36, cy - 24, 20, 4);
+
+  // Label sign
+  drawBuildingSign(ctx, cx, cy - 88, '🐔 COOP +35%', '#b45309');
+
+  // Floating egg badge if nearby chickens have ready eggs!
+  if (readyEggs > 0) {
+    const bounce = Math.sin(time * 5) * 3;
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(cx + 38, cy - 72 + bounce, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.font = '700 12px "Fredoka", sans-serif';
+    ctx.fillStyle = '#713f12';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`🥚${readyEggs}`, cx + 38, cy - 71.5 + bounce);
+  }
+}
+
+/** Draw the 4x4 Livestock Pasture floor, water trough, hay feeder, and perimeter fences */
+export function drawPastureGround(
+  ctx: CanvasRenderingContext2D,
+  topX: number,
+  topY: number,
+  rightX: number,
+  rightY: number,
+  bottomX: number,
+  bottomY: number,
+  leftX: number,
+  leftY: number,
+): void {
+  // Rich clover-tinted pasture pad
+  ctx.fillStyle = 'rgba(134, 239, 172, 0.22)';
+  ctx.beginPath();
+  ctx.moveTo(topX, topY);
+  ctx.lineTo(rightX, rightY);
+  ctx.lineTo(bottomX, bottomY);
+  ctx.lineTo(leftX, leftY);
+  ctx.closePath();
+  ctx.fill();
+
+  const drawEdgeFence = (x1: number, y1: number, x2: number, y2: number) => {
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 - 15);
+    ctx.lineTo(x2, y2 - 15);
+    ctx.moveTo(x1, y1 - 7);
+    ctx.lineTo(x2, y2 - 7);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 - 16);
+    ctx.lineTo(x2, y2 - 16);
+    ctx.stroke();
+
+    const steps = 6;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(px - 3, py - 21, 6, 21);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - 3, py - 21, 6, 21);
+    }
+  };
+
+  // Back two edges of the 4x4 paddock
+  drawEdgeFence(topX, topY, rightX, rightY);
+  drawEdgeFence(topX, topY, leftX, leftY);
+
+  // Wooden water trough near top corner
+  const tx = (topX + leftX) * 0.5 + 32;
+  const ty = (topY + leftY) * 0.5 + 14;
+  ctx.fillStyle = '#78350f';
+  ctx.beginPath();
+  ctx.roundRect(tx - 24, ty - 10, 48, 16, 4);
+  ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.roundRect(tx - 20, ty - 8, 40, 8, 3);
+  ctx.fill();
+
+  // Golden hay feeder near right corner
+  const hx = (topX + rightX) * 0.5 - 24;
+  const hy = (topY + rightY) * 0.5 + 14;
+  ctx.fillStyle = '#eab308';
+  ctx.beginPath();
+  ctx.roundRect(hx - 18, hy - 14, 36, 16, 5);
+  ctx.fill();
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Sign at top corner
+  drawBuildingSign(ctx, topX, topY - 34, '🐄 PASTURE +25%', '#15803d');
+}
+
+export function drawPastureFrontFence(
+  ctx: CanvasRenderingContext2D,
+  rightX: number,
+  rightY: number,
+  bottomX: number,
+  bottomY: number,
+  leftX: number,
+  leftY: number,
+): void {
+  const drawEdgeFence = (x1: number, y1: number, x2: number, y2: number) => {
+    ctx.strokeStyle = '#92400e';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 - 15);
+    ctx.lineTo(x2, y2 - 15);
+    ctx.moveTo(x1, y1 - 7);
+    ctx.lineTo(x2, y2 - 7);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1 - 16);
+    ctx.lineTo(x2, y2 - 16);
+    ctx.stroke();
+
+    const steps = 6;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(px - 3, py - 21, 6, 21);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px - 3, py - 21, 6, 21);
+    }
+  };
+
+  drawEdgeFence(leftX, leftY, bottomX, bottomY);
+  drawEdgeFence(rightX, rightY, bottomX, bottomY);
+}

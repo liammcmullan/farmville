@@ -4,21 +4,36 @@ import {
   FarmerEntity,
   FloatingText,
   Particle,
+  PlacedStructure,
   QueuedAction,
+  StructureId,
   TileData,
 } from '../types/game';
-import { Camera, gridToWorld, traceTileDiamond } from './iso';
+import { Camera, gridToWorld, HALF_H, HALF_W, traceTileDiamond } from './iso';
 import {
   drawAnimal,
+  drawChickenCoop,
   drawDecor,
   drawFarmer,
   drawMarketStand,
   drawOrchardTree,
+  drawPastureFrontFence,
+  drawPastureGround,
   drawPerimeterFence,
   drawPlantedCrop,
   drawRedBarn,
   drawTileBase,
+  drawWoodenFence,
 } from './sprites';
+
+export interface BuildPreview {
+  type: StructureId;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  valid: boolean;
+}
 
 export interface RenderParams {
   ctx: CanvasRenderingContext2D;
@@ -27,6 +42,8 @@ export interface RenderParams {
   camera: Camera;
   grid: TileData[][];
   animals: AnimalEntity[];
+  structures: PlacedStructure[];
+  buildPreview: BuildPreview | null;
   farmerConfig: FarmerConfig;
   farmer: FarmerEntity;
   hoveredTile: { x: number; y: number } | null;
@@ -44,6 +61,8 @@ export function renderFarmWorld(params: RenderParams): void {
     camera,
     grid,
     animals,
+    structures,
+    buildPreview,
     farmerConfig,
     farmer,
     hoveredTile,
@@ -78,6 +97,36 @@ export function renderFarmWorld(params: RenderParams): void {
 
   // 2. Draw outer perimeter fence (back sides)
   drawPerimeterFence(ctx, worldSize);
+
+  // 2b. Draw pasture paddock floors & back fences before animals/entities
+  for (const st of structures) {
+    if (st.type === 'pasture') {
+      const top = gridToWorld(st.x - 0.5, st.y - 0.5);
+      const right = gridToWorld(st.x + 3.5, st.y - 0.5);
+      const bottom = gridToWorld(st.x + 3.5, st.y + 3.5);
+      const left = gridToWorld(st.x - 0.5, st.y + 3.5);
+      drawPastureGround(ctx, top.x, top.y, right.x, right.y, bottom.x, bottom.y, left.x, left.y);
+    }
+  }
+
+  // 2c. Draw Build placement ghost preview
+  if (buildPreview) {
+    for (let dy = 0; dy < buildPreview.height; dy++) {
+      for (let dx = 0; dx < buildPreview.width; dx++) {
+        const { x: wx, y: wy } = gridToWorld(buildPreview.x + dx, buildPreview.y + dy);
+        traceTileDiamond(ctx, wx, wy, 2);
+        ctx.fillStyle = buildPreview.valid
+          ? 'rgba(74, 222, 128, 0.35)'
+          : 'rgba(239, 68, 68, 0.38)';
+        ctx.fill();
+        ctx.strokeStyle = buildPreview.valid ? '#22c55e' : '#ef4444';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+    }
+  }
+  void HALF_W;
+  void HALF_H;
 
   // 3. Draw queued action tile highlights
   for (let i = 0; i < queue.length; i++) {
@@ -142,6 +191,38 @@ export function renderFarmWorld(params: RenderParams): void {
           draw: () => drawDecor(ctx, d, wx, wy, time),
         });
       }
+    }
+  }
+
+  // Placed structures: fences, chicken coops, and pasture front rails
+  for (const st of structures) {
+    if (st.type === 'fence') {
+      const pos = gridToWorld(st.x, st.y);
+      drawables.push({
+        depth: st.x + st.y + 0.22,
+        draw: () => drawWoodenFence(ctx, pos.x, pos.y),
+      });
+    } else if (st.type === 'coop') {
+      const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
+      const readyEggs = animals.filter(
+        (a) =>
+          a.type === 'chicken' &&
+          a.progress >= 1 &&
+          (a.homeStructureUid === st.uid ||
+            (a.x >= st.x - 2 && a.x <= st.x + 3 && a.y >= st.y - 2 && a.y <= st.y + 3)),
+      ).length;
+      drawables.push({
+        depth: st.x + 0.5 + (st.y + 0.5) + 0.35,
+        draw: () => drawChickenCoop(ctx, pos.x, pos.y, readyEggs, time),
+      });
+    } else if (st.type === 'pasture') {
+      const right = gridToWorld(st.x + 3.5, st.y - 0.5);
+      const bottom = gridToWorld(st.x + 3.5, st.y + 3.5);
+      const left = gridToWorld(st.x - 0.5, st.y + 3.5);
+      drawables.push({
+        depth: st.x + 3.5 + (st.y + 3.5) + 0.1,
+        draw: () => drawPastureFrontFence(ctx, right.x, right.y, bottom.x, bottom.y, left.x, left.y),
+      });
     }
   }
 
