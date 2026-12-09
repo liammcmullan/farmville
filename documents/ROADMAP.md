@@ -100,7 +100,7 @@
 ### v2.7.0 — Golden Hour Lighting, Glowing Lanterns & Farm Stats Log
 - **🌅 Day / Golden Hour / Cozy Dusk Lighting**: Gentle 4-minute ambient lighting cycle with warm sunset tints, dancing twilight fireflies, automatic warm radial light pools around every placed **🏮 Lantern Post**, and a 1-click HUD lighting pill (`☀️ Day / 🌅 Golden Hr / 🌆 Dusk`).
 - **📊 Farm Stats & Achievement Log (`📊 Stats`)**: Lifetime tracker for Profit, Harvests, Crows Shooed, Golden UFO Crops, Orders Delivered, Artisan Crafted, Animals Petted, Lemonades Sipped, and PvP Win/Loss Record — plus **11 unlockable Homestead Achievements** with progress bars.
-- **Main Menu Crows & Town Tailor Makeover Fee**: Animated Pesky Crows flying & perching on the Main Menu card (click to shoo in a puff of feathers!) and a `1,500 🪙` Town Tailor fee for post-creation farmer makeovers.
+- **Main Menu Crows, Boy/Girl Farmer Choice & Town Tailor**: Animated Pesky Crows flying & perching on the Main Menu card (click to shoo in a puff of feathers!), **👨‍🌾 Boy Farmer / 👩‍🌾 Girl Farmer** selector with distinct country outfits in the Farmer Creator, and a `1,500 🪙` Town Tailor fee for post-creation farmer makeovers.
 
 ---
 
