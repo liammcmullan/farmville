@@ -10,6 +10,7 @@ export const CROPS: CropDef[] = [
     seedCost: 10,
     sellPrice: 25,
     growSeconds: 20,
+    witherSeconds: 45,
     xp: 5,
     description: 'Crisp, fast-growing starter vegetable. Perfect for building your farm fortune.',
     accentColor: '#f97316',
@@ -24,6 +25,7 @@ export const CROPS: CropDef[] = [
     seedCost: 25,
     sellPrice: 60,
     growSeconds: 35,
+    witherSeconds: 75,
     xp: 10,
     description: 'Sun-ripened vine tomatoes that fetch a hearty price at the farmstand.',
     accentColor: '#ef4444',
@@ -37,6 +39,7 @@ export const CROPS: CropDef[] = [
     seedCost: 45,
     sellPrice: 105,
     growSeconds: 50,
+    witherSeconds: 105,
     xp: 16,
     description: 'Tall golden stalks swaying in the country breeze.',
     accentColor: '#eab308',
@@ -50,6 +53,7 @@ export const CROPS: CropDef[] = [
     seedCost: 60,
     sellPrice: 145,
     growSeconds: 60,
+    witherSeconds: 125,
     xp: 22,
     description: 'Juicy ruby berries prized by every pie baker in the valley.',
     accentColor: '#e11d48',
@@ -63,6 +67,7 @@ export const CROPS: CropDef[] = [
     seedCost: 90,
     sellPrice: 215,
     growSeconds: 75,
+    witherSeconds: 155,
     xp: 30,
     description: 'Lush bushes bursting with sweet indigo fruit.',
     accentColor: '#4f46e5',
@@ -76,6 +81,7 @@ export const CROPS: CropDef[] = [
     seedCost: 130,
     sellPrice: 310,
     growSeconds: 95,
+    witherSeconds: 195,
     xp: 42,
     description: 'Prize-winning ribbed orange pumpkins on sprawling vines.',
     accentColor: '#ea580c',
@@ -89,6 +95,7 @@ export const CROPS: CropDef[] = [
     seedCost: 180,
     sellPrice: 440,
     growSeconds: 120,
+    witherSeconds: 240,
     xp: 60,
     description: 'The crown jewel of summer fruit — massive harvests and huge profits!',
     accentColor: '#16a34a',
@@ -106,6 +113,21 @@ export const CROP_MAP: Record<CropId, CropDef> = CROPS.reduce(
 export const PLOW_COST = 5;
 export const WATER_SPEED_MULTIPLIER = 1.65;
 
+export function isCropWithered(crop: { cropId: CropId; progress: number; ripeElapsed?: number }): boolean {
+  if (crop.progress < 1) return false;
+  const def = CROP_MAP[crop.cropId];
+  return (crop.ripeElapsed ?? 0) >= def.witherSeconds;
+}
+
+export function getWitherRemainingSeconds(crop: {
+  cropId: CropId;
+  progress: number;
+  ripeElapsed?: number;
+}): number {
+  const def = CROP_MAP[crop.cropId];
+  return Math.max(0, Math.ceil(def.witherSeconds - (crop.ripeElapsed ?? 0)));
+}
+
 export function getGrowthStage(progress: number): 0 | 1 | 2 | 3 {
   if (progress >= 1) return 3;
   if (progress >= 0.62) return 2;
@@ -113,7 +135,8 @@ export function getGrowthStage(progress: number): 0 | 1 | 2 | 3 {
   return 0;
 }
 
-export function getStageLabel(progress: number): string {
+export function getStageLabel(progress: number, withered = false): string {
+  if (withered) return 'Withered';
   if (progress >= 1) return 'Ready to Harvest!';
   if (progress >= 0.62) return 'Growing Strong';
   if (progress >= 0.25) return 'Sprouting';

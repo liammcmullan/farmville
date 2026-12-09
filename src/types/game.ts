@@ -19,6 +19,8 @@ export interface CropDef {
   sellPrice: number;
   /** Growth time in seconds (without watering boost) */
   growSeconds: number;
+  /** Seconds a ripe crop can sit unharvested before withering */
+  witherSeconds: number;
   xp: number;
   description: string;
   accentColor: string;
@@ -45,6 +47,8 @@ export interface PlantedCrop {
   cropId: CropId;
   /** Progress from 0 to 1 */
   progress: number;
+  /** Seconds elapsed while ripe (progress >= 1); withers once >= crop.witherSeconds */
+  ripeElapsed?: number;
   watered: boolean;
   plantedAt: number;
 }

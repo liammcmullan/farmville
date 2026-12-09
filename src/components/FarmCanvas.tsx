@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CROP_MAP,
   getStageLabel,
+  getWitherRemainingSeconds,
+  isCropWithered,
   PLOW_COST,
   WATER_SPEED_MULTIPLIER,
 } from '../data/crops';
@@ -42,6 +44,8 @@ interface HoverTooltipInfo {
   screenY: number;
   cropId: CropId;
   progress: number;
+  ripeElapsed: number;
+  withered: boolean;
   watered: boolean;
 }
 
@@ -192,8 +196,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const farmer = farmerRef.current;
 
       // Resolve smart tool behavior based on tile state
-      let resolved: Exclude<ToolType, 'smart' | 'pan'> | 'walk' = 'walk';
-      if (tool === 'smart') {
+      let resolved: Exclude<ToolType, 'smart' | 'pan'> | 'clear' | 'walk' = 'walk';
+      const cropWithered = Boolean(tile.crop && isCropWithered(tile.crop));
+      if (cropWithered && (tool === 'smart' || tool === 'plow' || tool === 'harvest')) {
+        resolved = 'clear';
+      } else if (tool === 'smart') {
         if (tile.kind === 'plowed' && tile.crop && tile.crop.progress >= 1) {
           resolved = 'harvest';
         } else if (tile.kind === 'plowed' && !tile.crop) {
@@ -208,6 +215,16 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       }
 
       if (resolved === 'walk') return;
+
+      if (resolved === 'clear') {
+        tile.crop = null;
+        farmer.actionAnim = 0.4;
+        sound.playClearWithered();
+        spawnBurst(tile.x, tile.y, '#8c7258', 12);
+        addFloatingText(tile.x, tile.y, '🥀 Cleared withered crop', '#e7d5c0');
+        persistSave();
+        return;
+      }
 
       if (resolved === 'plow') {
         if (tile.kind !== 'grass' || tile.decor === 'tree') {
@@ -245,6 +262,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         tile.crop = {
           cropId: seedId,
           progress: 0,
+          ripeElapsed: 0,
           watered: false,
           plantedAt: Date.now(),
         };
@@ -425,15 +443,22 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       if (keysDown.has('d') || keysDown.has('arrowright')) cameraRef.current.x += panSpeed * dt;
       clampCamera(cameraRef.current);
 
-      // 2. Grow all planted crops
+      // 2. Grow all planted crops & track withering once ripe
       const grid = gridRef.current;
       for (let y = 0; y < WORLD_SIZE; y++) {
         for (let x = 0; x < WORLD_SIZE; x++) {
           const crop = grid[y][x].crop;
-          if (crop && crop.progress < 1) {
+          if (crop) {
             const def = CROP_MAP[crop.cropId];
-            const mult = crop.watered ? WATER_SPEED_MULTIPLIER : 1;
-            crop.progress = Math.min(1, crop.progress + (dt * mult) / def.growSeconds);
+            if (crop.progress < 1) {
+              const mult = crop.watered ? WATER_SPEED_MULTIPLIER : 1;
+              crop.progress = Math.min(1, crop.progress + (dt * mult) / def.growSeconds);
+            } else {
+              const prevElapsed = crop.ripeElapsed ?? 0;
+              if (prevElapsed < def.witherSeconds) {
+                crop.ripeElapsed = Math.min(def.witherSeconds, prevElapsed + dt);
+              }
+            }
           }
         }
       }
@@ -541,13 +566,16 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         if (h) {
           const tile = gridRef.current[h.y]?.[h.x];
           if (tile?.crop) {
+            const c = tile.crop;
             setTooltip((prev) =>
               prev
                 ? {
                     ...prev,
-                    cropId: tile.crop!.cropId,
-                    progress: tile.crop!.progress,
-                    watered: tile.crop!.watered,
+                    cropId: c.cropId,
+                    progress: c.progress,
+                    ripeElapsed: c.ripeElapsed ?? 0,
+                    withered: isCropWithered(c),
+                    watered: c.watered,
                   }
                 : null,
             );
@@ -622,6 +650,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           screenY: Math.max(76, e.clientY - 12),
           cropId: tile.crop.cropId,
           progress: tile.crop.progress,
+          ripeElapsed: tile.crop.ripeElapsed ?? 0,
+          withered: isCropWithered(tile.crop),
           watered: tile.crop.watered,
         });
       } else {
@@ -704,6 +734,18 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         )
       : 0;
 
+  const witherRemainingSec =
+    tooltip && tooltipCrop && tooltip.progress >= 1 && !tooltip.withered
+      ? getWitherRemainingSeconds({
+          cropId: tooltip.cropId,
+          progress: tooltip.progress,
+          ripeElapsed: tooltip.ripeElapsed,
+        })
+      : 0;
+  const wiltingSoon =
+    Boolean(tooltip && tooltipCrop && tooltip.progress >= 1 && !tooltip.withered) &&
+    (tooltip?.ripeElapsed ?? 0) / (tooltipCrop?.witherSeconds ?? 1) >= 0.65;
+
   return (
     <div className="game-shell">
       <canvas
@@ -759,26 +801,66 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       {tooltip && tooltipCrop && (
         <div
           className="plot-tooltip"
-          style={{ left: tooltip.screenX, top: tooltip.screenY }}
+          style={{
+            left: tooltip.screenX,
+            top: tooltip.screenY,
+            borderColor: tooltip.withered ? '#a89078' : wiltingSoon ? '#ef4444' : 'var(--gold)',
+          }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong>
-              {tooltipCrop.emoji} {tooltipCrop.name}
+              {tooltip.withered ? '🥀' : tooltipCrop.emoji} {tooltipCrop.name}
             </strong>
-            <span style={{ color: '#fde047', fontWeight: 800 }}>
-              {Math.round(tooltip.progress * 100)}%
+            <span
+              style={{
+                color: tooltip.withered ? '#d6c4b0' : wiltingSoon ? '#fca5a5' : '#fde047',
+                fontWeight: 800,
+              }}
+            >
+              {tooltip.withered ? 'Withered' : `${Math.round(tooltip.progress * 100)}%`}
             </span>
           </div>
           <div className="progress-track">
             <div
               className="progress-fill"
-              style={{ width: `${Math.min(100, Math.round(tooltip.progress * 100))}%` }}
+              style={{
+                width: `${tooltip.withered ? 100 : Math.min(100, Math.round(tooltip.progress * 100))}%`,
+                background: tooltip.withered
+                  ? '#78716c'
+                  : wiltingSoon
+                    ? 'linear-gradient(90deg, #f97316, #ef4444)'
+                    : undefined,
+              }}
             />
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#fef3c7' }}>
-            <span>{getStageLabel(tooltip.progress)}</span>
-            <span>{tooltip.progress >= 1 ? 'Click to Harvest!' : `${remainingSec}s left`}</span>
+            <span>{getStageLabel(tooltip.progress, tooltip.withered)}</span>
+            <span>
+              {tooltip.withered
+                ? 'Click to clear'
+                : tooltip.progress >= 1
+                  ? 'Click to Harvest!'
+                  : `${remainingSec}s left`}
+            </span>
           </div>
+          {tooltip.withered && (
+            <div style={{ fontSize: 10, color: '#d6c4b0', marginTop: 3 }}>
+              Left unharvested too long — clear to replant
+            </div>
+          )}
+          {!tooltip.withered && tooltip.progress >= 1 && (
+            <div
+              style={{
+                fontSize: 10,
+                color: wiltingSoon ? '#fca5a5' : '#fde68a',
+                marginTop: 3,
+                fontWeight: 700,
+              }}
+            >
+              {wiltingSoon ? '⚠️ Wilting soon! ' : '⏳ '}
+              Withers in {witherRemainingSec}s
+            </div>
+          )}
           {tooltip.watered && tooltip.progress < 1 && (
             <div style={{ fontSize: 10, color: '#7dd3fc', marginTop: 3 }}>
               💧 Watered (1.65× growth speed)

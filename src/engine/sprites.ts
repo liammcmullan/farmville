@@ -1,4 +1,4 @@
-import { getGrowthStage } from '../data/crops';
+import { CROP_MAP, getGrowthStage, isCropWithered } from '../data/crops';
 import { CropId, FarmerConfig, FarmerEntity, PlantedCrop, TileData } from '../types/game';
 import { HALF_H, HALF_W, traceTileDiamond } from './iso';
 
@@ -60,12 +60,13 @@ export function drawTileBase(
   ctx.stroke();
 
   if (tile.kind === 'plowed') {
-    const isWatered = Boolean(tile.crop?.watered);
+    const isWithered = Boolean(tile.crop && isCropWithered(tile.crop));
+    const isWatered = Boolean(tile.crop?.watered) && !isWithered;
     // Raised soil diamond inset slightly from grass edge
     traceTileDiamond(ctx, cx, cy, 5);
-    ctx.fillStyle = isWatered ? '#5a361d' : '#7c4d29';
+    ctx.fillStyle = isWithered ? '#6b5b4b' : isWatered ? '#5a361d' : '#7c4d29';
     ctx.fill();
-    ctx.strokeStyle = isWatered ? '#3f2412' : '#5e371b';
+    ctx.strokeStyle = isWithered ? '#4a3d31' : isWatered ? '#3f2412' : '#5e371b';
     ctx.lineWidth = 2;
     ctx.stroke();
 
@@ -371,7 +372,7 @@ function drawBuildingSign(
   ctx.restore();
 }
 
-/** Draw all 4 plant growth stages for every vegetable & fruit */
+/** Draw all 4 plant growth stages (plus withered state) for every vegetable & fruit */
 export function drawPlantedCrop(
   ctx: CanvasRenderingContext2D,
   crop: PlantedCrop,
@@ -379,6 +380,11 @@ export function drawPlantedCrop(
   cy: number,
   time: number,
 ): void {
+  if (isCropWithered(crop)) {
+    drawWitheredCrop(ctx, cx, cy);
+    return;
+  }
+
   const stage = getGrowthStage(crop.progress);
   const sway = Math.sin(time * 2.8 + cx * 0.04 + cy * 0.03) * (stage === 3 ? 2.4 : 1.3);
 
@@ -436,16 +442,94 @@ export function drawPlantedCrop(
   const ripe = stage === 3;
   drawCropSpecific(ctx, crop.cropId, ripe, cx, cy, sway, time);
 
-  // Golden ready-to-harvest sparkle badge on ripe crops
+  // Golden ready-to-harvest sparkle badge on ripe crops (or amber warning when close to withering)
   if (ripe) {
-    const pulse = 0.75 + Math.sin(time * 5 + cx) * 0.25;
+    const def = CROP_MAP[crop.cropId];
+    const witherRatio = (crop.ripeElapsed ?? 0) / def.witherSeconds;
+    const wiltingSoon = witherRatio >= 0.65;
+    const pulse = 0.75 + Math.sin(time * (wiltingSoon ? 9 : 5) + cx) * 0.25;
     const bounce = Math.sin(time * 4 + cx * 0.1) * 3;
     ctx.save();
     ctx.globalAlpha = pulse;
-    drawStar(ctx, cx + 18, cy - 30 + bounce, 6, 3, '#fde047');
-    drawStar(ctx, cx - 18, cy - 22 - bounce * 0.6, 4.5, 2.2, '#ffffff');
+    if (wiltingSoon) {
+      // Warning badge above crop
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 34 + bounce, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 12px "Fredoka", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', cx, cy - 33.5 + bounce);
+    } else {
+      drawStar(ctx, cx + 18, cy - 30 + bounce, 6, 3, '#fde047');
+      drawStar(ctx, cx - 18, cy - 22 - bounce * 0.6, 4.5, 2.2, '#ffffff');
+    }
     ctx.restore();
   }
+}
+
+function drawWitheredCrop(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
+  // Cracked dry soil accents
+  ctx.strokeStyle = 'rgba(42, 30, 20, 0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 18, cy + 4);
+  ctx.lineTo(cx - 8, cy + 1);
+  ctx.lineTo(cx - 4, cy + 7);
+  ctx.moveTo(cx + 6, cy - 5);
+  ctx.lineTo(cx + 14, cy - 2);
+  ctx.lineTo(cx + 18, cy - 6);
+  ctx.stroke();
+
+  // Drooping dead brown/gray stalks & shriveled leaves
+  const clumps = [
+    [-15, 0],
+    [1, -7],
+    [15, 1],
+    [-5, 8],
+    [9, 6],
+  ];
+  for (const [dx, dy] of clumps) {
+    const x = cx + dx;
+    const y = cy + dy;
+    ctx.strokeStyle = '#6b533b';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x, y + 2);
+    ctx.quadraticCurveTo(x - 4, y - 10, x - 9, y - 3);
+    ctx.moveTo(x, y + 2);
+    ctx.quadraticCurveTo(x + 5, y - 9, x + 9, y - 2);
+    ctx.stroke();
+
+    // Shriveled dry leaves
+    ctx.fillStyle = '#8c7258';
+    ctx.beginPath();
+    ctx.ellipse(x - 9, y - 2, 3.8, 1.8, 0.6, 0, Math.PI * 2);
+    ctx.ellipse(x + 9, y - 1, 3.8, 1.8, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle grey withered icon pill
+  ctx.fillStyle = 'rgba(44, 30, 20, 0.72)';
+  ctx.beginPath();
+  ctx.arc(cx, cy - 22, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#a89078';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.strokeStyle = '#e7d5c0';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 3.5, cy - 25.5);
+  ctx.lineTo(cx + 3.5, cy - 18.5);
+  ctx.moveTo(cx + 3.5, cy - 25.5);
+  ctx.lineTo(cx - 3.5, cy - 18.5);
+  ctx.stroke();
 }
 
 function drawCropSpecific(

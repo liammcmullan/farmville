@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { getGrowthStage } from '../data/crops';
+import { getGrowthStage, isCropWithered } from '../data/crops';
 import { Camera, gridToWorld } from '../engine/iso';
 import { WORLD_SIZE } from '../state/storage';
 import { FarmerEntity, TileData } from '../types/game';
@@ -50,8 +50,12 @@ export const Minimap: React.FC<MinimapProps> = ({
               else if (t.kind === 'plowed') {
                 color = '#7c4d29';
                 if (t.crop) {
-                  const st = getGrowthStage(t.crop.progress);
-                  color = st === 3 ? '#facc15' : '#22c55e';
+                  if (isCropWithered(t.crop)) {
+                    color = '#78716c';
+                  } else {
+                    const st = getGrowthStage(t.crop.progress);
+                    color = st === 3 ? '#facc15' : '#22c55e';
+                  }
                 }
               } else if (t.decor === 'tree') {
                 color = '#166534';

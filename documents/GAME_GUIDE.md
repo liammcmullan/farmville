@@ -11,19 +11,20 @@
 
 ## Crop Catalog
 
-| Crop | Category | Seed Cost | Base Grow Time | Sell Price | Net Profit | XP |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Carrot** *(Starter)* | Vegetable | 10 🪙 | 20s | 25 🪙 | +15 🪙 | 5 |
-| **Tomato** | Vegetable | 25 🪙 | 35s | 60 🪙 | +35 🪙 | 10 |
-| **Sweet Corn** | Vegetable | 45 🪙 | 50s | 105 🪙 | +60 🪙 | 16 |
-| **Strawberry** | Fruit | 60 🪙 | 60s | 145 🪙 | +85 🪙 | 22 |
-| **Blueberry** | Fruit | 90 🪙 | 75s | 215 🪙 | +125 🪙 | 30 |
-| **Pumpkin** | Vegetable | 130 🪙 | 95s | 310 🪙 | +180 🪙 | 42 |
-| **Watermelon** | Fruit | 180 🪙 | 120s | 440 🪙 | +260 🪙 | 60 |
+| Crop | Category | Seed Cost | Base Grow Time | Wither Window | Sell Price | Net Profit | XP |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Carrot** *(Starter)* | Vegetable | 10 🪙 | 20s | 45s | 25 🪙 | +15 🪙 | 5 |
+| **Tomato** | Vegetable | 25 🪙 | 35s | 75s | 60 🪙 | +35 🪙 | 10 |
+| **Sweet Corn** | Vegetable | 45 🪙 | 50s | 105s | 105 🪙 | +60 🪙 | 16 |
+| **Strawberry** | Fruit | 60 🪙 | 60s | 125s | 145 🪙 | +85 🪙 | 22 |
+| **Blueberry** | Fruit | 90 🪙 | 75s | 155s | 215 🪙 | +125 🪙 | 30 |
+| **Pumpkin** | Vegetable | 130 🪙 | 95s | 195s | 310 🪙 | +180 🪙 | 42 |
+| **Watermelon** | Fruit | 180 🪙 | 120s | 240s | 440 🪙 | +260 🪙 | 60 |
 
-## Growth Stages
-Every planted crop progresses through 4 visual stages:
+## Growth Stages & Withering
+Every planted crop progresses through 4 visual stages — plus a classic **Withered** state if left unharvested too long:
 1. **Planted Seeds** (0%–24%): Seeded soil mounds.
 2. **Sprouting** (25%–61%): Twin green cotyledon shoots.
 3. **Growing Strong** (62%–99%): Crop-specific foliage, stalks, or vines.
-4. **Ready to Harvest** (100%): Full ripe produce with golden sparkles.
+4. **Ready to Harvest** (100%): Full ripe produce with golden sparkles. A red `!` warning badge pulses when 65% of the wither window has elapsed.
+5. **Withered**: If not harvested before the wither window expires, the crop dries out into brown drooping stalks on cracked soil. Click a withered plot (with Multi-Tool, Plow, or Harvest) to clear it for free and prepare the soil for replanting.

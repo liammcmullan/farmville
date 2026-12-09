@@ -158,15 +158,32 @@ export function loadGameState(): GameSaveState | null {
     const parsed = JSON.parse(raw) as GameSaveState;
     if (!parsed || !parsed.farmer) return null;
 
-    // Catch up crop growth for elapsed offline time
+    // Catch up crop growth and withering for elapsed offline time
     const elapsedSec = Math.max(0, (Date.now() - (parsed.savedAt || Date.now())) / 1000);
     if (elapsedSec > 0 && Array.isArray(parsed.tiles)) {
       for (const tile of parsed.tiles) {
-        if (tile.crop && tile.crop.progress < 1) {
+        if (tile.crop) {
           const def = CROP_MAP[tile.crop.cropId];
           if (def) {
-            const mult = tile.crop.watered ? WATER_SPEED_MULTIPLIER : 1;
-            tile.crop.progress = Math.min(1, tile.crop.progress + (elapsedSec * mult) / def.growSeconds);
+            if (tile.crop.progress < 1) {
+              const mult = tile.crop.watered ? WATER_SPEED_MULTIPLIER : 1;
+              const secToRipe = ((1 - tile.crop.progress) * def.growSeconds) / mult;
+              if (elapsedSec >= secToRipe) {
+                tile.crop.progress = 1;
+                const leftover = elapsedSec - secToRipe;
+                tile.crop.ripeElapsed = Math.min(
+                  def.witherSeconds,
+                  (tile.crop.ripeElapsed ?? 0) + leftover,
+                );
+              } else {
+                tile.crop.progress = Math.min(1, tile.crop.progress + (elapsedSec * mult) / def.growSeconds);
+              }
+            } else {
+              tile.crop.ripeElapsed = Math.min(
+                def.witherSeconds,
+                (tile.crop.ripeElapsed ?? 0) + elapsedSec,
+              );
+            }
           }
         }
       }

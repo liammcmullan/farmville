@@ -81,6 +81,11 @@ class SoundEngine {
   playError() {
     this.playTone(220, 150, 0.14, 'sawtooth', 0.07);
   }
+
+  playClearWithered() {
+    this.playTone(190, 110, 0.11, 'triangle', 0.11);
+    this.playTone(140, 80, 0.12, 'sine', 0.09, 0.05);
+  }
 }
 
 export const sound = new SoundEngine();
