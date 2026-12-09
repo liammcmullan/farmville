@@ -13,13 +13,13 @@
 
 | Crop | Category | Seed Cost | Base Grow Time | Wither Window | Sell Price | Net Profit | XP |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Carrot** *(Starter)* | Vegetable | 10 🪙 | 20s | 45s | 25 🪙 | +15 🪙 | 5 |
-| **Tomato** | Vegetable | 25 🪙 | 35s | 75s | 60 🪙 | +35 🪙 | 10 |
-| **Sweet Corn** | Vegetable | 45 🪙 | 50s | 105s | 105 🪙 | +60 🪙 | 16 |
-| **Strawberry** | Fruit | 60 🪙 | 60s | 125s | 145 🪙 | +85 🪙 | 22 |
-| **Blueberry** | Fruit | 90 🪙 | 75s | 155s | 215 🪙 | +125 🪙 | 30 |
-| **Pumpkin** | Vegetable | 130 🪙 | 95s | 195s | 310 🪙 | +180 🪙 | 42 |
-| **Watermelon** | Fruit | 180 🪙 | 120s | 240s | 440 🪙 | +260 🪙 | 60 |
+| **Carrot** *(Starter)* | Vegetable | 10 🪙 | 1m | 5m | 25 🪙 | +15 🪙 | 5 |
+| **Tomato** | Vegetable | 25 🪙 | 1m 45s | 7m | 60 🪙 | +35 🪙 | 10 |
+| **Sweet Corn** | Vegetable | 45 🪙 | 2m 30s | 9m | 105 🪙 | +60 🪙 | 16 |
+| **Strawberry** | Fruit | 60 🪙 | 3m | 10m | 145 🪙 | +85 🪙 | 22 |
+| **Blueberry** | Fruit | 90 🪙 | 4m | 12m | 215 🪙 | +125 🪙 | 30 |
+| **Pumpkin** | Vegetable | 130 🪙 | 5m | 15m | 310 🪙 | +180 🪙 | 42 |
+| **Watermelon** | Fruit | 180 🪙 | 6m | 18m | 440 🪙 | +260 🪙 | 60 |
 
 ## Growth Stages & Withering
 Every planted crop progresses through 4 visual stages — plus a classic **Withered** state if left unharvested too long:

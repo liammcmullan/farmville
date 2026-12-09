@@ -76,8 +76,8 @@ export function generateTownOrder(
 
   const rewardCoins = Math.round(baseValue * 1.55);
   const rewardXp = Math.max(15, totalItems * 8);
-  // Generous 2.5 to 4.5 minute timer so players can strategically plant & water to meet deadlines
-  const durationSec = 150 + Math.floor(Math.random() * 120);
+  // Generous 4 to 7 minute timer to match relaxed crop growth
+  const durationSec = 240 + Math.floor(Math.random() * 180);
 
   return {
     id: ++nextOrderSeed,

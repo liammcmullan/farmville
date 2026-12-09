@@ -96,6 +96,14 @@ type HoverTooltipInfo =
       progress: number;
     };
 
+function formatDuration(sec: number): string {
+  const s = Math.max(0, Math.ceil(sec));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return rem === 0 ? `${m}m` : `${m}m ${rem}s`;
+}
+
 function isOpenGrass(grid: TileData[][], x: number, y: number): boolean {
   const t = grid[y]?.[x];
   return Boolean(t && t.kind === 'grass' && !t.decor && !t.tree);
@@ -1850,14 +1858,29 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         return;
       }
 
-      if (clickedSt?.type === 'coop' && animal.type === 'chicken') {
-        const destX = Math.min(WORLD_SIZE - 1, clickedSt.x + 2);
-        const destY = Math.min(WORLD_SIZE - 1, clickedSt.y + 1);
+      // Make clicking on or right next to a Chicken Coop assign a herded Chicken effortlessly
+      const nearbyCoop =
+        animal.type === 'chicken'
+          ? clickedSt?.type === 'coop'
+            ? clickedSt
+            : structuresRef.current.find(
+                (s) =>
+                  s.type === 'coop' &&
+                  gx >= s.x - 1 &&
+                  gx <= s.x + 2 &&
+                  gy >= s.y - 1 &&
+                  gy <= s.y + 2,
+              )
+          : undefined;
+
+      if (nearbyCoop && animal.type === 'chicken') {
+        const destX = Math.min(WORLD_SIZE - 1, nearbyCoop.x + 2);
+        const destY = Math.min(WORLD_SIZE - 1, nearbyCoop.y + 1);
         animal.x = destX;
         animal.y = destY;
         animal.targetX = destX;
         animal.targetY = destY;
-        animal.homeStructureUid = clickedSt.uid;
+        animal.homeStructureUid = nearbyCoop.uid;
         setHerdingAnimalUid(null);
         sound.playHarvest();
         spawnBurst(destX, destY, '#facc15', 12);
@@ -2115,7 +2138,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
               ? 'Click to clear'
               : tooltip.progress >= 1
                 ? 'Click to Harvest!'
-                : `${remainingSec}s left`}
+                : `${formatDuration(remainingSec)} left`}
           </span>
         </div>
         {tooltip.withered && (
@@ -2134,7 +2157,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           >
             {tooltip.protectedByScarecrow
               ? '🛡️ Protected by Scarecrow (no withering!)'
-              : `${wiltingSoon ? '⚠️ Wilting soon! ' : '⏳ '}Withers in ${witherRemainingSec}s`}
+              : `${wiltingSoon ? '⚠️ Wilting soon! ' : '⏳ '}Withers in ${formatDuration(witherRemainingSec)}`}
           </div>
         )}
         {tooltip.watered && tooltip.progress < 1 && (

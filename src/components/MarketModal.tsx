@@ -321,7 +321,12 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                         borderRadius: 10,
                       }}
                     >
-                      <span>⏱ {crop.growSeconds}s</span>
+                      <span>
+                        ⏱{' '}
+                        {crop.growSeconds >= 60
+                          ? `${Math.floor(crop.growSeconds / 60)}m${crop.growSeconds % 60 ? ` ${crop.growSeconds % 60}s` : ''}`
+                          : `${crop.growSeconds}s`}
+                      </span>
                       <span>💰 Sells {crop.sellPrice}🪙</span>
                       <span style={{ color: '#15803d' }}>+{profit}🪙 profit</span>
                     </div>
