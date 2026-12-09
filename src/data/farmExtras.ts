@@ -216,6 +216,39 @@ export const ARTISAN_RECIPES: ArtisanRecipe[] = [
     sellPrice: 660,
     xp: 45,
   },
+  {
+    id: 'wool_scarf',
+    building: 'loom',
+    name: 'Cozy Wool Scarf',
+    emoji: '🧣',
+    ingredients: [{ itemType: 'good', id: 'wool', qty: 2 }],
+    craftSeconds: 28,
+    sellPrice: 290,
+    xp: 24,
+  },
+  {
+    id: 'country_quilt',
+    building: 'loom',
+    name: 'Country Quilt',
+    emoji: '🛏️',
+    ingredients: [{ itemType: 'good', id: 'wool', qty: 3 }],
+    craftSeconds: 40,
+    sellPrice: 480,
+    xp: 36,
+  },
+  {
+    id: 'berry_sweater',
+    building: 'loom',
+    name: 'Berry-Dyed Sweater',
+    emoji: '🧥',
+    ingredients: [
+      { itemType: 'good', id: 'wool', qty: 2 },
+      { itemType: 'crop', id: 'blueberry', qty: 1 },
+    ],
+    craftSeconds: 45,
+    sellPrice: 620,
+    xp: 46,
+  },
 ];
 
 export const RECIPE_MAP: Record<RecipeId, ArtisanRecipe> = ARTISAN_RECIPES.reduce(
@@ -358,6 +391,16 @@ export const STRUCTURES: StructureDef[] = [
     description: 'Presses Apples, Blueberries & Cherries into Apple Cider (240 🪙), Jam (640 🪙), and Preserves (660 🪙)!',
   },
   {
+    id: 'loom',
+    name: 'Wool Loom Workshop',
+    emoji: '🧶',
+    cost: 580,
+    width: 2,
+    height: 2,
+    boostLabel: 'Artisan Wool Weaving',
+    description: 'Weaves Soft Wool into Cozy Scarves (290 🪙), Country Quilts (480 🪙), and Berry-Dyed Sweaters (620 🪙)!',
+  },
+  {
     id: 'cobble_path',
     name: 'Cobblestone Path',
     emoji: '🪨',
@@ -447,6 +490,7 @@ export function createEmptyStructuresBag(): Record<StructureId, number> {
     creamery: 0,
     bakery: 0,
     press: 0,
+    loom: 0,
     cobble_path: 0,
     flowerbed: 0,
     bench: 0,
@@ -473,5 +517,8 @@ export function createEmptyGoods(): Record<GoodId, number> {
     apple_cider: 0,
     blueberry_jam: 0,
     cherry_preserves: 0,
+    wool_scarf: 0,
+    country_quilt: 0,
+    berry_sweater: 0,
   };
 }

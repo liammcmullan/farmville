@@ -86,7 +86,12 @@ export const Minimap: React.FC<MinimapProps> = ({
             } else if (st.type === 'scarecrow') {
               ctx.fillStyle = '#facc15';
               ctx.fillRect(st.x * cell, st.y * cell, cell, cell);
-            } else if (st.type === 'creamery' || st.type === 'bakery' || st.type === 'press') {
+            } else if (
+              st.type === 'creamery' ||
+              st.type === 'bakery' ||
+              st.type === 'press' ||
+              st.type === 'loom'
+            ) {
               ctx.fillStyle = st.crafting && st.crafting.progress >= 1 ? '#fde047' : '#a855f7';
               ctx.fillRect(st.x * cell, st.y * cell, cell * 2, cell * 2);
             } else if (st.type === 'cobble_path') {

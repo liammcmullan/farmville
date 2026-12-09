@@ -744,7 +744,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 },
                 {
                   title: '🧀 Artisan Crafting Buildings',
-                  ids: ['creamery', 'bakery', 'press'] as StructureId[],
+                  ids: ['creamery', 'bakery', 'press', 'loom'] as StructureId[],
                 },
                 {
                   title: '🌸 Village Landmarks & Decorations',

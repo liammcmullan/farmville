@@ -119,7 +119,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   type BuildCategory = 'pens' | 'gear' | 'artisan' | 'decor';
   const getCategoryForStructure = (id: StructureId): BuildCategory => {
     if (id === 'sprinkler' || id === 'scarecrow') return 'gear';
-    if (id === 'creamery' || id === 'bakery' || id === 'press') return 'artisan';
+    if (id === 'creamery' || id === 'bakery' || id === 'press' || id === 'loom') return 'artisan';
     if (
       id === 'cobble_path' ||
       id === 'flowerbed' ||
@@ -142,7 +142,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   const buildGroups: Record<BuildCategory, { label: string; ids: StructureId[] }> = {
     pens: { label: '🐾 Pens & Fences', ids: ['fence', 'gate', 'coop', 'pasture'] },
     gear: { label: '⚙️ Gear', ids: ['sprinkler', 'scarecrow'] },
-    artisan: { label: '🧀 Artisan', ids: ['creamery', 'bakery', 'press'] },
+    artisan: { label: '🧀 Artisan', ids: ['creamery', 'bakery', 'press', 'loom'] },
     decor: {
       label: '🌸 Village',
       ids: ['cobble_path', 'flowerbed', 'bench', 'lantern', 'silo', 'windmill'],

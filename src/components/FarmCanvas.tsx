@@ -1227,7 +1227,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       }
     }
     for (const st of structuresRef.current) {
-      if (st.type === 'creamery' || st.type === 'bakery' || st.type === 'press') {
+      if (
+        st.type === 'creamery' ||
+        st.type === 'bakery' ||
+        st.type === 'press' ||
+        st.type === 'loom'
+      ) {
         for (const r of ARTISAN_RECIPES) {
           if (r.building === st.type) pool.add(r.id as GoodId);
         }
@@ -2569,7 +2574,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       clickedStructure &&
       (clickedStructure.type === 'creamery' ||
         clickedStructure.type === 'bakery' ||
-        clickedStructure.type === 'press')
+        clickedStructure.type === 'press' ||
+        clickedStructure.type === 'loom')
     ) {
       if (clickedStructure.crafting && clickedStructure.crafting.progress >= 1) {
         handleCollectCraft(clickedStructure.uid);

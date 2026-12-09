@@ -1979,7 +1979,9 @@ export function drawArtisanBuilding(
       ? { left: '#e2e8f0', right: '#f8fafc', roof: '#2563eb', trim: '#1e3a8a', badge: '🧀 CREAMERY', badgeBg: '#ca8a04' }
       : type === 'bakery'
         ? { left: '#c2410c', right: '#ea580c', roof: '#7c2d12', trim: '#fef3c7', badge: '🥧 BAKERY', badgeBg: '#b91c1c' }
-        : { left: '#a16207', right: '#ca8a04', roof: '#15803d', trim: '#fef08a', badge: '🍯 CIDER PRESS', badgeBg: '#15803d' };
+        : type === 'loom'
+          ? { left: '#f5d0fe', right: '#fae8ff', roof: '#7e22ce', trim: '#fde047', badge: '🧶 WOOL LOOM', badgeBg: '#7e22ce' }
+          : { left: '#a16207', right: '#ca8a04', roof: '#15803d', trim: '#fef08a', badge: '🍯 CIDER PRESS', badgeBg: '#15803d' };
 
   // Left wall
   ctx.fillStyle = palette.left;

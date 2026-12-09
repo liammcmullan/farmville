@@ -325,7 +325,12 @@ export function renderFarmWorld(params: RenderParams): void {
         depth: st.x + st.y + 0.26,
         draw: () => drawScarecrow(ctx, pos.x, pos.y, time),
       });
-    } else if (st.type === 'creamery' || st.type === 'bakery' || st.type === 'press') {
+    } else if (
+      st.type === 'creamery' ||
+      st.type === 'bakery' ||
+      st.type === 'press' ||
+      st.type === 'loom'
+    ) {
       const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
       const bType = st.type;
       const job = st.crafting;

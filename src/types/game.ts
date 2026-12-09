@@ -26,9 +26,12 @@ export type GoodId =
   | 'pumpkin_pie'
   | 'apple_cider'
   | 'blueberry_jam'
-  | 'cherry_preserves';
+  | 'cherry_preserves'
+  | 'wool_scarf'
+  | 'country_quilt'
+  | 'berry_sweater';
 
-export type ArtisanBuildingId = 'creamery' | 'bakery' | 'press';
+export type ArtisanBuildingId = 'creamery' | 'bakery' | 'press' | 'loom';
 
 export type DecorStructureId =
   | 'cobble_path'
@@ -56,7 +59,10 @@ export type RecipeId =
   | 'pumpkin_pie'
   | 'apple_cider'
   | 'blueberry_jam'
-  | 'cherry_preserves';
+  | 'cherry_preserves'
+  | 'wool_scarf'
+  | 'country_quilt'
+  | 'berry_sweater';
 
 export interface RecipeIngredient {
   itemType: 'crop' | 'good';
