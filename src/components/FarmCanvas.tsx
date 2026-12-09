@@ -2382,12 +2382,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           const done = queueRef.current.shift()!;
           performTileAction(done);
         } else if ((farmer.stamina ?? MAX_STAMINA) < MAX_STAMINA) {
-          // Recover stamina while standing still — 2× faster next to a Country Bench!
-          const nearBench = structures.some(
-            (s) => s.type === 'bench' && Math.hypot(s.x - farmer.x, s.y - farmer.y) <= 3.5,
+          // No passive stamina regen! Farmer only rests by sitting right next to a Country Bench, sipping Lemonade, or taking a forced breather at 0%
+          const sittingAtBench = structures.some(
+            (s) => s.type === 'bench' && Math.hypot(s.x - farmer.x, s.y - farmer.y) <= 1.8,
           );
-          const regenRate = nearBench ? 16 : 8;
-          farmer.stamina = Math.min(MAX_STAMINA, (farmer.stamina ?? MAX_STAMINA) + regenRate * dt);
+          if (sittingAtBench) {
+            farmer.stamina = Math.min(MAX_STAMINA, (farmer.stamina ?? MAX_STAMINA) + 5 * dt);
+          }
         }
       }
 

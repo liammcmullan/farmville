@@ -201,7 +201,7 @@ export const GameHud: React.FC<GameHudProps> = ({
               gap: 8,
               padding: '4px 8px 4px 10px',
             }}
-            title="Farmer Stamina — Dashing & chores use energy. Stand still (2× faster near a 🪑 Country Bench) or sip 🍋 Lemonade (L key)!"
+            title="Farmer Stamina — Your farmer tires as they work! Sip 🍋 Lemonade (L key), sit right beside a 🪑 Country Bench to rest, or catch your breath at 0%."
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 68 }}>
               <div
