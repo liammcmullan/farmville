@@ -63,6 +63,10 @@
 - **🗺️ Buy Land Expansions**: Grow any existing saved farm step-by-step (`24 → 36 → 48 → 64 → 96 → 128`) from the Build Market while keeping all crops, animals, coops, fences, and artisan buildings intact.
 - **Screen-Corner Grid Culling & Navigation**: Projects viewport corners into grid bounds for locked 60 FPS on `128×128` maps, plus winding meadow creeks with cobblestone bridges (`48×48+`), `0.25×` wide zoom-out, `Shift + WASD` fast pan, and click-and-drag Minimap panning.
 
+### v2.2.0 — Cross-Device HomeLab Save Sync
+- **☁️ Automatic DevBox 3 Save Sync**: Added atomic file-backed REST endpoints (`GET/PUT/DELETE /api/saves/:slotId`) to `farmville-server` (proxied at `/api` via Vite) so all 4 Save Slots automatically sync across Safari, Mac, iPad, and phone (with bi-directional timestamp resolution and local offline fallback).
+- **Save Slots Sync Bar**: Displays live HomeLab Sync status plus a manual **🔄 Sync Now** button in the Save Slots modal.
+
 ---
 
 ## Upcoming Planned Features
@@ -74,7 +78,6 @@
   - 🔥 **Heatwaves**: `+30%` faster growth, but unprotected ripe crops wither twice as fast.
 - **Rotating Seasons** (Spring / Summer / Autumn) with warm visual meadow shifts and `+35%` seasonal crop price bonuses.
 
-### Milestone 4 — Cross-Device HomeLab Save Sync & Polish
-- **DevBox 3 Backend Sync**: Lightweight Node + SQLite API on `devbox3` so your farm automatically syncs across MacBook, iPad, and phone.
+### Milestone 4 — Homestead Decorations & Polish
 - **Homestead Decorations**: Placeable Windmills, Silos, Cobblestone Paths, Flowerbeds, and Benches.
 - **Expanded Soundtrack**: Wire additional Suno tracks from `documents/music.md` into the rotating playlist.

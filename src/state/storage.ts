@@ -377,12 +377,20 @@ export function loadSlotState(slotId: number): GameSaveState | null {
 }
 
 export function saveSlotState(slotId: number, state: GameSaveState): void {
+  const stamped: GameSaveState = { ...state, savedAt: Date.now() };
   try {
-    const payload = JSON.stringify({ ...state, savedAt: Date.now() });
-    localStorage.setItem(`${SLOT_KEY_PREFIX}${slotId}`, payload);
+    localStorage.setItem(`${SLOT_KEY_PREFIX}${slotId}`, JSON.stringify(stamped));
     setActiveSlotId(slotId);
   } catch {
     // Ignore storage quota errors
+  }
+  // Background HomeLab cloud sync to devbox3
+  if (typeof fetch !== 'undefined') {
+    fetch(`/api/saves/${slotId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(stamped),
+    }).catch(() => {});
   }
 }
 
@@ -391,6 +399,75 @@ export function deleteSlotState(slotId: number): void {
     localStorage.removeItem(`${SLOT_KEY_PREFIX}${slotId}`);
   } catch {
     // ignore
+  }
+  if (typeof fetch !== 'undefined') {
+    fetch(`/api/saves/${slotId}`, { method: 'DELETE' }).catch(() => {});
+  }
+}
+
+/**
+ * Bi-directional HomeLab sync across devices:
+ * - Pulls any newer slot from devbox3 into localStorage
+ * - Pushes any newer local slot up to devbox3
+ */
+export async function syncAllSlotsFromServer(): Promise<{
+  ok: boolean;
+  pulledSlots: number[];
+  pushedSlots: number[];
+}> {
+  migrateLegacySaveIfNeeded();
+  const pulledSlots: number[] = [];
+  const pushedSlots: number[] = [];
+
+  try {
+    const res = await fetch('/api/saves', { cache: 'no-store' });
+    if (!res.ok) return { ok: false, pulledSlots, pushedSlots };
+    const data = (await res.json()) as { slots: Array<SaveSlotSummary | null> };
+    const serverSlots = Array.isArray(data.slots) ? data.slots : [];
+
+    for (let slotId = 1; slotId <= SAVE_SLOT_COUNT; slotId++) {
+      const serverSummary = serverSlots[slotId - 1] || null;
+      let localParsed: GameSaveState | null = null;
+      try {
+        const raw = localStorage.getItem(`${SLOT_KEY_PREFIX}${slotId}`);
+        if (raw) localParsed = JSON.parse(raw) as GameSaveState;
+      } catch {
+        localParsed = null;
+      }
+
+      const serverTs = serverSummary?.savedAt || 0;
+      const localTs = localParsed?.savedAt || 0;
+
+      if (serverSummary && serverTs > localTs) {
+        // Server is newer — pull full save into localStorage
+        const fullRes = await fetch(`/api/saves/${slotId}`, { cache: 'no-store' });
+        if (fullRes.ok) {
+          const fullState = (await fullRes.json()) as GameSaveState;
+          if (fullState && fullState.farmer) {
+            try {
+              localStorage.setItem(`${SLOT_KEY_PREFIX}${slotId}`, JSON.stringify(fullState));
+              pulledSlots.push(slotId);
+            } catch {
+              // ignore quota error
+            }
+          }
+        }
+      } else if (localParsed && localParsed.farmer && localTs > serverTs) {
+        // Local is newer — push up to devbox3 so other devices get it
+        const putRes = await fetch(`/api/saves/${slotId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(localParsed),
+        });
+        if (putRes.ok) {
+          pushedSlots.push(slotId);
+        }
+      }
+    }
+
+    return { ok: true, pulledSlots, pushedSlots };
+  } catch {
+    return { ok: false, pulledSlots, pushedSlots };
   }
 }
 

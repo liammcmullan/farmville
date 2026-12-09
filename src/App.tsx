@@ -18,6 +18,7 @@ import {
   saveSlotState,
   setActiveSlotId,
   setAutosaveEnabled,
+  syncAllSlotsFromServer,
 } from './state/storage';
 import { FarmerConfig, FarmSizeOption, GameSaveState } from './types/game';
 import { PvpRoomState } from './types/pvp';
@@ -32,6 +33,7 @@ export const App: React.FC = () => {
     loadSlotState(getActiveSlotId()),
   );
   const [autosaveEnabled, setAutosaveState] = useState<boolean>(() => getAutosaveEnabled());
+  const [syncStatus, setSyncStatus] = useState<string>('Syncing…');
   const [showAbout, setShowAbout] = useState(false);
   const [showMenuSlots, setShowMenuSlots] = useState(false);
   const [showPvpLobby, setShowPvpLobby] = useState(false);
@@ -43,6 +45,28 @@ export const App: React.FC = () => {
     farmer: FarmerConfig;
   } | null>(null);
   const [slotsVersion, setSlotsVersion] = useState(0);
+
+  const runHomeLabSync = React.useCallback(async () => {
+    setSyncStatus('Syncing…');
+    const result = await syncAllSlotsFromServer();
+    if (result.ok) {
+      setSlotsVersion((v) => v + 1);
+      setSaveData((prev) => {
+        if (!prev || result.pulledSlots.includes(activeSlotId)) {
+          return loadSlotState(activeSlotId) || prev;
+        }
+        return prev;
+      });
+      setSyncStatus('Synced ✓');
+    } else {
+      setSyncStatus('Offline (Local)');
+    }
+  }, [activeSlotId]);
+
+  // Automatic Cross-Device HomeLab Sync on app boot
+  useEffect(() => {
+    void runHomeLabSync();
+  }, [runHomeLabSync]);
 
   // Switch seamlessly between menu-theme.mp3 (Menu/Creator) and MorningDew.mp3 (In-Game)
   useEffect(() => {
@@ -157,7 +181,7 @@ export const App: React.FC = () => {
           onContinue={handleContinue}
           onOpenPvp={() => setShowPvpLobby(true)}
           onOpenSaveSlots={() => {
-            setSlotsVersion((v) => v + 1);
+            void runHomeLabSync();
             setShowMenuSlots(true);
           }}
           onNewGame={() => handleStartNewInSlot()}
@@ -296,6 +320,8 @@ export const App: React.FC = () => {
           slots={slots}
           activeSlotId={activeSlotId}
           autosaveEnabled={autosaveEnabled}
+          syncStatus={syncStatus}
+          onSyncNow={() => void runHomeLabSync()}
           onToggleAutosave={handleToggleAutosave}
           onLoadSlot={handleLoadSlot}
           onNewInSlot={(slotId) => handleStartNewInSlot(slotId)}

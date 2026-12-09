@@ -7,6 +7,8 @@ interface SaveSlotsModalProps {
   slots: Array<SaveSlotSummary | null>;
   activeSlotId: number;
   autosaveEnabled: boolean;
+  syncStatus?: string;
+  onSyncNow?: () => void;
   onToggleAutosave: () => void;
   onLoadSlot: (slotId: number) => void;
   onSaveToSlot?: (slotId: number) => void;
@@ -33,6 +35,8 @@ export const SaveSlotsModal: React.FC<SaveSlotsModalProps> = ({
   slots,
   activeSlotId,
   autosaveEnabled,
+  syncStatus,
+  onSyncNow,
   onToggleAutosave,
   onLoadSlot,
   onSaveToSlot,
@@ -67,6 +71,45 @@ export const SaveSlotsModal: React.FC<SaveSlotsModalProps> = ({
         </div>
 
         <div className="modal-body">
+          {/* HomeLab Cross-Device Sync Bar */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              background: '#f0f9ff',
+              border: '2px solid #38bdf8',
+              borderRadius: 14,
+              padding: '10px 14px',
+              marginBottom: 10,
+              gap: 10,
+              flexWrap: 'wrap',
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 14, color: '#0369a1' }}>
+                ☁️ DevBox 3 Cross-Device Sync {syncStatus ? `· ${syncStatus}` : ''}
+              </div>
+              <div style={{ fontSize: 12, color: '#0c4a6e', fontWeight: 700 }}>
+                Saves automatically sync across Mac, iPad, and phone via your HomeLab server.
+              </div>
+            </div>
+            {onSyncNow && (
+              <button
+                className="btn-wood"
+                style={{
+                  padding: '6px 14px',
+                  fontSize: 12,
+                  background: '#0284c7',
+                  borderColor: '#075985',
+                }}
+                onClick={onSyncNow}
+              >
+                🔄 Sync Now
+              </button>
+            )}
+          </div>
+
           {/* Autosave Toggle Bar */}
           <div
             style={{

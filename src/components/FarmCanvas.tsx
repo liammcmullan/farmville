@@ -48,6 +48,7 @@ import {
   normalizeWorldSize,
   saveSlotState,
   serializeWorldTiles,
+  syncAllSlotsFromServer,
 } from '../state/storage';
 import {
   AnimalEntity,
@@ -253,8 +254,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [showRibbons, setShowRibbons] = useState(false);
   const [showSaveSlots, setShowSaveSlots] = useState(false);
   const [saveSlotsTick, setSaveSlotsTick] = useState(0);
+  const [inGameSyncStatus, setInGameSyncStatus] = useState('Synced ✓');
   const [saveStatusText, setSaveStatusText] = useState(
-    autosaveEnabled ? `Auto · S${activeSlotId}` : `Save S${activeSlotId}`,
+    autosaveEnabled ? `☁️ Auto · S${activeSlotId}` : `Save S${activeSlotId}`,
   );
   const [tractorLevel, setTractorLevel] = useState<TractorLevel>(initialSave.tractorLevel || 1);
   const [brushSize, setBrushSize] = useState<TractorLevel>(initialSave.tractorLevel || 1);
@@ -2746,7 +2748,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onOpenOrders={() => setShowOrders(true)}
         onOpenRibbons={() => setShowRibbons(true)}
         onOpenSaveSlots={() => {
-          setSaveSlotsTick((v) => v + 1);
+          setInGameSyncStatus('Syncing…');
+          void syncAllSlotsFromServer().then((res) => {
+            setInGameSyncStatus(res.ok ? 'Synced ✓' : 'Offline (Local)');
+            setSaveSlotsTick((v) => v + 1);
+            onSlotsMutated();
+          });
           setShowSaveSlots(true);
         }}
         onQuickSave={() => {
@@ -2851,6 +2858,15 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           })()}
           activeSlotId={activeSlotId}
           autosaveEnabled={autosaveEnabled}
+          syncStatus={inGameSyncStatus}
+          onSyncNow={() => {
+            setInGameSyncStatus('Syncing…');
+            void syncAllSlotsFromServer().then((res) => {
+              setInGameSyncStatus(res.ok ? 'Synced ✓' : 'Offline (Local)');
+              setSaveSlotsTick((v) => v + 1);
+              onSlotsMutated();
+            });
+          }}
           onToggleAutosave={onToggleAutosave}
           onSaveToSlot={(slotNum) => {
             saveToSlotNow(slotNum, true);

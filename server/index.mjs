@@ -1,7 +1,50 @@
+import fs from 'fs';
 import http from 'http';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { WebSocketServer } from 'ws';
 
 const PORT = Number(process.env.PORT || 3009);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SAVES_DIR = path.resolve(__dirname, '../data/saves');
+fs.mkdirSync(SAVES_DIR, { recursive: true });
+
+function slotFilePath(slotId) {
+  return path.join(SAVES_DIR, `slot-${slotId}.json`);
+}
+
+function parseSlotId(raw) {
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= 4 ? n : null;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk;
+      if (body.length > 5 * 1024 * 1024) {
+        reject(new Error('Payload too large'));
+      }
+    });
+    req.on('end', () => {
+      try {
+        resolve(body ? JSON.parse(body) : null);
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res, status, data) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Cache-Control': 'no-store',
+  });
+  res.end(JSON.stringify(data));
+}
 
 const MARKET_ITEMS = [
   'carrot',
@@ -191,14 +234,101 @@ function broadcastOpenRooms(wss) {
   }
 }
 
-const server = http.createServer((req, res) => {
-  if (req.url === '/health') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ ok: true, rooms: rooms.size }));
+const server = http.createServer(async (req, res) => {
+  const urlPath = (req.url || '/').split('?')[0];
+
+  if (urlPath === '/health') {
+    sendJson(res, 200, { ok: true, rooms: rooms.size, syncEnabled: true });
     return;
   }
+
+  // Cross-Device HomeLab Save Sync REST API
+  if (urlPath === '/api/saves' && req.method === 'GET') {
+    const slots = [];
+    for (let i = 1; i <= 4; i++) {
+      const fp = slotFilePath(i);
+      if (!fs.existsSync(fp)) {
+        slots.push(null);
+        continue;
+      }
+      try {
+        const parsed = JSON.parse(fs.readFileSync(fp, 'utf8'));
+        if (!parsed || !parsed.farmer) {
+          slots.push(null);
+          continue;
+        }
+        slots.push({
+          slotId: i,
+          farmName: parsed.farmer.farmName,
+          farmerName: parsed.farmer.name,
+          worldSize: [24, 36, 48, 64, 96, 128].includes(parsed.worldSize) ? parsed.worldSize : 24,
+          coins: parsed.coins || 0,
+          xp: parsed.xp || 0,
+          savedAt: parsed.savedAt || 0,
+        });
+      } catch {
+        slots.push(null);
+      }
+    }
+    sendJson(res, 200, { slots });
+    return;
+  }
+
+  const slotMatch = urlPath.match(/^\/api\/saves\/([1-4])$/);
+  if (slotMatch) {
+    const slotId = parseSlotId(slotMatch[1]);
+    if (!slotId) {
+      sendJson(res, 400, { error: 'Invalid slot ID' });
+      return;
+    }
+    const fp = slotFilePath(slotId);
+
+    if (req.method === 'GET') {
+      if (!fs.existsSync(fp)) {
+        sendJson(res, 404, { error: 'Empty slot' });
+        return;
+      }
+      try {
+        const data = JSON.parse(fs.readFileSync(fp, 'utf8'));
+        sendJson(res, 200, data);
+      } catch {
+        sendJson(res, 500, { error: 'Corrupt save file' });
+      }
+      return;
+    }
+
+    if (req.method === 'PUT') {
+      try {
+        const payload = await readJsonBody(req);
+        if (!payload || !payload.farmer) {
+          sendJson(res, 400, { error: 'Invalid save payload' });
+          return;
+        }
+        const savedAt = Number(payload.savedAt) || Date.now();
+        const toWrite = { ...payload, savedAt };
+        const tmpPath = `${fp}.tmp`;
+        fs.writeFileSync(tmpPath, JSON.stringify(toWrite), 'utf8');
+        fs.renameSync(tmpPath, fp);
+        sendJson(res, 200, { ok: true, slotId, savedAt });
+      } catch (err) {
+        sendJson(res, 500, { error: err instanceof Error ? err.message : 'Save failed' });
+      }
+      return;
+    }
+
+    if (req.method === 'DELETE') {
+      try {
+        if (fs.existsSync(fp)) fs.unlinkSync(fp);
+        sendJson(res, 200, { ok: true, slotId });
+      } catch {
+        sendJson(res, 500, { error: 'Delete failed' });
+      }
+      return;
+    }
+  }
+
   res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('Sunny Acres Harvest Rush PvP Server');
+  res.end('Sunny Acres Harvest Rush PvP & Save Sync Server');
 });
 
 const wss = new WebSocketServer({ server });
