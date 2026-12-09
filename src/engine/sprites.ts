@@ -1510,48 +1510,89 @@ export function drawAnimal(
   ctx.restore();
 }
 
-/** Draw a 1x1 placeable wooden fence section */
-export function drawWoodenFence(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
-  // Ground shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + 5, 28, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
+export interface FenceNeighbors {
+  nw: boolean; // (x - 1, y)
+  se: boolean; // (x + 1, y)
+  ne: boolean; // (x, y - 1)
+  sw: boolean; // (x, y + 1)
+}
 
-  // Horizontal wooden rails
-  ctx.strokeStyle = '#92400e';
-  ctx.lineWidth = 4.5;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - 28, cy - 16);
-  ctx.lineTo(cx + 28, cy - 16);
-  ctx.moveTo(cx - 28, cy - 7);
-  ctx.lineTo(cx + 28, cy - 7);
-  ctx.stroke();
+/** Draw an auto-connecting isometric 1x1 wooden fence section */
+export function drawWoodenFence(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  neighbors: FenceNeighbors = { nw: false, se: false, ne: false, sw: false },
+): void {
+  const hasAny = neighbors.nw || neighbors.se || neighbors.ne || neighbors.sw;
 
-  ctx.strokeStyle = '#d97706';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(cx - 28, cy - 17);
-  ctx.lineTo(cx + 28, cy - 17);
-  ctx.moveTo(cx - 28, cy - 8);
-  ctx.lineTo(cx + 28, cy - 8);
-  ctx.stroke();
+  const drawRailTo = (tx: number, ty: number) => {
+    // Rail shadow on ground
+    ctx.strokeStyle = 'rgba(0,0,0,0.14)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 3);
+    ctx.lineTo(tx, ty + 3);
+    ctx.stroke();
 
-  // Three sturdy fence posts
-  for (const dx of [-22, 0, 22]) {
+    // Dark wood rail base (upper + lower)
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 17);
+    ctx.lineTo(tx, ty - 17);
+    ctx.moveTo(cx, cy - 8);
+    ctx.lineTo(tx, ty - 8);
+    ctx.stroke();
+
+    // Warm wood rail highlight
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 17.5);
+    ctx.lineTo(tx, ty - 17.5);
+    ctx.moveTo(cx, cy - 8.5);
+    ctx.lineTo(tx, ty - 8.5);
+    ctx.stroke();
+  };
+
+  const drawPost = (px: number, py: number) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 4, 8, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.fillStyle = '#b45309';
     ctx.strokeStyle = '#78350f';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(cx + dx - 4, cy - 26, 8, 30, 2);
+    ctx.roundRect(px - 4.5, py - 26, 9, 30, 2);
     ctx.fill();
     ctx.stroke();
 
-    // Post cap highlight
     ctx.fillStyle = '#f59e0b';
-    ctx.fillRect(cx + dx - 3, cy - 25, 6, 3);
+    ctx.fillRect(px - 3.2, py - 24.5, 6.4, 3.2);
+  };
+
+  // Back-facing rails first (NW and NE)
+  if (neighbors.nw) drawRailTo(cx - HALF_W / 2, cy - HALF_H / 2);
+  if (neighbors.ne) drawRailTo(cx + HALF_W / 2, cy - HALF_H / 2);
+
+  // If standalone (no neighbors yet), draw a neat isometric mini-section along SW-NE
+  if (!hasAny) {
+    drawRailTo(cx - HALF_W * 0.32, cy + HALF_H * 0.32);
+    drawRailTo(cx + HALF_W * 0.32, cy - HALF_H * 0.32);
+    drawPost(cx - HALF_W * 0.32, cy + HALF_H * 0.32);
+    drawPost(cx + HALF_W * 0.32, cy - HALF_H * 0.32);
   }
+
+  // Center corner/junction post
+  drawPost(cx, cy);
+
+  // Front-facing rails on top of center post (SW and SE)
+  if (neighbors.sw) drawRailTo(cx - HALF_W / 2, cy + HALF_H / 2);
+  if (neighbors.se) drawRailTo(cx + HALF_W / 2, cy + HALF_H / 2);
 }
 
 /** Draw a 2x2 Chicken Coop centered at world (cx, cy) */

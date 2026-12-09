@@ -194,13 +194,27 @@ export function renderFarmWorld(params: RenderParams): void {
     }
   }
 
+  // Build a fast lookup set of fence tile coordinates for auto-connecting isometric rails
+  const fenceSet = new Set<string>();
+  for (const st of structures) {
+    if (st.type === 'fence') {
+      fenceSet.add(`${st.x},${st.y}`);
+    }
+  }
+
   // Placed structures: fences, chicken coops, and pasture front rails
   for (const st of structures) {
     if (st.type === 'fence') {
       const pos = gridToWorld(st.x, st.y);
+      const neighbors = {
+        nw: fenceSet.has(`${st.x - 1},${st.y}`),
+        se: fenceSet.has(`${st.x + 1},${st.y}`),
+        ne: fenceSet.has(`${st.x},${st.y - 1}`),
+        sw: fenceSet.has(`${st.x},${st.y + 1}`),
+      };
       drawables.push({
         depth: st.x + st.y + 0.22,
-        draw: () => drawWoodenFence(ctx, pos.x, pos.y),
+        draw: () => drawWoodenFence(ctx, pos.x, pos.y, neighbors),
       });
     } else if (st.type === 'coop') {
       const pos = gridToWorld(st.x + 0.5, st.y + 0.5);
