@@ -76,12 +76,21 @@
   - **🗼 Grain Silo** (`2×2`, `320 🪙`): Boosts all harvested crop sell prices by **+5%** per Silo (up to `+20%`).
   - **🌬️ Spinning Windmill** (`2×2`, `450 🪙`): Animated 4-blade rotating sails; boosts nearby Creameries, Bakeries & Presses by **+40% crafting speed**!
 
-### v2.4.0 — Weather Forecast, Rain & Rotating Seasons
+### v2.4.0 — Weather Forecast, Rain, Seasons, Coop Roosting & Wool Loom
 - **3-Cycle Weather Forecast & Almanac**:
   - **☀️ Sunny**: Balanced growth and withering.
   - **🌧️ Rain Showers**: Animated falling raindrops + free farm-wide auto-watering for all planted crops!
   - **🔥 Heatwaves**: Warm golden sun haze, `+30%` faster crop growth, and `2×` faster withering on unprotected ripe crops (Scarecrows defend!).
 - **Rotating Seasons (`🌸 Spring → ☀️ Summer → 🍂 Autumn`)**: Dynamic seasonal meadow palettes, drifting Spring cherry petals & Autumn golden leaves, and **`+35%` seasonal sell bonuses** across matching crops & goods.
+- **Cozy Coop Roosting & 🧶 Wool Loom**: Chickens periodically waddle into Chicken Coops to nest and pop back out; new `2×2` **Wool Loom** crafts **🧣 Cozy Wool Scarf** & **🧶 Heritage Blanket** from Wool.
+
+### v2.5.0 — Farm Chaos, Loyal Farm Dog & Golden Frenzy
+- **🐕 Loyal Farm Dog (`350 🪙`)**: Roams your farm and automatically sprints over to bark away **Pesky Crows** and **PvP Gophers** (`+5 XP` per save!).
+- **❤️ Pettable Animals & Cheeky Speech Bubbles**: Click any resting animal or Farm Dog to pet it (`❤️` burst, bounce, chime); animals periodically pop up comic speech bubbles (*"Bawk!"*, *"Woof! Good boy!"*, *"Truffle radar: ON!"*).
+- **🛸 Rare Glowing Mini UFO & Giant Golden Prize Crops**: Periodically zips overhead with an emerald tractor beam, transforming a planted crop into a sparkling **🌟 Golden Crop** worth **5× harvest yield**.
+- **📯 Tractor Horn (`H` Key)**: Once you own Tractor Lv.2+, press `H` to honk (`HONK HONK!`) and startle nearby chickens into hopping (`Bawk!! 🐔`).
+- **🎭 4-Prank PvP Arsenal**: Choose between **🐦‍⬛ Pesky Crows** (`150 🪙`), **🐹 Whack-a-Mole Gopher** (`200 🪙`, click to bonk or let your Farm Dog chase it off), **⛈️ Grumpy Muddy Storm Cloud** (`180 🪙`, hovers over rival farmer for 20s and slows walking by 40%), and **🚪 Great Gate Caper** (`250 🪙`, flings open all of a rival's Wooden Gates).
+- **⚡ PvP Final 2-Minute Golden Frenzy**: In the final 2 minutes of a Harvest Rush match, all crops grow **2× faster** and Gold Rush Orders pay **2× coins**!
 
 ---
 

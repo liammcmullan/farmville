@@ -63,6 +63,19 @@ export const ANIMALS: AnimalDef[] = [
     xp: 36,
     description: 'Sniffs out rare gourmet truffles worth top coin at the Barn!',
   },
+  {
+    id: 'dog',
+    name: 'Loyal Farm Dog',
+    emoji: '🐕',
+    cost: 350,
+    productId: 'egg',
+    productName: 'Farm Guardian',
+    productEmoji: '🦴',
+    sellPrice: 0,
+    produceSeconds: 999999,
+    xp: 5,
+    description: 'Goodest boy on the farm! Automatically sprints over to chase away Pesky Crows AND sneaky PvP Gophers!',
+  },
 ];
 
 export const TREES: TreeDef[] = [
@@ -268,7 +281,7 @@ export interface GoodMeta {
 }
 
 export const GOODS: GoodMeta[] = [
-  ...ANIMALS.map((a) => ({
+  ...ANIMALS.filter((a) => a.id !== 'dog').map((a) => ({
     id: a.productId,
     name: a.productName,
     emoji: a.productEmoji,

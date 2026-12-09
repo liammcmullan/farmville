@@ -499,18 +499,20 @@ wss.on('connection', (ws) => {
       const p = currentRoom.players.get(clientId);
       if (!p) return;
       p.goldRushWins += 1;
+      const isFrenzy = currentRoom.endsAt && currentRoom.endsAt - Date.now() <= 120_000;
+      const finalCoins = isFrenzy ? order.rewardCoins * 2 : order.rewardCoins;
       const elapsedMin = (Date.now() - currentRoom.startedAt) / 60_000;
       currentRoom.goldRushOrder = makeGoldRushOrder(elapsedMin);
       send(ws, {
         type: 'gold_rush_awarded',
         orderId: order.id,
-        rewardCoins: order.rewardCoins,
+        rewardCoins: finalCoins,
         rewardXp: order.rewardXp,
         title: order.title,
       });
       broadcast(currentRoom, {
         type: 'event_toast',
-        text: `⚡ ${p.name} claimed "${order.title}" (+${order.rewardCoins} 🪙)!`,
+        text: `⚡ ${p.name} claimed "${order.title}" (+${finalCoins} 🪙${isFrenzy ? ' FRENZY 2×!' : ''})!`,
       });
       broadcast(currentRoom, { type: 'room_update', room: serializeRoom(currentRoom) });
       return;
@@ -519,22 +521,34 @@ wss.on('connection', (ws) => {
     if (msg.type === 'send_prank' && currentRoom.status === 'playing' && currentRoom.pranksEnabled) {
       const sender = currentRoom.players.get(clientId);
       const target = currentRoom.players.get(String(msg.targetId || ''));
+      const prankType = ['crows', 'gopher', 'storm_cloud', 'gate_caper'].includes(msg.prankType)
+        ? msg.prankType
+        : 'crows';
       if (!sender || !target || target.id === sender.id) return;
+
+      const prankLabels = {
+        crows: 'a flock of 3 pesky crows 🐦‍⬛',
+        gopher: 'a sneaky whack-a-mole gopher 🦝',
+        storm_cloud: 'a grumpy muddy storm cloud ⛈️',
+        gate_caper: 'the Great Gate Caper (all gates flung open!) 🚪',
+      };
+
       if (target.isAi) {
-        target.slowedUntil = Date.now() + 25_000;
+        target.slowedUntil = Date.now() + 28_000;
         broadcast(currentRoom, {
           type: 'event_toast',
-          text: `🐦‍⬛ ${sender.name} sent a flock of crows to ${target.name} (slowed 25s)!`,
+          text: `${sender.name} hit ${target.name} with ${prankLabels[prankType]} (slowed 28s)!`,
         });
       } else {
         send(target.ws, {
           type: 'prank_received',
           fromName: sender.name,
-          crowCount: 3,
+          prankType,
+          crowCount: prankType === 'crows' ? 3 : undefined,
         });
         broadcast(currentRoom, {
           type: 'event_toast',
-          text: `🐦‍⬛ ${sender.name} sent a flock of 3 crows to ${target.name}'s farm!`,
+          text: `${sender.name} hit ${target.name} with ${prankLabels[prankType]}!`,
         });
       }
       return;
@@ -616,19 +630,22 @@ setInterval(() => {
         ai.level = Math.max(1, 1 + Math.floor(ai.totalHarvested / 8));
         dirty = true;
       }
-      // Small chance AI sends a playful crow prank if enabled
+      // Small chance AI sends a playful prank if enabled
       if (room.pranksEnabled && !slowed && Math.random() < 0.015) {
         const humans = Array.from(room.players.values()).filter((p) => !p.isAi);
         if (humans.length > 0) {
           const target = humans[Math.floor(Math.random() * humans.length)];
+          const aiPranks = ['crows', 'gopher', 'storm_cloud'];
+          const pick = aiPranks[Math.floor(Math.random() * aiPranks.length)];
           send(target.ws, {
             type: 'prank_received',
             fromName: ai.name,
-            crowCount: 2,
+            prankType: pick,
+            crowCount: pick === 'crows' ? 2 : undefined,
           });
           broadcast(room, {
             type: 'event_toast',
-            text: `🐦‍⬛ ${ai.name} sent 2 cheeky crows to ${target.name}'s farm!`,
+            text: `😈 ${ai.name} sent a ${pick.replace('_', ' ')} prank to ${target.name}'s farm!`,
           });
         }
       }

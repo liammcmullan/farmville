@@ -553,9 +553,17 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                           borderRadius: 10,
                         }}
                       >
-                        <span>⏱ Every {animal.produceSeconds}s</span>
-                        <span>💰 Sells {animal.sellPrice}🪙</span>
-                        <span style={{ color: '#15803d' }}>+{animal.xp} XP</span>
+                        {animal.id === 'dog' ? (
+                          <span style={{ color: '#15803d' }}>
+                            🛡️ Chases Crows &amp; PvP Gophers automatically!
+                          </span>
+                        ) : (
+                          <>
+                            <span>⏱ Every {animal.produceSeconds}s</span>
+                            <span>💰 Sells {animal.sellPrice}🪙</span>
+                            <span style={{ color: '#15803d' }}>+{animal.xp} XP</span>
+                          </>
+                        )}
                       </div>
 
                       <button

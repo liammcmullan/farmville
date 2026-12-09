@@ -69,6 +69,7 @@ import {
   FloatingText,
   GameSaveState,
   GoodId,
+  GopherEntity,
   Particle,
   PlacedStructure,
   QueuedAction,
@@ -80,15 +81,16 @@ import {
   TownOrder,
   TractorLevel,
   TreeId,
+  UfoEntity,
   WeatherState,
 } from '../types/game';
-import { PvpRoomState } from '../types/pvp';
+import { PrankType, PvpRoomState } from '../types/pvp';
 import { CraftingModal } from './CraftingModal';
 import { GameHud } from './GameHud';
 import { MarketModal, MarketTab } from './MarketModal';
 import { Minimap } from './Minimap';
 import { OrderBoardModal } from './OrderBoardModal';
-import { CROW_PRANK_COST, PvpHudBar } from './PvpHudBar';
+import { PRANK_CATALOG, PvpHudBar } from './PvpHudBar';
 import { PvpResultsModal } from './PvpResultsModal';
 import { RibbonsModal } from './RibbonsModal';
 import { SaveSlotsModal } from './SaveSlotsModal';
@@ -315,6 +317,16 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const birdsRef = useRef<BirdEntity[]>([]);
   const nextBirdUidRef = useRef(1);
   const birdSpawnTimerRef = useRef(20);
+  const gophersRef = useRef<GopherEntity[]>([]);
+  const nextGopherUidRef = useRef(1);
+  const ufoRef = useRef<UfoEntity | null>(null);
+  const ufoSpawnTimerRef = useRef(115);
+  const speechSpawnTimerRef = useRef(9);
+  const mudCloudUntilRef = useRef(0);
+  const pvpRoomRef = useRef<PvpRoomState | null>(pvpSession?.room || null);
+  useEffect(() => {
+    pvpRoomRef.current = pvpRoom;
+  }, [pvpRoom]);
   const ordersRef = useRef(orders);
   const tractorLevelRef = useRef(tractorLevel);
   const brushSizeRef = useRef(brushSize);
@@ -461,7 +473,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   }, [farmerConfig]);
 
   const animalCounts = useMemo(() => {
-    const counts: Record<AnimalId, number> = { chicken: 0, sheep: 0, cow: 0, pig: 0 };
+    const counts: Record<AnimalId, number> = { chicken: 0, sheep: 0, cow: 0, pig: 0, dog: 0 };
     for (const a of animalsRef.current) {
       counts[a.type] = (counts[a.type] || 0) + 1;
     }
@@ -605,10 +617,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     (action: QueuedAction) => {
       const farmer = farmerRef.current;
 
-      // 1. Collect from a farm animal if targeted
+      // 1. Collect from a farm animal (or pet it if not ready / Farm Dog!)
       if (action.animalUid !== undefined) {
         const animal = animalsRef.current.find((a) => a.uid === action.animalUid);
-        if (animal && animal.progress >= 1) {
+        if (animal && animal.type !== 'dog' && animal.progress >= 1) {
           const def = ANIMAL_MAP[animal.type];
           animal.progress = 0;
           const nextGoods = {
@@ -626,6 +638,23 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           addFloatingText(animal.x, animal.y, `+1 ${def.productEmoji} ${def.productName}!`, '#fde047');
           recordMastery(def.productId, 1, animal.x, animal.y);
           persistSave();
+        } else if (animal) {
+          // Happy pet interaction!
+          animal.hopAnim = 0.5;
+          const petLines: Record<AnimalId, string> = {
+            chicken: '❤️ Cluck-cluck!',
+            sheep: '❤️ Baa-rilliant!',
+            cow: '❤️ Happy Moo!',
+            pig: '❤️ *oink* loves it!',
+            dog: '❤️ Good boy! Woof!',
+          };
+          animal.speechText = petLines[animal.type];
+          animal.speechTimer = 2.6;
+          farmer.actionAnim = 0.3;
+          if (animal.type === 'dog') sound.playBark();
+          else sound.playPet();
+          spawnBurst(animal.x, animal.y, '#f472b6', 10);
+          addFloatingText(animal.x, animal.y, petLines[animal.type], '#fbcfe8');
         }
         return;
       }
@@ -848,8 +877,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       if (resolved === 'harvest') {
         if (tile.kind !== 'plowed' || !tile.crop || tile.crop.progress < 1) return;
         const cropDef = CROP_MAP[tile.crop.cropId];
-        const bonusDouble = tile.fertility === 'rich' && Math.random() < 0.25;
-        const yieldQty = bonusDouble ? 2 : 1;
+        const isGolden = Boolean(tile.crop.golden);
+        const bonusDouble = !isGolden && tile.fertility === 'rich' && Math.random() < 0.25;
+        const yieldQty = isGolden ? 5 : bonusDouble ? 2 : 1;
         tile.crop = null;
         const nextHarvest = {
           ...harvestRef.current,
@@ -864,13 +894,15 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
         farmer.actionAnim = 0.45;
         sound.playHarvest();
-        spawnBurst(tile.x, tile.y, '#facc15', bonusDouble ? 22 : 16);
+        spawnBurst(tile.x, tile.y, '#facc15', isGolden ? 30 : bonusDouble ? 22 : 16);
         addFloatingText(
           tile.x,
           tile.y,
-          bonusDouble
-            ? `✨ DOUBLE HARVEST! +2 ${cropDef.emoji}`
-            : `+1 ${cropDef.emoji} ${cropDef.name}!`,
+          isGolden
+            ? `🛸✨ GOLDEN HARVEST! +5 ${cropDef.emoji}`
+            : bonusDouble
+              ? `✨ DOUBLE HARVEST! +2 ${cropDef.emoji}`
+              : `+1 ${cropDef.emoji} ${cropDef.name}!`,
           '#fde047',
         );
         recordMastery(cropDef.id, yieldQty, tile.x, tile.y);
@@ -940,7 +972,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             }
           }
         }
-      } else {
+      } else if (animalId !== 'dog') {
         const pasture = structuresRef.current.find((s) => s.type === 'pasture');
         if (pasture) {
           spawnX = pasture.x + 1 + Math.floor(Math.random() * 2);
@@ -1386,36 +1418,81 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           '#fde047',
         );
       } else if (msg.type === 'prank_received') {
-        showToast(`🐦‍⬛ ${msg.fromName} sent ${msg.crowCount} pesky crows to your farm!`);
-        sound.playShoo();
-        // Spawn prank crows targeting unprotected crops (or random tiles near center)
-        const unprotected: Array<{ x: number; y: number }> = [];
-        for (let y = 0; y < worldSize; y++) {
-          for (let x = 0; x < worldSize; x++) {
-            const c = gridRef.current[y][x].crop;
-            if (c && !isCropWithered(c) && !isProtectedByScarecrow(structuresRef.current, x, y)) {
-              unprotected.push({ x, y });
+        const pType = msg.prankType || 'crows';
+        if (pType === 'storm_cloud') {
+          mudCloudUntilRef.current = Date.now() + 20_000;
+          showToast(`⛈️ ${msg.fromName} dropped a grumpy muddy storm cloud on you (20s)!`);
+          sound.playShoo();
+          addFloatingText(farmerRef.current.x, farmerRef.current.y, '⛈️ Muddy Boots! (-40% speed)', '#bae6fd');
+        } else if (pType === 'gate_caper') {
+          let openedCount = 0;
+          for (const st of structuresRef.current) {
+            if (st.type === 'gate' && !st.open) {
+              st.open = true;
+              openedCount += 1;
             }
           }
-        }
-        for (let i = 0; i < msg.crowCount; i++) {
-          const target =
-            unprotected.length > 0
-              ? unprotected[i % unprotected.length]
-              : { x: 10 + i, y: 10 };
-          birdsRef.current.push({
-            uid: nextBirdUidRef.current++,
-            x: i % 2 === 0 ? -2 : worldSize + 2,
-            y: Math.max(0, Math.min(worldSize - 1, target.y)),
-            targetX: target.x,
-            targetY: target.y,
-            state: 'flying_in',
-            wingPhase: Math.random() * 10,
-            peckTimer: 0,
-            facingLeft: i % 2 !== 0,
+          showToast(`🚪 ${msg.fromName} pulled the Great Gate Caper! (${openedCount} gates opened!)`);
+          sound.playBonk();
+          addFloatingText(
+            farmerRef.current.x,
+            farmerRef.current.y,
+            openedCount > 0 ? `🚪 ${openedCount} Gates Flung Open!` : '🚪 Gate Caper (no closed gates!)',
+            '#fde047',
+          );
+        } else if (pType === 'gopher') {
+          // Find a plowed plot to pop the sneaky gopher into
+          const plowedPlots: Array<{ x: number; y: number }> = [];
+          for (let y = 0; y < worldSize; y++) {
+            for (let x = 0; x < worldSize; x++) {
+              if (gridRef.current[y][x].kind === 'plowed') plowedPlots.push({ x, y });
+            }
+          }
+          const spot =
+            plowedPlots.length > 0
+              ? plowedPlots[Math.floor(Math.random() * plowedPlots.length)]
+              : { x: 10, y: 10 };
+          gophersRef.current.push({
+            uid: nextGopherUidRef.current++,
+            x: spot.x,
+            y: spot.y,
+            actionTimer: 6,
+            bobPhase: Math.random() * 6,
           });
+          showToast(`🦝 ${msg.fromName} sent a sneaky gopher! Click to BONK it!`);
+          sound.playBonk();
+        } else {
+          const count = msg.crowCount || 3;
+          showToast(`🐦‍⬛ ${msg.fromName} sent ${count} pesky crows to your farm!`);
+          sound.playShoo();
+          const unprotected: Array<{ x: number; y: number }> = [];
+          for (let y = 0; y < worldSize; y++) {
+            for (let x = 0; x < worldSize; x++) {
+              const c = gridRef.current[y][x].crop;
+              if (c && !isCropWithered(c) && !isProtectedByScarecrow(structuresRef.current, x, y)) {
+                unprotected.push({ x, y });
+              }
+            }
+          }
+          for (let i = 0; i < count; i++) {
+            const target =
+              unprotected.length > 0
+                ? unprotected[i % unprotected.length]
+                : { x: 10 + i, y: 10 };
+            birdsRef.current.push({
+              uid: nextBirdUidRef.current++,
+              x: i % 2 === 0 ? -2 : worldSize + 2,
+              y: Math.max(0, Math.min(worldSize - 1, target.y)),
+              targetX: target.x,
+              targetY: target.y,
+              state: 'flying_in',
+              wingPhase: Math.random() * 10,
+              peckTimer: 0,
+              facingLeft: i % 2 !== 0,
+            });
+          }
+          setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
         }
-        setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
       }
     });
 
@@ -1472,16 +1549,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   }, [pvpRoom]);
 
   const handleSendPrank = useCallback(
-    (targetId: string) => {
-      if (coinsRef.current < CROW_PRANK_COST || prankCooldownSec > 0) {
+    (targetId: string, prankType: PrankType) => {
+      const def = PRANK_CATALOG[prankType];
+      if (coinsRef.current < def.cost || prankCooldownSec > 0) {
         sound.playError();
         return;
       }
-      coinsRef.current -= CROW_PRANK_COST;
+      coinsRef.current -= def.cost;
       setCoins(coinsRef.current);
-      setPrankCooldownSec(45);
+      setPrankCooldownSec(35);
       sound.playShoo();
-      pvpClient.send({ type: 'send_prank', targetId });
+      pvpClient.send({ type: 'send_prank', targetId, prankType });
     },
     [prankCooldownSec],
   );
@@ -1584,7 +1662,23 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     const keysDown = new Set<string>();
     const onKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return;
-      keysDown.add(e.key.toLowerCase());
+      const k = e.key.toLowerCase();
+      keysDown.add(k);
+      // Tractor Horn Easter Egg ('H' key when Tractor Lv.2+ is unlocked!)
+      if (k === 'h' && tractorLevelRef.current >= 2 && !e.repeat) {
+        sound.playHonk();
+        addFloatingText(farmerRef.current.x, farmerRef.current.y, '📯 HONK HONK!', '#fde047');
+        for (const a of animalsRef.current) {
+          if (a.type === 'chicken' && !a.inCoop) {
+            const d = Math.hypot(a.x - farmerRef.current.x, a.y - farmerRef.current.y);
+            if (d < 8) {
+              a.hopAnim = 0.65;
+              a.speechText = 'Bawk!! 🐔';
+              a.speechTimer = 2.2;
+            }
+          }
+        }
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       keysDown.delete(e.key.toLowerCase());
@@ -1643,6 +1737,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
       const currentWeather = weatherStateRef.current.current;
       const weatherMeta = WEATHER_INFO[currentWeather];
+      const isFrenzy = Boolean(
+        pvpRoomRef.current?.status === 'playing' &&
+          pvpRoomRef.current.endsAt &&
+          pvpRoomRef.current.endsAt - Date.now() <= 120_000,
+      );
+      const frenzyMult = isFrenzy ? 2 : 1;
 
       for (let y = 0; y < worldSize; y++) {
         for (let x = 0; x < worldSize; x++) {
@@ -1661,7 +1761,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
               crop.progress = Math.min(
                 1,
                 crop.progress +
-                  (dt * waterMult * fertMult * ribbonMult * weatherMeta.growthMult) / def.growSeconds,
+                  (dt * waterMult * fertMult * ribbonMult * weatherMeta.growthMult * frenzyMult) /
+                    def.growSeconds,
               );
             } else {
               // Scarecrows protect a 5x5 area from withering completely (even in Heatwaves!)
@@ -1787,8 +1888,160 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
       }
 
-      // 3. Roaming farm animals, containment & Coop/Pasture speed boosts
+      // 2c. Sneaky PvP Gophers (un-plow/nibble every 7s until bonked or chased by Farm Dog!)
+      for (let i = gophersRef.current.length - 1; i >= 0; i--) {
+        const g = gophersRef.current[i];
+        g.actionTimer -= dt;
+        if (g.actionTimer <= 0) {
+          g.actionTimer = 7.5;
+          const tile = grid[g.y]?.[g.x];
+          if (tile && tile.kind === 'plowed') {
+            if (tile.crop) {
+              tile.crop = null;
+              addFloatingText(g.x, g.y, '🦝 Gopher nibbled a crop!', '#fca5a5');
+            } else {
+              tile.kind = 'grass';
+              addFloatingText(g.x, g.y, '🦝 Gopher un-plowed plot!', '#fed7aa');
+            }
+            spawnBurst(g.x, g.y, '#7c4d29', 10);
+          }
+          // Hop to another plowed plot or vanish after causing mischief
+          const nextSpots: Array<{ x: number; y: number }> = [];
+          for (let yy = 0; yy < worldSize; yy++) {
+            for (let xx = 0; xx < worldSize; xx++) {
+              if (grid[yy][xx].kind === 'plowed' && (xx !== g.x || yy !== g.y)) {
+                nextSpots.push({ x: xx, y: yy });
+              }
+            }
+          }
+          if (nextSpots.length > 0 && Math.random() < 0.7) {
+            const pick = nextSpots[Math.floor(Math.random() * nextSpots.length)];
+            g.x = pick.x;
+            g.y = pick.y;
+          } else {
+            gophersRef.current.splice(i, 1);
+          }
+        }
+      }
+
+      // 2d. Rare Glowing UFO visit (zaps 1 crop into a ✨ Giant Golden 5x Prize Crop!)
+      if (!ufoRef.current) {
+        ufoSpawnTimerRef.current -= dt;
+        if (ufoSpawnTimerRef.current <= 0) {
+          ufoSpawnTimerRef.current = 120 + Math.random() * 60;
+          const candidates: Array<{ x: number; y: number }> = [];
+          for (let yy = 0; yy < worldSize; yy++) {
+            for (let xx = 0; xx < worldSize; xx++) {
+              const c = grid[yy][xx].crop;
+              if (c && !c.golden && !isCropWithered(c)) candidates.push({ x: xx, y: yy });
+            }
+          }
+          if (candidates.length > 0) {
+            const target = candidates[Math.floor(Math.random() * candidates.length)];
+            ufoRef.current = {
+              x: -3,
+              y: target.y,
+              targetX: target.x,
+              targetY: target.y,
+              zapped: false,
+              phase: 0,
+            };
+            sound.playUfo();
+          }
+        }
+      } else {
+        const u = ufoRef.current;
+        u.phase += dt;
+        const destX = u.zapped ? worldSize + 5 : u.targetX;
+        const destY = u.zapped ? u.targetY - 4 : u.targetY;
+        const udx = destX - u.x;
+        const udy = destY - u.y;
+        const udist = Math.hypot(udx, udy);
+        if (udist > 0.2) {
+          const uStep = Math.min(udist, 6.2 * dt);
+          u.x += (udx / udist) * uStep;
+          u.y += (udy / udist) * uStep;
+        } else if (!u.zapped) {
+          u.zapped = true;
+          const t = grid[u.targetY]?.[u.targetX];
+          if (t?.crop && !isCropWithered(t.crop)) {
+            t.crop.golden = true;
+            spawnBurst(u.targetX, u.targetY, '#fde047', 26);
+            addFloatingText(u.targetX, u.targetY, '🛸 UFO ZAP! ✨ Golden Crop (5×)!', '#fde047');
+            sound.playHarvest();
+          }
+        } else {
+          ufoRef.current = null;
+        }
+      }
+
+      // 2e. Occasional cheeky animal speech bubbles!
+      speechSpawnTimerRef.current -= dt;
+      if (speechSpawnTimerRef.current <= 0 && animalsRef.current.length > 0) {
+        speechSpawnTimerRef.current = 11 + Math.random() * 9;
+        const visibleAnimals = animalsRef.current.filter((a) => !a.inCoop);
+        if (visibleAnimals.length > 0) {
+          const a = visibleAnimals[Math.floor(Math.random() * visibleAnimals.length)];
+          const quotes: Record<AnimalId, string[]> = {
+            chicken: ['*cluck* snacks?', 'Coop sweet coop!', 'Is that a crow?!'],
+            sheep: ['Baa-rilliant day!', 'So fluffy today 🧶', 'Needs a trim!'],
+            cow: ['Mooo-velous!', 'Got milk? 🥛', 'Fresh clover!'],
+            pig: ['Truffle radar: ON', '*oink* sniff sniff', 'Mud bath time?'],
+            dog: ['*wag wag* 🦴', 'On patrol! 🐕', 'No crows allowed!'],
+          };
+          const list = quotes[a.type];
+          a.speechText = list[Math.floor(Math.random() * list.length)];
+          a.speechTimer = 3.5;
+        }
+      }
+
+      // 3. Roaming farm animals, Loyal Farm Dog guardian AI, containment & Coop/Pasture speed boosts
       for (const animal of animalsRef.current) {
+        if (animal.hopAnim && animal.hopAnim > 0) {
+          animal.hopAnim = Math.max(0, animal.hopAnim - dt);
+        }
+        if (animal.speechTimer && animal.speechTimer > 0) {
+          animal.speechTimer = Math.max(0, animal.speechTimer - dt);
+        }
+
+        // Loyal Farm Dog guardian AI: sprint straight at any Crow or Gopher and chase it off!
+        if (animal.type === 'dog') {
+          const activeBird = birdsRef.current.find((b) => b.state !== 'fleeing');
+          const activeGopher = gophersRef.current[0];
+          if (activeBird) {
+            animal.targetX = activeBird.x;
+            animal.targetY = activeBird.y;
+            if (Math.hypot(animal.x - activeBird.x, animal.y - activeBird.y) < 1.1) {
+              activeBird.state = 'fleeing';
+              activeBird.targetX = activeBird.x < worldSize / 2 ? -4 : worldSize + 4;
+              activeBird.targetY = -4;
+              animal.hopAnim = 0.5;
+              animal.speechText = 'WOOF! 🐕';
+              animal.speechTimer = 2.4;
+              xpRef.current += 5;
+              setXp(xpRef.current);
+              sound.playBark();
+              spawnBurst(activeBird.x, activeBird.y, '#facc15', 12);
+              addFloatingText(animal.x, animal.y, '🐕 Dog chased crow! +5 XP', '#fef08a');
+              setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
+            }
+          } else if (activeGopher) {
+            animal.targetX = activeGopher.x;
+            animal.targetY = activeGopher.y;
+            if (Math.hypot(animal.x - activeGopher.x, animal.y - activeGopher.y) < 1.1) {
+              gophersRef.current.splice(0, 1);
+              animal.hopAnim = 0.5;
+              animal.speechText = 'GOTCHA! 🐕';
+              animal.speechTimer = 2.4;
+              xpRef.current += 5;
+              setXp(xpRef.current);
+              sound.playBark();
+              spawnBurst(animal.x, animal.y, '#facc15', 14);
+              addFloatingText(animal.x, animal.y, '🐕 Dog chased gopher! +5 XP', '#fef08a');
+            }
+          }
+        }
+
         const aDef = ANIMAL_MAP[animal.type];
 
         // Determine if animal is boosted by a Chicken Coop or Livestock Pasture
@@ -1864,7 +2117,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         const adist = Math.hypot(adx, ady);
 
         if (adist > 0.06) {
-          const aSpeed = animal.type === 'chicken' ? 1.45 : 1.05;
+          const dogChasing =
+            animal.type === 'dog' &&
+            (birdsRef.current.some((b) => b.state !== 'fleeing') || gophersRef.current.length > 0);
+          const aSpeed = dogChasing ? 4.4 : animal.type === 'chicken' ? 1.45 : animal.type === 'dog' ? 1.8 : 1.05;
           const aStep = Math.min(adist, aSpeed * dt);
           animal.x += (adx / adist) * aStep;
           animal.y += (ady / adist) * aStep;
@@ -1946,8 +2202,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const dy = farmer.targetY - farmer.y;
       const dist = Math.hypot(dx, dy);
 
+      const mudCloudActive = Date.now() < mudCloudUntilRef.current;
       if (dist > 0.08) {
-        const speed = tractorLevelRef.current === 3 ? 6.5 : tractorLevelRef.current === 2 ? 5.75 : 4.6;
+        const baseSpeed = tractorLevelRef.current === 3 ? 6.5 : tractorLevelRef.current === 2 ? 5.75 : 4.6;
+        const speed = mudCloudActive ? baseSpeed * 0.6 : baseSpeed;
         const step = Math.min(dist, speed * dt);
         farmer.x += (dx / dist) * step;
         farmer.y += (dy / dist) * step;
@@ -2045,6 +2303,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             grid: gridRef.current,
             animals: animalsRef.current,
             birds: birdsRef.current,
+            gophers: gophersRef.current,
+            ufo: ufoRef.current,
+            mudCloudActive,
             structures: structuresRef.current,
             buildPreview,
             farmerConfig: farmerConfigRef.current,
@@ -2358,6 +2619,21 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       spawnBurst(clickedBird.x, clickedBird.y, '#1f2937', 10);
       addFloatingText(clickedBird.x, clickedBird.y, '🪶 Shooed crow! +3 XP', '#fef08a');
       setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
+      return;
+    }
+
+    // 0b. Clicking a Sneaky PvP Gopher bonks it away!
+    const clickedGopherIdx = gophersRef.current.findIndex(
+      (gp) => Math.hypot(gp.x - g.x, gp.y - g.y) < 1.0,
+    );
+    if (clickedGopherIdx >= 0) {
+      const gp = gophersRef.current[clickedGopherIdx];
+      gophersRef.current.splice(clickedGopherIdx, 1);
+      xpRef.current += 5;
+      setXp(xpRef.current);
+      sound.playBonk();
+      spawnBurst(gp.x, gp.y, '#7c4d29', 14);
+      addFloatingText(gp.x, gp.y, '🔨 Bonked Gopher! +5 XP', '#fde047');
       return;
     }
 

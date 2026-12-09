@@ -5,12 +5,14 @@ import {
   FarmerConfig,
   FarmerEntity,
   FloatingText,
+  GopherEntity,
   Particle,
   PlacedStructure,
   QueuedAction,
   SeasonType,
   StructureId,
   TileData,
+  UfoEntity,
   WeatherType,
 } from '../types/game';
 import { Camera, gridToWorld, HALF_H, HALF_W, screenToGrid, traceTileDiamond } from './iso';
@@ -24,6 +26,7 @@ import {
   drawDecor,
   drawFarmer,
   drawFlowerbed,
+  drawGopher,
   drawGrainSilo,
   drawLanternPost,
   drawMarketStand,
@@ -31,11 +34,13 @@ import {
   drawPastureFrontFence,
   drawPastureGround,
   drawPerimeterFence,
+  drawPersonalStormCloud,
   drawPlantedCrop,
   drawRedBarn,
   drawScarecrow,
   drawSprinkler,
   drawTileBase,
+  drawUfo,
   drawWindmill,
   drawWoodenFence,
   drawWoodenGate,
@@ -58,6 +63,9 @@ export interface RenderParams {
   grid: TileData[][];
   animals: AnimalEntity[];
   birds: BirdEntity[];
+  gophers: GopherEntity[];
+  ufo: UfoEntity | null;
+  mudCloudActive: boolean;
   structures: PlacedStructure[];
   buildPreview: BuildPreview | null;
   farmerConfig: FarmerConfig;
@@ -81,6 +89,9 @@ export function renderFarmWorld(params: RenderParams): void {
     grid,
     animals,
     birds,
+    gophers,
+    ufo,
+    mudCloudActive,
     structures,
     buildPreview,
     farmerConfig,
@@ -416,6 +427,26 @@ export function renderFarmWorld(params: RenderParams): void {
     });
   }
 
+  // Sneaky PvP Gophers
+  for (const gopher of gophers) {
+    const pos = gridToWorld(gopher.x, gopher.y);
+    const gp = gopher;
+    drawables.push({
+      depth: gp.x + gp.y + 0.34,
+      draw: () => drawGopher(ctx, gp, pos.x, pos.y, time),
+    });
+  }
+
+  // Rare Glowing UFO flying overhead
+  if (ufo) {
+    const uPos = gridToWorld(ufo.x, ufo.y);
+    const uRef = ufo;
+    drawables.push({
+      depth: uRef.x + uRef.y + 5,
+      draw: () => drawUfo(ctx, uRef, uPos.x, uPos.y, time),
+    });
+  }
+
   // Red Barn at (3.5, 3.5)
   const barnPos = gridToWorld(3.5, 3.5);
   drawables.push({
@@ -436,6 +467,9 @@ export function renderFarmWorld(params: RenderParams): void {
     depth: farmer.x + farmer.y + 0.3,
     draw: () => {
       drawFarmer(ctx, farmerConfig, farmer, farmerWorld.x, farmerWorld.y, 1.08);
+      if (mudCloudActive) {
+        drawPersonalStormCloud(ctx, farmerWorld.x, farmerWorld.y, time);
+      }
       // Farmer nameplate
       ctx.save();
       ctx.font = '700 11px "Nunito", sans-serif';

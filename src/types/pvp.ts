@@ -44,6 +44,8 @@ export interface OpenRoomSummary {
   pranksEnabled: boolean;
 }
 
+export type PrankType = 'crows' | 'gopher' | 'storm_cloud' | 'gate_caper';
+
 export type PvpServerMessage =
   | { type: 'welcome'; clientId: string }
   | { type: 'rooms_list'; rooms: OpenRoomSummary[] }
@@ -58,6 +60,6 @@ export type PvpServerMessage =
       rewardXp: number;
       title: string;
     }
-  | { type: 'prank_received'; fromName: string; crowCount: number }
+  | { type: 'prank_received'; fromName: string; prankType: PrankType; crowCount?: number }
   | { type: 'event_toast'; text: string }
   | { type: 'error'; message: string };

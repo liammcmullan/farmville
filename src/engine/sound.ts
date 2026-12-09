@@ -91,6 +91,34 @@ class SoundEngine {
     this.playTone(620, 420, 0.09, 'sawtooth', 0.07);
     this.playTone(540, 740, 0.1, 'triangle', 0.08, 0.06);
   }
+
+  playBark() {
+    this.playTone(380, 210, 0.09, 'sawtooth', 0.11);
+    this.playTone(420, 240, 0.09, 'sawtooth', 0.1, 0.11);
+  }
+
+  playPet() {
+    this.playTone(587.33, 783.99, 0.12, 'sine', 0.1);
+    this.playTone(783.99, 1046.5, 0.14, 'triangle', 0.09, 0.08);
+  }
+
+  playHonk() {
+    this.playTone(290, 285, 0.13, 'sawtooth', 0.12);
+    this.playTone(365, 360, 0.13, 'sawtooth', 0.09);
+    this.playTone(290, 285, 0.18, 'sawtooth', 0.12, 0.17);
+    this.playTone(365, 360, 0.18, 'sawtooth', 0.09, 0.17);
+  }
+
+  playUfo() {
+    this.playTone(440, 880, 0.22, 'sine', 0.09);
+    this.playTone(880, 520, 0.22, 'sine', 0.09, 0.18);
+    this.playTone(520, 1040, 0.28, 'triangle', 0.09, 0.36);
+  }
+
+  playBonk() {
+    this.playTone(310, 140, 0.11, 'triangle', 0.14);
+    this.playTone(520, 680, 0.1, 'sine', 0.1, 0.07);
+  }
 }
 
 export const sound = new SoundEngine();

@@ -8,9 +8,11 @@ import {
   CropId,
   FarmerConfig,
   FarmerEntity,
+  GopherEntity,
   OrchardTree,
   PlantedCrop,
   TileData,
+  UfoEntity,
 } from '../types/game';
 import { HALF_H, HALF_W, traceTileDiamond } from './iso';
 
@@ -473,7 +475,25 @@ export function drawPlantedCrop(
 
   // Stage 2 (Growing) & Stage 3 (Mature / Ripe): Crop-specific artwork!
   const ripe = stage === 3;
+  if (crop.golden) {
+    // Glowing Giant Golden Prize Crop aura (5x harvest value!)
+    const gPulse = 0.32 + Math.sin(time * 5 + cx) * 0.12;
+    const grad = ctx.createRadialGradient(cx, cy - 6, 4, cx, cy - 6, 36);
+    grad.addColorStop(0, `rgba(254, 240, 138, ${gPulse + 0.3})`);
+    grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - 4, 36, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   drawCropSpecific(ctx, crop.cropId, ripe, cx, cy, sway, time);
+
+  if (crop.golden) {
+    const b = Math.sin(time * 6 + cx) * 3;
+    drawStar(ctx, cx, cy - 36 + b, 8, 3.8, '#fde047');
+    drawStar(ctx, cx - 18, cy - 20 - b * 0.5, 5, 2.4, '#ffffff');
+    drawStar(ctx, cx + 18, cy - 22 + b * 0.5, 5, 2.4, '#fde047');
+  }
 
   // Golden ready-to-harvest sparkle badge on ripe crops (or amber warning when close to withering)
   if (ripe) {
@@ -1306,7 +1326,10 @@ export function drawAnimal(
   time: number,
 ): void {
   const moving = Math.hypot(animal.targetX - animal.x, animal.targetY - animal.y) > 0.08;
-  const bob = moving ? Math.abs(Math.sin(animal.walkCycle * 9)) * 3.5 : Math.sin(time * 2.5 + animal.uid) * 0.8;
+  const hop = animal.hopAnim && animal.hopAnim > 0 ? Math.sin(animal.hopAnim * Math.PI * 2) * 12 : 0;
+  const bob =
+    (moving ? Math.abs(Math.sin(animal.walkCycle * 9)) * 3.5 : Math.sin(time * 2.5 + animal.uid) * 0.8) +
+    Math.max(0, hop);
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -1510,11 +1533,77 @@ export function drawAnimal(
       ctx.fill();
       break;
     }
+
+    case 'dog': {
+      // Wagging tail!
+      const wag = Math.sin(time * 14 + animal.uid) * 4;
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-12, -14);
+      ctx.quadraticCurveTo(-19, -22 + wag * 0.5, -16, -26 + wag);
+      ctx.stroke();
+
+      // Legs
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-8, -7);
+      ctx.lineTo(-8, 2);
+      ctx.moveTo(-2, -7);
+      ctx.lineTo(-2, 2);
+      ctx.moveTo(6, -7);
+      ctx.lineTo(6, 2);
+      ctx.moveTo(11, -7);
+      ctx.lineTo(11, 2);
+      ctx.stroke();
+
+      // Golden coat body
+      ctx.fillStyle = '#d97706';
+      ctx.beginPath();
+      ctx.ellipse(0, -13, 13, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Cute red farm bandana
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(7, -19);
+      ctx.lineTo(14, -14);
+      ctx.lineTo(7, -9);
+      ctx.closePath();
+      ctx.fill();
+
+      // Head & snout
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(13, -20, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.ellipse(19, -18, 4.5, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Floppy ear
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath();
+      ctx.ellipse(9, -19, 3.2, 6, 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      // Nose & happy eye
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(22, -19, 1.8, 0, Math.PI * 2);
+      ctx.arc(15.5, -21.5, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
   }
   ctx.restore();
 
-  // Floating product bubble when ready to collect!
-  if (animal.progress >= 1) {
+  // Floating product bubble when ready to collect (dogs don't produce Barn goods)
+  if (animal.type !== 'dog' && animal.progress >= 1) {
     const def = ANIMAL_MAP[animal.type];
     const floatY = -42 + Math.sin(time * 4.5 + animal.uid) * 3.5;
     ctx.fillStyle = '#fef9c3';
@@ -1529,6 +1618,25 @@ export function drawAnimal(
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(def.productEmoji, 0, floatY + 1);
+  } else if (animal.speechText && (animal.speechTimer ?? 0) > 0) {
+    // Cute comic thought/speech bubble!
+    ctx.save();
+    ctx.font = '700 10.5px "Nunito", sans-serif';
+    const text = animal.speechText;
+    const tw = ctx.measureText(text).width + 14;
+    const by = -44;
+    ctx.fillStyle = 'rgba(255, 253, 245, 0.95)';
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-tw / 2, by - 11, tw, 20, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#4a2b13';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 0, by - 0.5);
+    ctx.restore();
   }
 
   ctx.restore();
@@ -2442,6 +2550,166 @@ export function drawWindmill(
   ctx.restore();
 
   drawBuildingSign(ctx, cx, cy - 134, '🌬️ WINDMILL +40%', '#0284c7');
+}
+
+/** Draw a sneaky PvP Gopher popping out of a dirt hole (click to bonk!) */
+export function drawGopher(
+  ctx: CanvasRenderingContext2D,
+  gopher: GopherEntity,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const pop = Math.abs(Math.sin(time * 4.5 + gopher.bobPhase)) * 5;
+
+  // Dirt mound hole
+  ctx.fillStyle = '#5c361a';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 4, 20, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#2c1a0c';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 2, 13, 5.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cheeky gopher head & shoulders
+  ctx.fillStyle = '#92400e';
+  ctx.beginPath();
+  ctx.arc(cx, cy - 6 - pop, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Little ears
+  ctx.fillStyle = '#b45309';
+  ctx.beginPath();
+  ctx.arc(cx - 8, cy - 14 - pop, 3.5, 0, Math.PI * 2);
+  ctx.arc(cx + 8, cy - 14 - pop, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Bandit mask & cheeky buck teeth
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.roundRect(cx - 8, cy - 11 - pop, 16, 5, 2.5);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(cx - 3.5, cy - 8.5 - pop, 1.5, 0, Math.PI * 2);
+  ctx.arc(cx + 3.5, cy - 8.5 - pop, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  // Buck teeth
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(cx - 2.5, cy - 3 - pop, 2.2, 4);
+  ctx.fillRect(cx + 0.5, cy - 3 - pop, 2.2, 4);
+
+  // Pulsing red BONK badge
+  const bounce = Math.sin(time * 7) * 2.5;
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.arc(cx, cy - 28 - pop + bounce, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fef08a';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 9px "Fredoka", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('BONK', cx, cy - 27.5 - pop + bounce);
+}
+
+/** Draw a rare glowing Mini UFO zapping a crop into a Giant Golden Prize Crop */
+export function drawUfo(
+  ctx: CanvasRenderingContext2D,
+  ufo: UfoEntity,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const hover = Math.sin(time * 6) * 5;
+  const uy = cy - 92 + hover;
+
+  // Shimmering green tractor beam when near target
+  if (Math.hypot(ufo.x - ufo.targetX, ufo.y - ufo.targetY) < 2.5) {
+    const beam = ctx.createLinearGradient(cx, uy + 10, cx, cy + 8);
+    beam.addColorStop(0, 'rgba(74, 222, 128, 0.55)');
+    beam.addColorStop(1, 'rgba(250, 204, 21, 0.12)');
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, uy + 10);
+    ctx.lineTo(cx + 12, uy + 10);
+    ctx.lineTo(cx + 34, cy + 8);
+    ctx.lineTo(cx - 34, cy + 8);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Saucer rim
+  ctx.fillStyle = '#94a3b8';
+  ctx.beginPath();
+  ctx.ellipse(cx, uy, 30, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Glass cockpit dome
+  ctx.fillStyle = 'rgba(125, 211, 252, 0.85)';
+  ctx.beginPath();
+  ctx.arc(cx, uy - 4, 14, Math.PI, Math.PI * 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Blinking neon saucer lights
+  for (let i = -2; i <= 2; i++) {
+    const lit = Math.floor(time * 8 + i + 10) % 2 === 0;
+    ctx.fillStyle = lit ? '#fde047' : '#4ade80';
+    ctx.beginPath();
+    ctx.arc(cx + i * 10, uy + 2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/** Draw a grumpy personal mini storm cloud hovering over a pranked farmer */
+export function drawPersonalStormCloud(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const bob = Math.sin(time * 5) * 3;
+  const cyCloud = cy - 92 + bob;
+
+  // Rain streaks dripping onto farmer
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.8)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = -2; i <= 2; i++) {
+    const dropOff = (time * 90 + i * 17) % 34;
+    ctx.moveTo(cx + i * 8, cyCloud + 10 + dropOff);
+    ctx.lineTo(cx + i * 8 - 2, cyCloud + 18 + dropOff);
+  }
+  ctx.stroke();
+
+  // Dark grumpy cloud puffs
+  ctx.fillStyle = '#475569';
+  for (const [dx, dy, r] of [
+    [-16, 2, 13],
+    [0, -4, 16],
+    [16, 2, 13],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(cx + dx, cyCloud + dy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Grumpy eyes
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(cx - 7, cyCloud - 2, 4, 3);
+  ctx.fillRect(cx + 3, cyCloud - 2, 4, 3);
 }
 
 /** Draw a 2x2 Chicken Coop centered at world (cx, cy) */

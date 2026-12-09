@@ -9,7 +9,7 @@ export type CropId =
 
 export type CropCategory = 'vegetable' | 'fruit';
 
-export type AnimalId = 'chicken' | 'sheep' | 'cow' | 'pig';
+export type AnimalId = 'chicken' | 'sheep' | 'cow' | 'pig' | 'dog';
 export type TreeId = 'apple' | 'orange' | 'cherry';
 export type GoodId =
   | 'egg'
@@ -205,6 +205,28 @@ export interface AnimalEntity {
   inCoop?: boolean;
   /** Countdown seconds before a roosting Chicken hops back out into the yard */
   roostTimer?: number;
+  /** Temporary cheeky speech bubble shown above the animal */
+  speechText?: string;
+  speechTimer?: number;
+  /** Brief jump bounce animation (petted or startled by Tractor Horn!) */
+  hopAnim?: number;
+}
+
+export interface GopherEntity {
+  uid: number;
+  x: number;
+  y: number;
+  actionTimer: number;
+  bobPhase: number;
+}
+
+export interface UfoEntity {
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  zapped: boolean;
+  phase: number;
 }
 
 export interface OrchardTree {
@@ -254,6 +276,8 @@ export interface PlantedCrop {
   /** Seconds elapsed while ripe (progress >= 1); withers once >= crop.witherSeconds */
   ripeElapsed?: number;
   watered: boolean;
+  /** Zapped by a rare UFO into a Giant Golden Prize Crop (5x harvest yield!) */
+  golden?: boolean;
   plantedAt: number;
 }
 

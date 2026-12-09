@@ -2,9 +2,41 @@ import React, { useEffect, useState } from 'react';
 import { CROP_MAP } from '../data/crops';
 import { GOOD_MAP } from '../data/farmExtras';
 import { CropId, GoodId } from '../types/game';
-import { PvpRoomState } from '../types/pvp';
+import { PrankType, PvpRoomState } from '../types/pvp';
 
-export const CROW_PRANK_COST = 150;
+export const PRANK_CATALOG: Record<
+  PrankType,
+  { id: PrankType; label: string; emoji: string; cost: number; desc: string }
+> = {
+  crows: {
+    id: 'crows',
+    label: 'Crows',
+    emoji: '🐦‍⬛',
+    cost: 150,
+    desc: 'Send 3 Pesky Crows to rival’s farm',
+  },
+  gopher: {
+    id: 'gopher',
+    label: 'Gopher',
+    emoji: '🦝',
+    cost: 200,
+    desc: 'Pop a sneaky gopher into rival’s fields',
+  },
+  storm_cloud: {
+    id: 'storm_cloud',
+    label: 'Mud Cloud',
+    emoji: '⛈️',
+    cost: 180,
+    desc: 'Slow rival’s farmer by 40% for 20s',
+  },
+  gate_caper: {
+    id: 'gate_caper',
+    label: 'Open Gates',
+    emoji: '🚪',
+    cost: 250,
+    desc: 'Fling open all of rival’s Wooden Gates!',
+  },
+};
 
 interface PvpHudBarProps {
   room: PvpRoomState;
@@ -15,7 +47,7 @@ interface PvpHudBarProps {
   prankCooldownSec: number;
   eventToast: string | null;
   onClaimGoldRush: () => void;
-  onSendPrank: (targetId: string) => void;
+  onSendPrank: (targetId: string, prankType: PrankType) => void;
 }
 
 function formatClock(ms: number): string {
@@ -37,6 +69,7 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
   onSendPrank,
 }) => {
   const [now, setNow] = useState(() => Date.now());
+  const [selectedPrank, setSelectedPrank] = useState<PrankType>('crows');
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 500);
@@ -44,7 +77,7 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
   }, []);
 
   const msLeft = room.endsAt ? Math.max(0, room.endsAt - now) : 0;
-  const urgent = msLeft > 0 && msLeft < 120_000;
+  const isGoldenFrenzy = msLeft > 0 && msLeft <= 120_000;
 
   const goldRush = room.goldRushOrder;
   const canClaimGoldRush = Boolean(
@@ -55,8 +88,13 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
       }),
   );
 
-  // Pick top rival to prank
   const topRival = room.players.find((p) => p.id !== clientId) || null;
+  const prankDef = PRANK_CATALOG[selectedPrank];
+  const displayGoldReward = goldRush
+    ? isGoldenFrenzy
+      ? goldRush.rewardCoins * 2
+      : goldRush.rewardCoins
+    : 0;
 
   return (
     <div
@@ -69,21 +107,39 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        gap: 6,
+        gap: 5,
         pointerEvents: 'none',
         maxWidth: 'calc(100vw - 24px)',
       }}
     >
+      {isGoldenFrenzy && (
+        <div
+          style={{
+            background: 'linear-gradient(90deg, #b91c1c, #ea580c, #ca8a04)',
+            color: '#fef08a',
+            border: '2px solid #fde047',
+            borderRadius: 999,
+            padding: '3px 16px',
+            fontSize: 12,
+            fontWeight: 900,
+            letterSpacing: '0.04em',
+            boxShadow: '0 4px 14px rgba(234, 88, 12, 0.5)',
+          }}
+        >
+          ⚡ FINAL 2 MINUTES · GOLDEN FRENZY! 2× CROP GROWTH &amp; 2× GOLD RUSH! ⚡
+        </div>
+      )}
+
       <div
         style={{
           pointerEvents: 'auto',
           display: 'flex',
           alignItems: 'center',
-          gap: 8,
+          gap: 7,
           flexWrap: 'wrap',
           justifyContent: 'center',
           background: 'rgba(44, 26, 12, 0.92)',
-          border: `3px solid ${urgent ? '#ef4444' : '#facc15'}`,
+          border: `3px solid ${isGoldenFrenzy ? '#ef4444' : '#facc15'}`,
           borderRadius: 16,
           padding: '6px 12px',
           color: '#fff7ed',
@@ -95,7 +151,7 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
         {/* Countdown */}
         <span
           style={{
-            background: urgent ? '#dc2626' : '#ca8a04',
+            background: isGoldenFrenzy ? '#dc2626' : '#ca8a04',
             color: '#fff',
             padding: '3px 10px',
             borderRadius: 999,
@@ -139,7 +195,7 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
             }}
             disabled={!canClaimGoldRush}
             onClick={onClaimGoldRush}
-            title={`Contested Gold Rush: ${goldRush.title} — First player to deliver wins +${goldRush.rewardCoins} coins!`}
+            title={`Contested Gold Rush: ${goldRush.title} — First player to deliver wins +${displayGoldReward} coins!`}
           >
             <span>⚡ {goldRush.title}:</span>
             {goldRush.requirements.map((r) => {
@@ -156,24 +212,49 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
                 </span>
               );
             })}
-            <span style={{ color: '#fde047' }}>→ +{goldRush.rewardCoins}🪙</span>
+            <span style={{ color: '#fde047' }}>→ +{displayGoldReward}🪙</span>
           </button>
         )}
 
-        {/* Playful Crow Prank Button */}
+        {/* 4-Prank Arsenal Selector + Launch Button */}
         {room.pranksEnabled && topRival && (
-          <button
-            className="btn-gold"
-            style={{ padding: '4px 10px', fontSize: 11, borderRadius: 999 }}
-            disabled={coins < CROW_PRANK_COST || prankCooldownSec > 0}
-            onClick={() => onSendPrank(topRival.id)}
-            title={`Send 3 Pesky Crows to ${topRival.name}'s farm (${CROW_PRANK_COST} coins)`}
-          >
-            🐦‍⬛{' '}
-            {prankCooldownSec > 0
-              ? `Prank (${prankCooldownSec}s)`
-              : `Prank ${topRival.name.split(' ')[0]} (${CROW_PRANK_COST}🪙)`}
-          </button>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <select
+              value={selectedPrank}
+              onChange={(e) => setSelectedPrank(e.target.value as PrankType)}
+              style={{
+                background: '#fdf6e3',
+                color: '#4a2b13',
+                border: '2px solid #ca8a04',
+                borderRadius: 999,
+                padding: '3px 8px',
+                fontSize: 11,
+                fontWeight: 800,
+                fontFamily: 'inherit',
+                cursor: 'pointer',
+              }}
+            >
+              {(Object.keys(PRANK_CATALOG) as PrankType[]).map((pk) => {
+                const pr = PRANK_CATALOG[pk];
+                return (
+                  <option key={pk} value={pk}>
+                    {pr.emoji} {pr.label} ({pr.cost}🪙)
+                  </option>
+                );
+              })}
+            </select>
+            <button
+              className="btn-gold"
+              style={{ padding: '4px 10px', fontSize: 11, borderRadius: 999 }}
+              disabled={coins < prankDef.cost || prankCooldownSec > 0}
+              onClick={() => onSendPrank(topRival.id, selectedPrank)}
+              title={`${prankDef.desc} → ${topRival.name}`}
+            >
+              {prankCooldownSec > 0
+                ? `⏱ ${prankCooldownSec}s`
+                : `Send → ${topRival.name.split(' ')[0]}`}
+            </button>
+          </div>
         )}
       </div>
 
