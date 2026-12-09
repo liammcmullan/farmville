@@ -102,6 +102,14 @@
 - **📊 Farm Stats & Achievement Log (`📊 Stats`)**: Lifetime tracker for Profit, Harvests, Crows Shooed, Golden UFO Crops, Orders Delivered, Artisan Crafted, Animals Petted, Lemonades Sipped, and PvP Win/Loss Record — plus **11 unlockable Homestead Achievements** with progress bars.
 - **Main Menu Crows, Boy/Girl Farmer Choice & Town Tailor**: Animated Pesky Crows flying & perching on the Main Menu card (click to shoo in a puff of feathers!), **👨‍🌾 Boy Farmer / 👩‍🌾 Girl Farmer** selector with distinct country outfits in the Farmer Creator, and a `1,500 🪙` Town Tailor fee for post-creation farmer makeovers.
 
+### v2.8.0 — Hireable Specialist Farm Hands (Late-Game)
+- **4 Expensive Specialist Ranch Helpers** (hireable in **Market → Animals & Trees**):
+  - **💧 Pip — Watering Hand (`2,800 🪙`)**: Walks to un-sprinklered planted crops and waters them (`1.65×` boost).
+  - **🍎 Rosie — Orchard Picker (`3,000 🪙`)**: Patrols Apple, Orange, and Cherry trees and harvests ripe fruit into your Barn.
+  - **🥛 Otis — Livestock Hand (`3,500 🪙`)**: Collects ready Eggs, Wool, Milk, and Black Truffles from your Coops, Pastures & roaming animals.
+  - **🌾 Hank — Field Harvester (`5,500 🪙`)**: Harvests ripe crops — smartly prioritizing wilting crops first so nothing spoils!
+- **Balanced & Lively**: Distinct hats/outfits & role nameplates, cozy `2.15` tiles/sec walking pace, and an 8-second coffee/lemonade breather every 8 chores.
+
 ---
 
 ## Upcoming Planned Features
@@ -109,11 +117,3 @@
 ### Milestone 5 — Expanded Soundtrack & PvP Polish
 - **Expanded Soundtrack**: Wire additional Suno tracks from `documents/music.md` into the rotating playlist (including seasonal/rainy tracks!).
 - **PvP Polish**: 1-click Rematch on the Podium and selectable PvP map sizes.
-
-### Milestone 6 — Hireable Specialist Farm Hands (Late-Game)
-- **Expensive Specialist Helpers** (priced as true late-game milestones so early farming stays hands-on & rewarding):
-  - **🥛 Livestock Hand ("Barnaby's Cousin" / Dairy Hand — ~`3,500 🪙`)**: Walks between Coops, Pastures, and roaming animals to collect ready Eggs, Wool, Milk, and Truffles into your Barn.
-  - **🍎 Orchard Picker (~`3,000 🪙`)**: Patrols your Apple, Orange, and Cherry trees and harvests ripe fruit automatically.
-  - **🌾 Field Harvester (~`5,500 🪙`)**: Walks to ripe crops (prioritizing wilting crops first!) and harvests them before they wither.
-  - **💧 Watering Hand (~`2,800 🪙`)**: Waters un-sprinklered planted plots to boost crop growth speed.
-- **Balance & Personality**: Each Farm Hand has their own distinct hat/outfit, walks at a realistic pace (slower than a sprinting farmer with a Tractor), pauses for occasional coffee/lemonade breaks, and can be toggled on/off or paid a small upkeep/tip so they feel like real helpers on giant `64×64`–`128×128` estates rather than an instant win button!

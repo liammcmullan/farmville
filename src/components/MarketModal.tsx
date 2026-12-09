@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CROPS } from '../data/crops';
 import { ANIMALS, GOODS, LEMONADE_COST, LEMONADE_PACK_COST, STRUCTURES, TREES } from '../data/farmExtras';
+import { FARM_HANDS } from '../data/farmHands';
 import {
   getItemDisplayMeta,
   getMarketMultiplier,
@@ -12,6 +13,7 @@ import { getSeasonSellMultiplier, SEASON_INFO } from '../data/weather';
 import {
   AnimalId,
   CropId,
+  FarmHandRole,
   FarmSizeOption,
   GoodId,
   MarketBulletin,
@@ -33,6 +35,7 @@ interface MarketModalProps {
   structuresBag: Record<StructureId, number>;
   goods: Record<GoodId, number>;
   animalCounts: Record<AnimalId, number>;
+  hiredFarmHands: FarmHandRole[];
   worldSize: FarmSizeOption;
   canExpandLand?: boolean;
   siloBonusMult?: number;
@@ -43,6 +46,7 @@ interface MarketModalProps {
   onBuySeed: (cropId: CropId, qty: number) => void;
   onBuyLemonade: (qty: 1 | 5) => void;
   onBuyAnimal: (animalId: AnimalId) => void;
+  onHireFarmHand: (role: FarmHandRole) => void;
   onBuyTree: (treeId: TreeId) => void;
   onBuyStructure: (structureId: StructureId, qty: number) => void;
   onBuyTractor: (level: 2 | 3) => void;
@@ -63,6 +67,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   structuresBag,
   goods,
   animalCounts,
+  hiredFarmHands,
   worldSize,
   canExpandLand = true,
   siloBonusMult = 1,
@@ -73,6 +78,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   onBuySeed,
   onBuyLemonade,
   onBuyAnimal,
+  onHireFarmHand,
   onBuyTree,
   onBuyStructure,
   onBuyTractor,
@@ -690,6 +696,66 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                         onClick={() => onBuyTree(tree.id)}
                       >
                         Buy Sapling ({tree.cost} 🪙)
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <h3 style={{ margin: '20px 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
+                🧑‍🌾 Hire Specialist Farm Hands — Late-game ranch helpers
+              </h3>
+              <div className="crop-grid">
+                {FARM_HANDS.map((hand) => {
+                  const isHired = hiredFarmHands.includes(hand.role);
+                  return (
+                    <div
+                      key={hand.role}
+                      className="crop-card"
+                      style={{
+                        borderColor: isHired ? '#16a34a' : undefined,
+                        background: isHired ? '#f0fdf4' : undefined,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 30 }}>{hand.emoji}</span>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 16 }}>
+                              {hand.name} · {hand.title}
+                            </div>
+                            <div style={{ fontSize: 12, color: '#15803d', fontWeight: 700 }}>
+                              {isHired ? '✓ Working on your farm!' : 'Specialist Ranch Helper'}
+                            </div>
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            background: isHired ? '#dcfce7' : '#fef3c7',
+                            color: isHired ? '#166534' : '#92400e',
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 800,
+                          }}
+                        >
+                          {isHired ? 'Hired' : `${hand.cost.toLocaleString()} 🪙`}
+                        </div>
+                      </div>
+
+                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
+                        {hand.description}
+                      </p>
+
+                      <button
+                        className={isHired ? 'btn-wood' : 'btn-gold'}
+                        style={{ padding: '8px 12px', fontSize: 14 }}
+                        disabled={isHired || coins < hand.cost}
+                        onClick={() => onHireFarmHand(hand.role)}
+                      >
+                        {isHired
+                          ? `✓ ${hand.name} is on duty!`
+                          : `Hire ${hand.name} (${hand.cost.toLocaleString()} 🪙)`}
                       </button>
                     </div>
                   );

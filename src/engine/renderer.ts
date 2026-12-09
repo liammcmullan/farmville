@@ -1,9 +1,11 @@
+import { FARM_HAND_MAP } from '../data/farmHands';
 import { SEASON_INFO } from '../data/weather';
 import {
   AnimalEntity,
   BirdEntity,
   FarmerConfig,
   FarmerEntity,
+  FarmHandEntity,
   FloatingText,
   GopherEntity,
   Particle,
@@ -71,6 +73,7 @@ export interface RenderParams {
   buildPreview: BuildPreview | null;
   farmerConfig: FarmerConfig;
   farmer: FarmerEntity;
+  farmHands: FarmHandEntity[];
   hoveredTile: { x: number; y: number } | null;
   brushSize: 1 | 2 | 3;
   queue: QueuedAction[];
@@ -99,6 +102,7 @@ export function renderFarmWorld(params: RenderParams): void {
     buildPreview,
     farmerConfig,
     farmer,
+    farmHands,
     hoveredTile,
     brushSize,
     queue,
@@ -477,6 +481,49 @@ export function renderFarmWorld(params: RenderParams): void {
     depth: 7.5 + 3 + 0.35,
     draw: () => drawMarketStand(ctx, marketPos.x, marketPos.y),
   });
+
+  // Hired Specialist Farm Hands
+  for (const hand of farmHands) {
+    const hDef = FARM_HAND_MAP[hand.role];
+    const hWorld = gridToWorld(hand.x, hand.y);
+    const hRef = hand;
+    drawables.push({
+      depth: hRef.x + hRef.y + 0.29,
+      draw: () => {
+        drawFarmer(ctx, hDef.appearance, hRef, hWorld.x, hWorld.y, 0.94);
+        // Role nameplate badge
+        ctx.save();
+        ctx.font = '800 10px "Nunito", sans-serif';
+        const tag = `${hDef.emoji} ${hDef.name}`;
+        const tw = ctx.measureText(tag).width + 12;
+        ctx.fillStyle = hRef.breakTimer > 0 ? 'rgba(120, 53, 15, 0.85)' : 'rgba(30, 58, 138, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(hWorld.x - tw / 2, hWorld.y - 68, tw, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = '#fef9c3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tag, hWorld.x, hWorld.y - 60);
+
+        // Occasional coffee/lemonade break or work quip bubble
+        if (hRef.speechText && hRef.speechTimer > 0) {
+          ctx.font = '800 10px "Nunito", sans-serif';
+          const bw = ctx.measureText(hRef.speechText).width + 14;
+          const by = hWorld.y - 92 + Math.sin(time * 4 + hRef.x) * 1.5;
+          ctx.fillStyle = 'rgba(255, 253, 245, 0.95)';
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(hWorld.x - bw / 2, by, bw, 19, 9);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#451a03';
+          ctx.fillText(hRef.speechText, hWorld.x, by + 9.5);
+        }
+        ctx.restore();
+      },
+    });
+  }
 
   // Farmer character
   const farmerWorld = gridToWorld(farmer.x, farmer.y);

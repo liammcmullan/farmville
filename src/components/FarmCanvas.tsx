@@ -27,6 +27,7 @@ import {
   TREE_MAP,
   WINDMILL_CRAFT_MULTIPLIER,
 } from '../data/farmExtras';
+import { FARM_HAND_MAP } from '../data/farmHands';
 import {
   generateMarketBulletin,
   getItemDisplayMeta,
@@ -71,6 +72,8 @@ import {
   CropId,
   FarmerConfig,
   FarmerEntity,
+  FarmHandEntity,
+  FarmHandRole,
   FarmSizeOption,
   FarmStats,
   FloatingText,
@@ -267,6 +270,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   useEffect(() => {
     lemonadesRef.current = lemonades;
   }, [lemonades]);
+  const [hiredFarmHands, setHiredFarmHands] = useState<FarmHandRole[]>(
+    () => initialSave.farmHands || [],
+  );
+  const hiredFarmHandsRef = useRef<FarmHandRole[]>(hiredFarmHands);
+  useEffect(() => {
+    hiredFarmHandsRef.current = hiredFarmHands;
+  }, [hiredFarmHands]);
   const [seeds, setSeeds] = useState<Record<CropId, number>>(initialSave.seeds);
   const [harvest, setHarvest] = useState<Record<CropId, number>>(initialSave.harvest);
   const [treeSaplings, setTreeSaplings] = useState<Record<TreeId, number>>(() => ({
@@ -412,6 +422,25 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   );
   const nextAnimalUidRef = useRef(
     animalsRef.current.reduce((m, a) => Math.max(m, a.uid), 0) + 1,
+  );
+  const farmHandsRef = useRef<FarmHandEntity[]>(
+    (initialSave.farmHands || []).map((role, idx) => ({
+      role,
+      x: 5 + idx,
+      y: 6,
+      targetX: 5 + idx,
+      targetY: 6,
+      facing: 'se',
+      walkCycle: 0,
+      isMoving: false,
+      actionAnim: 0,
+      targetTile: null,
+      targetAnimalUid: null,
+      choresDone: 0,
+      breakTimer: 0,
+      scanTimer: 0.5 + idx * 0.25,
+      speechTimer: 0,
+    })),
   );
 
   const farmerRef = useRef<FarmerEntity>({
@@ -560,6 +589,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       weatherState: weatherStateRef.current,
       stamina: Math.round(farmerRef.current.stamina ?? MAX_STAMINA),
       lemonades: lemonadesRef.current,
+      farmHands: hiredFarmHandsRef.current,
       tiles: serializeWorldTiles(gridRef.current),
       farmerPos: {
         x: Math.round(farmerRef.current.x),
@@ -1237,6 +1267,50 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   useEffect(() => {
     drinkLemonadeRef.current = handleDrinkLemonade;
   }, [handleDrinkLemonade]);
+
+  const handleHireFarmHand = useCallback(
+    (role: FarmHandRole) => {
+      if (hiredFarmHandsRef.current.includes(role)) return;
+      const def = FARM_HAND_MAP[role];
+      if (coinsRef.current < def.cost) {
+        sound.playError();
+        return;
+      }
+      coinsRef.current -= def.cost;
+      setCoins(coinsRef.current);
+
+      const nextRoles = [...hiredFarmHandsRef.current, role];
+      hiredFarmHandsRef.current = nextRoles;
+      setHiredFarmHands(nextRoles);
+
+      const spawnX = Math.max(1, Math.min(worldSizeRef.current - 2, Math.round(farmerRef.current.x) + 1));
+      const spawnY = Math.max(1, Math.min(worldSizeRef.current - 2, Math.round(farmerRef.current.y)));
+      farmHandsRef.current.push({
+        role,
+        x: spawnX,
+        y: spawnY,
+        targetX: spawnX,
+        targetY: spawnY,
+        facing: 'se',
+        walkCycle: 0,
+        isMoving: false,
+        actionAnim: 0,
+        targetTile: null,
+        targetAnimalUid: null,
+        choresDone: 0,
+        breakTimer: 0,
+        scanTimer: 0.3,
+        speechText: `Ready to help! ${def.emoji}`,
+        speechTimer: 3.5,
+      });
+
+      sound.playHarvest();
+      spawnBurst(spawnX, spawnY, '#facc15', 22);
+      addFloatingText(spawnX, spawnY, `🧑‍🌾 Hired ${def.name} (${def.title})!`, '#fde047');
+      persistSave();
+    },
+    [addFloatingText, persistSave, spawnBurst],
+  );
 
   const handleBuyTractor = useCallback(
     (level: 2 | 3) => {
@@ -2457,6 +2531,214 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
+      // 4b. Hired Specialist Farm Hands AI (cozy realistic pace + occasional breather breaks!)
+      for (const hand of farmHandsRef.current) {
+        if (hand.actionAnim > 0) hand.actionAnim = Math.max(0, hand.actionAnim - dt);
+        if (hand.speechTimer > 0) hand.speechTimer = Math.max(0, hand.speechTimer - dt);
+
+        if (hand.breakTimer > 0) {
+          hand.isMoving = false;
+          hand.breakTimer = Math.max(0, hand.breakTimer - dt);
+          if (hand.breakTimer <= 0) {
+            hand.speechText = 'Back to work! 💪';
+            hand.speechTimer = 2.2;
+          }
+          continue;
+        }
+
+        const hdx = hand.targetX - hand.x;
+        const hdy = hand.targetY - hand.y;
+        const hdist = Math.hypot(hdx, hdy);
+
+        if (hdist > 0.1) {
+          const hStep = Math.min(hdist, 2.15 * dt);
+          hand.x += (hdx / hdist) * hStep;
+          hand.y += (hdy / hdist) * hStep;
+          hand.isMoving = true;
+          hand.walkCycle += dt;
+          const isoDx = hdx - hdy;
+          const isoDy = hdx + hdy;
+          if (isoDx >= 0 && isoDy >= 0) hand.facing = 'se';
+          else if (isoDx < 0 && isoDy >= 0) hand.facing = 'sw';
+          else if (isoDx >= 0 && isoDy < 0) hand.facing = 'ne';
+          else hand.facing = 'nw';
+          continue;
+        }
+
+        hand.x = hand.targetX;
+        hand.y = hand.targetY;
+        hand.isMoving = false;
+
+        // Arrived at a job target — perform the specialist chore!
+        if (hand.targetTile || hand.targetAnimalUid != null) {
+          let didChore = false;
+          if (hand.role === 'waterer' && hand.targetTile) {
+            const tile = grid[hand.targetTile.y]?.[hand.targetTile.x];
+            if (tile?.crop && tile.crop.progress < 1 && !tile.crop.watered && !isCropWithered(tile.crop)) {
+              tile.crop.watered = true;
+              hand.actionAnim = 0.4;
+              spawnBurst(tile.x, tile.y, '#38bdf8', 8);
+              addFloatingText(tile.x, tile.y, '💧 Pip watered!', '#bae6fd');
+              didChore = true;
+            }
+          } else if (hand.role === 'orchard' && hand.targetTile) {
+            const tile = grid[hand.targetTile.y]?.[hand.targetTile.x];
+            if (tile?.tree && tile.tree.progress >= 1) {
+              const tDef = TREE_MAP[tile.tree.treeId];
+              tile.tree.progress = 0;
+              const nextGoods = {
+                ...goodsRef.current,
+                [tDef.productId]: (goodsRef.current[tDef.productId] || 0) + 1,
+              };
+              goodsRef.current = nextGoods;
+              setGoods(nextGoods);
+              xpRef.current += tDef.xp;
+              setXp(xpRef.current);
+              totalHarvestedRef.current += 1;
+              hand.actionAnim = 0.45;
+              spawnBurst(tile.x, tile.y, '#facc15', 10);
+              addFloatingText(tile.x, tile.y, `🍎 Rosie picked ${tDef.productEmoji}!`, '#bbf7d0');
+              recordMastery(tDef.productId, 1, tile.x, tile.y);
+              didChore = true;
+            }
+          } else if (hand.role === 'livestock' && hand.targetAnimalUid != null) {
+            const animal = animalsRef.current.find((a) => a.uid === hand.targetAnimalUid);
+            if (animal && animal.type !== 'dog' && animal.progress >= 1) {
+              const aDef = ANIMAL_MAP[animal.type];
+              animal.progress = 0;
+              const nextGoods = {
+                ...goodsRef.current,
+                [aDef.productId]: (goodsRef.current[aDef.productId] || 0) + 1,
+              };
+              goodsRef.current = nextGoods;
+              setGoods(nextGoods);
+              xpRef.current += aDef.xp;
+              setXp(xpRef.current);
+              totalHarvestedRef.current += 1;
+              hand.actionAnim = 0.45;
+              spawnBurst(animal.x, animal.y, '#facc15', 10);
+              addFloatingText(animal.x, animal.y, `🥛 Otis got ${aDef.productEmoji}!`, '#fde047');
+              recordMastery(aDef.productId, 1, animal.x, animal.y);
+              didChore = true;
+            }
+          } else if (hand.role === 'harvester' && hand.targetTile) {
+            const tile = grid[hand.targetTile.y]?.[hand.targetTile.x];
+            if (tile?.crop && tile.crop.progress >= 1 && !isCropWithered(tile.crop)) {
+              const cropDef = CROP_MAP[tile.crop.cropId];
+              const isGolden = Boolean(tile.crop.golden);
+              const bonusDouble = !isGolden && tile.fertility === 'rich' && Math.random() < 0.25;
+              const yieldQty = isGolden ? 5 : bonusDouble ? 2 : 1;
+              tile.crop = null;
+              const nextHarvest = {
+                ...harvestRef.current,
+                [cropDef.id]: (harvestRef.current[cropDef.id] || 0) + yieldQty,
+              };
+              harvestRef.current = nextHarvest;
+              setHarvest(nextHarvest);
+              xpRef.current += cropDef.xp * yieldQty;
+              setXp(xpRef.current);
+              totalHarvestedRef.current += yieldQty;
+              if (isGolden) bumpStat('goldenHarvests');
+              hand.actionAnim = 0.45;
+              spawnBurst(tile.x, tile.y, '#facc15', isGolden ? 20 : 10);
+              addFloatingText(
+                tile.x,
+                tile.y,
+                isGolden ? `🛸✨ Hank harvested 5× ${cropDef.emoji}!` : `🌾 Hank +${yieldQty} ${cropDef.emoji}`,
+                '#fde047',
+              );
+              recordMastery(cropDef.id, yieldQty, tile.x, tile.y);
+              didChore = true;
+            }
+          }
+
+          hand.targetTile = null;
+          hand.targetAnimalUid = null;
+          if (didChore) {
+            hand.choresDone += 1;
+            if (hand.choresDone >= 8) {
+              hand.choresDone = 0;
+              hand.breakTimer = 8;
+              hand.speechText = Math.random() < 0.5 ? '☕ Coffee break!' : '🍋 Quick sip!';
+              hand.speechTimer = 4.0;
+            }
+            persistSave();
+          }
+          continue;
+        }
+
+        // Idle scan for next specialist job
+        hand.scanTimer -= dt;
+        if (hand.scanTimer > 0) continue;
+        hand.scanTimer = 0.85;
+
+        if (hand.role === 'waterer') {
+          let best: { x: number; y: number; dist: number } | null = null;
+          for (let yy = 0; yy < worldSize; yy++) {
+            for (let xx = 0; xx < worldSize; xx++) {
+              const c = grid[yy][xx].crop;
+              if (c && c.progress < 1 && !c.watered && !isCropWithered(c)) {
+                const d = Math.hypot(xx - hand.x, yy - hand.y);
+                if (!best || d < best.dist) best = { x: xx, y: yy, dist: d };
+              }
+            }
+          }
+          if (best) {
+            hand.targetTile = { x: best.x, y: best.y };
+            hand.targetX = best.x;
+            hand.targetY = best.y;
+          }
+        } else if (hand.role === 'orchard') {
+          let best: { x: number; y: number; dist: number } | null = null;
+          for (let yy = 0; yy < worldSize; yy++) {
+            for (let xx = 0; xx < worldSize; xx++) {
+              const tr = grid[yy][xx].tree;
+              if (tr && tr.progress >= 1) {
+                const d = Math.hypot(xx - hand.x, yy - hand.y);
+                if (!best || d < best.dist) best = { x: xx, y: yy, dist: d };
+              }
+            }
+          }
+          if (best) {
+            hand.targetTile = { x: best.x, y: best.y };
+            hand.targetX = best.x;
+            hand.targetY = best.y;
+          }
+        } else if (hand.role === 'livestock') {
+          let best: { uid: number; x: number; y: number; dist: number } | null = null;
+          for (const a of animalsRef.current) {
+            if (a.type === 'dog' || a.progress < 1) continue;
+            const d = Math.hypot(a.x - hand.x, a.y - hand.y);
+            if (!best || d < best.dist) best = { uid: a.uid, x: a.x, y: a.y, dist: d };
+          }
+          if (best) {
+            hand.targetAnimalUid = best.uid;
+            hand.targetX = best.x;
+            hand.targetY = best.y;
+          }
+        } else if (hand.role === 'harvester') {
+          // Prioritize wilting crops first so nothing spoils!
+          let best: { x: number; y: number; score: number } | null = null;
+          for (let yy = 0; yy < worldSize; yy++) {
+            for (let xx = 0; xx < worldSize; xx++) {
+              const c = grid[yy][xx].crop;
+              if (c && c.progress >= 1 && !isCropWithered(c)) {
+                const def = CROP_MAP[c.cropId];
+                const witherRatio = (c.ripeElapsed ?? 0) / def.witherSeconds;
+                const d = Math.hypot(xx - hand.x, yy - hand.y);
+                const score = (witherRatio >= 0.5 ? -1000 : 0) + d - witherRatio * 20;
+                if (!best || score < best.score) best = { x: xx, y: yy, score };
+              }
+            }
+          }
+          if (best) {
+            hand.targetTile = { x: best.x, y: best.y };
+            hand.targetX = best.x;
+            hand.targetY = best.y;
+          }
+        }
+      }
+
       // 5. Update particles & floating texts
       for (let i = particlesRef.current.length - 1; i >= 0; i--) {
         const p = particlesRef.current[i];
@@ -2533,6 +2815,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             buildPreview,
             farmerConfig: farmerConfigRef.current,
             farmer: farmerRef.current,
+            farmHands: farmHandsRef.current,
             hoveredTile: hoveredTileRef.current,
             brushSize: farmingBrush,
             queue: queueRef.current,
@@ -3471,6 +3754,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           structuresBag={structuresBag}
           goods={goods}
           animalCounts={animalCounts}
+          hiredFarmHands={hiredFarmHands}
           worldSize={worldSize}
           canExpandLand={!isPvp}
           siloBonusMult={getSiloCropMultiplier(structuresRef.current)}
@@ -3481,6 +3765,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           onBuySeed={handleBuySeed}
           onBuyLemonade={handleBuyLemonade}
           onBuyAnimal={handleBuyAnimal}
+          onHireFarmHand={handleHireFarmHand}
           onBuyTree={handleBuyTree}
           onBuyStructure={handleBuyStructure}
           onBuyTractor={handleBuyTractor}

@@ -258,6 +258,40 @@ export interface CropDef {
 export type HatStyle = 'straw' | 'cap' | 'bonnet' | 'none';
 export type HairStyle = 'short' | 'bob' | 'ponytail' | 'curly';
 export type FarmerGender = 'boy' | 'girl';
+export type FarmHandRole = 'waterer' | 'orchard' | 'livestock' | 'harvester';
+
+export interface FarmHandDef {
+  role: FarmHandRole;
+  name: string;
+  title: string;
+  emoji: string;
+  cost: number;
+  description: string;
+  appearance: FarmerConfig;
+}
+
+export interface FarmHandEntity {
+  role: FarmHandRole;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  facing: 'se' | 'sw' | 'ne' | 'nw';
+  walkCycle: number;
+  isMoving: boolean;
+  actionAnim: number;
+  /** Target entity or tile currently being walked toward */
+  targetTile?: { x: number; y: number } | null;
+  targetAnimalUid?: number | null;
+  /** Number of chores done since last coffee/lemonade breather */
+  choresDone: number;
+  /** Seconds remaining on brief breather break */
+  breakTimer: number;
+  /** Idle scan cooldown */
+  scanTimer: number;
+  speechText?: string;
+  speechTimer: number;
+}
 
 export interface FarmerConfig {
   name: string;
@@ -425,6 +459,8 @@ export interface GameSaveState {
   stamina?: number;
   /** Country Lemonades in farmer's flask */
   lemonades?: number;
+  /** Hired late-game specialist Farm Hand roles */
+  farmHands?: FarmHandRole[];
   /** Serialized non-default tiles (plowed, planted, orchard trees, fertility) */
   tiles: Array<{
     x: number;
