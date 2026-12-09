@@ -37,6 +37,7 @@ interface GameHudProps {
   brushSize: TractorLevel;
   marketBulletin: MarketBulletin;
   weatherState: WeatherState;
+  dayTimeLabel: 'day' | 'golden' | 'dusk';
   herdingAnimalLabel: string | null;
   readyOrderCount: number;
   activeBirdCount: number;
@@ -54,6 +55,8 @@ interface GameHudProps {
   onOpenMarket: (tab: MarketTab) => void;
   onOpenOrders: () => void;
   onOpenRibbons: () => void;
+  onOpenStats: () => void;
+  onCycleDayLighting: () => void;
   onOpenWeather: () => void;
   onOpenSaveSlots: () => void;
   onQuickSave: () => void;
@@ -87,6 +90,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   brushSize,
   marketBulletin,
   weatherState,
+  dayTimeLabel,
   herdingAnimalLabel,
   readyOrderCount,
   activeBirdCount,
@@ -104,6 +108,8 @@ export const GameHud: React.FC<GameHudProps> = ({
   onOpenMarket,
   onOpenOrders,
   onOpenRibbons,
+  onOpenStats,
+  onCycleDayLighting,
   onOpenWeather,
   onOpenSaveSlots,
   onQuickSave,
@@ -303,6 +309,38 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           <button className="hud-btn" onClick={onOpenRibbons} title="Mastery Ribbons">
             🏅 Ribbons
+          </button>
+
+          <button className="hud-btn" onClick={onOpenStats} title="Farm Stats & Achievements">
+            📊 Stats
+          </button>
+
+          <button
+            className="hud-btn"
+            onClick={onCycleDayLighting}
+            style={{
+              background:
+                dayTimeLabel === 'dusk'
+                  ? '#1e1b4b'
+                  : dayTimeLabel === 'golden'
+                    ? '#ffedd5'
+                    : '#fef9c3',
+              color: dayTimeLabel === 'dusk' ? '#fef08a' : '#713f12',
+              borderColor:
+                dayTimeLabel === 'dusk'
+                  ? '#4338ca'
+                  : dayTimeLabel === 'golden'
+                    ? '#f97316'
+                    : '#eab308',
+              fontSize: 12,
+            }}
+            title="Ambient Lighting — Click to preview Day, Golden Hour, or Cozy Dusk (Lantern Posts glow automatically!)"
+          >
+            {dayTimeLabel === 'dusk'
+              ? '🌆 Dusk'
+              : dayTimeLabel === 'golden'
+                ? '🌅 Golden Hr'
+                : '☀️ Day'}
           </button>
 
           <button

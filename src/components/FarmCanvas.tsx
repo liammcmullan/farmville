@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createEmptyFarmStats } from '../data/achievements';
 import {
   CROP_MAP,
   getLevelFromXp,
@@ -57,6 +58,7 @@ import {
   expandExistingWorld,
   hydrateWorldFromSave,
   listSaveSlots,
+  loadSlotState,
   normalizeWorldSize,
   saveSlotState,
   serializeWorldTiles,
@@ -70,6 +72,7 @@ import {
   FarmerConfig,
   FarmerEntity,
   FarmSizeOption,
+  FarmStats,
   FloatingText,
   GameSaveState,
   GoodId,
@@ -98,6 +101,7 @@ import { PRANK_CATALOG, PvpHudBar } from './PvpHudBar';
 import { PvpResultsModal } from './PvpResultsModal';
 import { RibbonsModal } from './RibbonsModal';
 import { SaveSlotsModal } from './SaveSlotsModal';
+import { StatsModal } from './StatsModal';
 import { WeatherModal } from './WeatherModal';
 
 interface FarmCanvasProps {
@@ -287,7 +291,36 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
   const [showOrders, setShowOrders] = useState(false);
   const [showRibbons, setShowRibbons] = useState(false);
+  const [showStats, setShowStats] = useState(false);
   const [showWeather, setShowWeather] = useState(false);
+  const [dayTimeLabel, setDayTimeLabel] = useState<'day' | 'golden' | 'dusk'>('day');
+  const [stats, setStats] = useState<FarmStats>(() => ({
+    ...createEmptyFarmStats(),
+    ...(initialSave.stats || {}),
+  }));
+  const statsRef = useRef<FarmStats>(stats);
+  useEffect(() => {
+    statsRef.current = stats;
+  }, [stats]);
+  const dayPhaseRef = useRef<number>(0.15);
+  const bumpStat = useCallback((key: keyof FarmStats, delta = 1) => {
+    const next = { ...statsRef.current, [key]: (statsRef.current[key] || 0) + delta };
+    statsRef.current = next;
+    setStats(next);
+  }, []);
+  const handleCycleDayLighting = useCallback(() => {
+    const cur = dayPhaseRef.current;
+    if (cur < 0.52) {
+      dayPhaseRef.current = 0.65;
+      setDayTimeLabel('golden');
+    } else if (cur < 0.72) {
+      dayPhaseRef.current = 0.83;
+      setDayTimeLabel('dusk');
+    } else {
+      dayPhaseRef.current = 0.15;
+      setDayTimeLabel('day');
+    }
+  }, []);
   const [showSaveSlots, setShowSaveSlots] = useState(false);
   const [weatherState, setWeatherState] = useState<WeatherState>(() =>
     initialSave.weatherState && initialSave.weatherState.season
@@ -505,6 +538,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       xp: xpRef.current,
       totalHarvested: totalHarvestedRef.current,
       totalEarned: totalEarnedRef.current,
+      stats: statsRef.current,
       seeds: seedsRef.current,
       harvest: harvestRef.current,
       treeSaplings: treeSaplingsRef.current,
@@ -672,6 +706,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           else sound.playPet();
           spawnBurst(animal.x, animal.y, '#f472b6', 10);
           addFloatingText(animal.x, animal.y, petLines[animal.type], '#fbcfe8');
+          bumpStat('animalsPetted');
         }
         return;
       }
@@ -928,6 +963,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         xpRef.current += cropDef.xp * yieldQty;
         setXp(xpRef.current);
         totalHarvestedRef.current += yieldQty;
+        if (isGolden) {
+          bumpStat('goldenHarvests');
+        }
 
         farmer.actionAnim = 0.45;
         drainChoreStamina();
@@ -1167,6 +1205,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       spawnBurst(farmer.x, farmer.y, '#f472b6', 18);
       spawnBurst(farmer.x, farmer.y, '#fde047', 14);
       addFloatingText(farmer.x, farmer.y, '🍹 Super Refreshed! Full ⚡ & 25s Sprint!', '#fbcfe8');
+      bumpStat('lemonadesSipped');
       persistSave();
       return;
     }
@@ -1184,6 +1223,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       sound.playSip();
       spawnBurst(farmer.x, farmer.y, '#fde047', 20);
       addFloatingText(farmer.x, farmer.y, '🍋 Ahhh! +60 ⚡ & 15s Sprint!', '#fef08a');
+      bumpStat('lemonadesSipped');
       persistSave();
       return;
     }
@@ -1442,6 +1482,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       xpRef.current += recipe.xp;
       setXp(xpRef.current);
       totalHarvestedRef.current += 1;
+      bumpStat('artisanCrafted');
       setCraftingTick((t) => t + 1);
 
       sound.playHarvest();
@@ -1512,6 +1553,24 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         if (msg.room.marketBulletin) {
           marketBulletinRef.current = msg.room.marketBulletin;
           setMarketBulletin(msg.room.marketBulletin);
+        }
+        if (msg.type === 'match_ended' && pvpSession) {
+          const sorted = [...msg.room.players].sort((a, b) => b.totalEarned - a.totalEarned);
+          const won = sorted[0]?.id === pvpSession.clientId;
+          bumpStat('pvpPlayed', 1);
+          if (won) bumpStat('pvpWins', 1);
+          const saved = loadSlotState(activeSlotIdRef.current);
+          if (saved) {
+            const prevStats = { ...createEmptyFarmStats(), ...(saved.stats || {}) };
+            saveSlotState(activeSlotIdRef.current, {
+              ...saved,
+              stats: {
+                ...prevStats,
+                pvpPlayed: prevStats.pvpPlayed + 1,
+                pvpWins: prevStats.pvpWins + (won ? 1 : 0),
+              },
+            });
+          }
         }
       } else if (msg.type === 'event_toast') {
         showToast(msg.text);
@@ -1707,6 +1766,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const lvl = getLevelFromXp(xpRef.current).level;
       const replacement = generateTownOrder(lvl, getOwnedGoodsPool());
       setOrders((prev) => prev.map((o) => (o.id === orderId ? replacement : o)));
+      bumpStat('ordersCompleted');
 
       sound.playHarvest();
       spawnBurst(farmerRef.current.x, farmerRef.current.y, '#facc15', 22);
@@ -1726,6 +1786,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       const lvl = getLevelFromXp(xpRef.current).level;
       const replacement = generateTownOrder(lvl, getOwnedGoodsPool());
       setOrders((prev) => prev.map((o) => (o.id === orderId ? replacement : o)));
+      bumpStat('ordersCompleted');
       sound.playPlow();
     },
     [getOwnedGoodsPool],
@@ -1810,6 +1871,9 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+
+      // 0. Advance gentle 4-minute Day -> Golden Hour -> Cozy Dusk cycle
+      dayPhaseRef.current = (dayPhaseRef.current + dt / 240) % 1;
 
       // 1. Keyboard camera pan (WASD / Arrows — hold Shift for 2.4x fast pan across giant maps!)
       const shiftBoost = keysDown.has('shift') ? 2.4 : 1;
@@ -2139,6 +2203,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
               sound.playBark();
               spawnBurst(activeBird.x, activeBird.y, '#facc15', 12);
               addFloatingText(animal.x, animal.y, '🐕 Dog chased crow! +5 XP', '#fef08a');
+              bumpStat('crowsShooed');
               setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
             }
           } else if (activeGopher) {
@@ -2475,6 +2540,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
             particles: particlesRef.current,
             season: weatherStateRef.current.season,
             weather: weatherStateRef.current.current,
+            dayPhase: dayPhaseRef.current,
             time: now * 0.001,
           });
         }
@@ -2487,6 +2553,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         setStamina(Math.round(farmerRef.current.stamina ?? MAX_STAMINA));
         setExhaustedSec(Math.ceil(farmerRef.current.exhaustedTimer ?? 0));
         setRefreshedSec(Math.ceil(farmerRef.current.refreshedTimer ?? 0));
+        const dp = dayPhaseRef.current;
+        setDayTimeLabel(dp >= 0.72 && dp < 0.94 ? 'dusk' : dp >= 0.54 ? 'golden' : 'day');
         setCraftingTick((t) => (structuresRef.current.some((s) => s.crafting) ? t + 1 : t));
         const aUid = hoveredAnimalUidRef.current;
         if (aUid !== null) {
@@ -2780,6 +2848,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       sound.playShoo();
       spawnBurst(clickedBird.x, clickedBird.y, '#1f2937', 10);
       addFloatingText(clickedBird.x, clickedBird.y, '🪶 Shooed crow! +3 XP', '#fef08a');
+      bumpStat('crowsShooed');
       setActiveBirdCount(birdsRef.current.filter((b) => b.state !== 'fleeing').length);
       return;
     }
@@ -3305,6 +3374,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         brushSize={brushSize}
         marketBulletin={marketBulletin}
         weatherState={weatherState}
+        dayTimeLabel={dayTimeLabel}
         herdingAnimalLabel={herdingAnimalLabel}
         readyOrderCount={readyOrderCount}
         activeBirdCount={activeBirdCount}
@@ -3322,6 +3392,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onOpenMarket={setMarketTab}
         onOpenOrders={() => setShowOrders(true)}
         onOpenRibbons={() => setShowRibbons(true)}
+        onOpenStats={() => setShowStats(true)}
+        onCycleDayLighting={handleCycleDayLighting}
         onOpenWeather={() => setShowWeather(true)}
         onOpenSaveSlots={() => {
           setInGameSyncStatus('Syncing…');
@@ -3432,6 +3504,19 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
       {showRibbons && (
         <RibbonsModal masteryCounts={masteryCounts} onClose={() => setShowRibbons(false)} />
+      )}
+
+      {showStats && (
+        <StatsModal
+          farmName={farmerConfig.farmName}
+          farmerName={farmerConfig.name}
+          totalHarvested={totalHarvestedRef.current}
+          totalEarned={totalEarnedRef.current}
+          structureCount={structuresRef.current.length}
+          animalCount={animalsRef.current.length}
+          stats={stats}
+          onClose={() => setShowStats(false)}
+        />
       )}
 
       {showWeather && (

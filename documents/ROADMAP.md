@@ -97,6 +97,11 @@
 - **😮‍💨 Catching Your Breath (6s Rest)**: Pushing stamina to `0%` triggers animated sweat drops and a comic rest bubble (`😮‍💨 Resting…`) while your farmer catches their breath and refills to `50%`.
 - **🍋 Country Lemonade & 🍹 Strawberry Lemonade (`L` Key or HUD Cup)**: Buy **🍋 Country Lemonade** in the Market (`25 🪙` or 5-pack `110 🪙`) for `+60 ⚡`, instant rest cancellation, and a **15s Refreshed Sprint (`+25%` walk speed + golden sparkle aura)** — or craft **🍹 Strawberry Lemonade** at the **Cider & Jam Press** for **Full `100%` ⚡ & 25s Sprint**!
 
+### v2.7.0 — Golden Hour Lighting, Glowing Lanterns & Farm Stats Log
+- **🌅 Day / Golden Hour / Cozy Dusk Lighting**: Gentle 4-minute ambient lighting cycle with warm sunset tints, dancing twilight fireflies, automatic warm radial light pools around every placed **🏮 Lantern Post**, and a 1-click HUD lighting pill (`☀️ Day / 🌅 Golden Hr / 🌆 Dusk`).
+- **📊 Farm Stats & Achievement Log (`📊 Stats`)**: Lifetime tracker for Profit, Harvests, Crows Shooed, Golden UFO Crops, Orders Delivered, Artisan Crafted, Animals Petted, Lemonades Sipped, and PvP Win/Loss Record — plus **11 unlockable Homestead Achievements** with progress bars.
+- **Main Menu Crows & Town Tailor Makeover Fee**: Animated Pesky Crows flying & perching on the Main Menu card (click to shoo in a puff of feathers!) and a `1,500 🪙` Town Tailor fee for post-creation farmer makeovers.
+
 ---
 
 ## Upcoming Planned Features

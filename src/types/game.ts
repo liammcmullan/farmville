@@ -368,6 +368,17 @@ export interface SaveSlotSummary {
   savedAt: number;
 }
 
+export interface FarmStats {
+  crowsShooed: number;
+  goldenHarvests: number;
+  ordersCompleted: number;
+  lemonadesSipped: number;
+  animalsPetted: number;
+  artisanCrafted: number;
+  pvpPlayed: number;
+  pvpWins: number;
+}
+
 export interface GameSaveState {
   version: number;
   /** Grid dimension (24 = Classic, 36 = Grand Ranch, 48 = Mega Estate) */
@@ -377,6 +388,8 @@ export interface GameSaveState {
   xp: number;
   totalHarvested: number;
   totalEarned: number;
+  /** Lifetime farm milestones & achievement counters */
+  stats?: FarmStats;
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
   /** Owned tree saplings waiting to be planted */

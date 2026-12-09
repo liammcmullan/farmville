@@ -78,6 +78,8 @@ export interface RenderParams {
   particles: Particle[];
   season: SeasonType;
   weather: WeatherType;
+  /** Ambient day/golden-hour/dusk cycle phase from 0 to 1 */
+  dayPhase: number;
   time: number;
 }
 
@@ -104,8 +106,22 @@ export function renderFarmWorld(params: RenderParams): void {
     particles,
     season,
     weather,
+    dayPhase,
     time,
   } = params;
+
+  // Compute smooth Golden Hour (0.55..0.78) and Cozy Dusk (0.72..0.94) lighting factors
+  const smoothBell = (v: number, start: number, peak: number, end: number) => {
+    if (v <= start || v >= end) return 0;
+    if (v < peak) return (v - start) / (peak - start);
+    return (end - v) / (end - peak);
+  };
+  const goldenStrength = Math.max(
+    smoothBell(dayPhase, 0.52, 0.66, 0.78),
+    smoothBell(dayPhase, 0.9, 0.96, 1.0) * 0.65,
+  );
+  const duskStrength = smoothBell(dayPhase, 0.7, 0.83, 0.95);
+  const lanternStrength = Math.min(1, duskStrength * 1.15 + goldenStrength * 0.55);
 
   const worldSize = grid.length;
   const seasonMeta = SEASON_INFO[season];
@@ -503,6 +519,28 @@ export function renderFarmWorld(params: RenderParams): void {
     item.draw();
   }
 
+  // 5b. Warm Evening & Dusk Lantern Light Pools (🏮 Lantern Posts glow automatically at Golden Hour & Dusk!)
+  if (lanternStrength > 0.05) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const st of structures) {
+      if (st.type !== 'lantern') continue;
+      const lp = gridToWorld(st.x, st.y);
+      const lx = lp.x + 8;
+      const ly = lp.y - 30;
+      const radius = 95 + Math.sin(time * 3.5 + st.uid) * 7;
+      const glow = ctx.createRadialGradient(lx, ly, 4, lx, ly, radius);
+      glow.addColorStop(0, `rgba(254, 240, 138, ${(0.45 * lanternStrength).toFixed(3)})`);
+      glow.addColorStop(0.45, `rgba(251, 191, 36, ${(0.24 * lanternStrength).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(lx, ly, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
   // 6. Particles (dirt puffs, water drops, harvest sparkles)
   for (const p of particles) {
     const alpha = Math.max(0, p.life / p.maxLife);
@@ -590,6 +628,44 @@ export function renderFarmWorld(params: RenderParams): void {
             : 'rgba(234, 88, 12, 0.72)';
       ctx.beginPath();
       ctx.ellipse(px, py, 4.5, 2.4, time * 0.8 + i, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 9. Golden Hour & Cozy Dusk Ambient Lighting + Drifting Fireflies
+  if (goldenStrength > 0.02) {
+    ctx.save();
+    const gGrad = ctx.createLinearGradient(0, 0, width, height);
+    gGrad.addColorStop(0, `rgba(251, 146, 60, ${(0.22 * goldenStrength).toFixed(3)})`);
+    gGrad.addColorStop(0.55, `rgba(250, 204, 21, ${(0.1 * goldenStrength).toFixed(3)})`);
+    gGrad.addColorStop(1, `rgba(194, 65, 12, ${(0.16 * goldenStrength).toFixed(3)})`);
+    ctx.fillStyle = gGrad;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+
+  if (duskStrength > 0.02) {
+    ctx.save();
+    ctx.fillStyle = `rgba(15, 23, 66, ${(0.28 * duskStrength).toFixed(3)})`;
+    ctx.fillRect(0, 0, width, height);
+
+    // Drifting golden fireflies dancing across the twilight meadow!
+    const fireflyCount = 22;
+    for (let i = 0; i < fireflyCount; i++) {
+      const seed = i * 137.5;
+      const fx = ((seed * 5.1 + Math.sin(time * 0.7 + i) * 45 + time * 10) % (width + 40)) - 20;
+      const fy =
+        ((seed * 3.9 + Math.cos(time * 0.9 + i * 1.3) * 35) % (height + 40)) - 20;
+      const blink = 0.25 + 0.75 * Math.max(0, Math.sin(time * 2.8 + i * 2.1));
+      const a = duskStrength * blink;
+      ctx.fillStyle = `rgba(254, 240, 138, ${a.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(250, 204, 21, ${(a * 0.35).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(fx, fy, 7, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();

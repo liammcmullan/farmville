@@ -1,3 +1,4 @@
+import { createEmptyFarmStats } from '../data/achievements';
 import { CROP_MAP, WATER_SPEED_MULTIPLIER } from '../data/crops';
 import {
   ANIMAL_MAP,
@@ -226,6 +227,7 @@ export function createNewGameState(
     xp: 0,
     totalHarvested: 0,
     totalEarned: 0,
+    stats: createEmptyFarmStats(),
     seeds,
     harvest: createEmptyInventory(),
     treeSaplings: createEmptyTreeSaplings(),
