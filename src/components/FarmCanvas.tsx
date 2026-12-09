@@ -2335,8 +2335,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           addFloatingText(farmer.x, farmer.y, '💪 Caught your breath!', '#86efac');
         }
       } else if (dist > 0.08) {
-        const baseSpeed = tractorLevelRef.current === 3 ? 6.5 : tractorLevelRef.current === 2 ? 5.75 : 4.6;
-        const refreshMult = (farmer.refreshedTimer ?? 0) > 0 ? 1.25 : 1;
+        const baseSpeed = tractorLevelRef.current === 3 ? 4.3 : tractorLevelRef.current === 2 ? 3.6 : 2.8;
+        const refreshMult = (farmer.refreshedTimer ?? 0) > 0 ? 1.28 : 1;
         const speed = (mudCloudActive ? baseSpeed * 0.6 : baseSpeed) * refreshMult;
         const step = Math.min(dist, speed * dt);
         farmer.x += (dx / dist) * step;
@@ -2344,13 +2344,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         farmer.isMoving = true;
         farmer.walkCycle += dt;
 
-        // Dashing back and forth drains stamina gently (less with Tractor or Lemonade Refreshed!)
+        // Walking back and forth drains stamina (less with Tractor or Lemonade Refreshed!)
         const tractorDrainMult =
           tractorLevelRef.current === 3 ? 0.65 : tractorLevelRef.current === 2 ? 0.8 : 1;
         const refreshDrainMult = (farmer.refreshedTimer ?? 0) > 0 ? 0.65 : 1;
         farmer.stamina = Math.max(
           0,
-          (farmer.stamina ?? MAX_STAMINA) - 2.9 * tractorDrainMult * refreshDrainMult * dt,
+          (farmer.stamina ?? MAX_STAMINA) - 2.0 * tractorDrainMult * refreshDrainMult * dt,
         );
         if (farmer.stamina <= 0) {
           farmer.exhaustedTimer = EXHAUSTED_REST_SECONDS;
@@ -2372,7 +2372,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         stepSoundTimer -= dt;
         if (stepSoundTimer <= 0) {
           sound.playStep();
-          stepSoundTimer = 0.28;
+          stepSoundTimer = 0.36;
         }
       } else {
         farmer.x = farmer.targetX;
