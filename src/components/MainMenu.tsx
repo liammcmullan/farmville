@@ -488,7 +488,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         }}
       />
       <div className="menu-card" ref={cardRef} style={{ position: 'relative', zIndex: 2 }}>
-        <div className="menu-badge">🌾 Isometric Country Farming</div>
         <h1 className="menu-title">Sunny Acres</h1>
         <p className="menu-subtitle">
           Plant, grow, harvest &amp; trade vegetables and fruits across your sprawling homestead!
