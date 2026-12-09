@@ -421,6 +421,93 @@ button:disabled {
   box-shadow: 0 0 0 2px #4ade80;
 }
 
+/* Organized Compact Build Drawer */
+.build-drawer {
+  pointer-events: auto;
+  background: rgba(74, 43, 19, 0.95);
+  border: 3px solid var(--wood-light);
+  border-radius: 18px;
+  padding: 8px 10px 9px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34);
+  width: min(610px, calc(100vw - 320px));
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+@media (max-width: 960px) {
+  .build-drawer {
+    width: min(610px, calc(100vw - 24px));
+  }
+}
+
+.build-drawer-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.build-cat-group {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.build-cat-btn {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(253, 246, 227, 0.16);
+  color: #fef3c7;
+  border: 1.5px solid rgba(254, 243, 199, 0.28);
+}
+
+.build-cat-btn:hover {
+  background: rgba(253, 246, 227, 0.28);
+}
+
+.build-cat-btn.active {
+  background: #fef3c7;
+  color: var(--wood-dark);
+  border-color: #facc15;
+}
+
+.build-items-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.build-item-btn {
+  flex: 1 1 128px;
+  background: var(--parchment);
+  border: 2px solid #c9ad82;
+  border-radius: 12px;
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: left;
+}
+
+.build-item-btn.empty {
+  opacity: 0.72;
+}
+
+.build-item-btn.active {
+  opacity: 1;
+  background: #dcfce7;
+  border-color: #16a34a;
+  box-shadow: 0 0 0 2px #4ade80;
+}
+
 .toolbar {
   pointer-events: auto;
   display: flex;

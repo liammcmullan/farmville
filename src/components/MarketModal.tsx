@@ -657,73 +657,86 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 })}
               </div>
 
-              <h3 style={{ margin: '0 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
-                🏗️ Coops, Pastures, Gear &amp; Artisan Buildings
-              </h3>
-              <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--muted)', fontWeight: 700 }}>
-                Build Chicken Coops, fenced Livestock Pastures, Sprinklers, Scarecrows, or Artisan
-                buildings! Use the <strong>🐾 Herd</strong> tool to move animals into any coop or pen.
-              </p>
-              <div className="crop-grid">
-                {STRUCTURES.map((st) => {
-                  const owned = structuresBag[st.id] || 0;
-                  return (
-                    <div key={st.id} className="crop-card">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontSize: 30 }}>{st.emoji}</span>
-                          <div>
-                            <div style={{ fontWeight: 800, fontSize: 16 }}>{st.name}</div>
-                            <span
-                              className="cat-tag"
-                              style={{ background: '#fef3c7', color: '#92400e' }}
+              {[
+                {
+                  title: '🐾 Pens, Coops & Fences',
+                  ids: ['fence', 'gate', 'coop', 'pasture'] as StructureId[],
+                },
+                {
+                  title: '⚙️ Field Protection & Automation',
+                  ids: ['sprinkler', 'scarecrow'] as StructureId[],
+                },
+                {
+                  title: '🧀 Artisan Crafting Buildings',
+                  ids: ['creamery', 'bakery', 'press'] as StructureId[],
+                },
+              ].map((section) => (
+                <div key={section.title} style={{ marginBottom: 18 }}>
+                  <h3 style={{ margin: '0 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
+                    {section.title}
+                  </h3>
+                  <div className="crop-grid">
+                    {STRUCTURES.filter((st) => section.ids.includes(st.id)).map((st) => {
+                      const owned = structuresBag[st.id] || 0;
+                      return (
+                        <div key={st.id} className="crop-card">
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <span style={{ fontSize: 30 }}>{st.emoji}</span>
+                              <div>
+                                <div style={{ fontWeight: 800, fontSize: 16 }}>{st.name}</div>
+                                <span
+                                  className="cat-tag"
+                                  style={{ background: '#fef3c7', color: '#92400e' }}
+                                >
+                                  {st.width}×{st.height} · {st.boostLabel}
+                                </span>
+                              </div>
+                            </div>
+                            <div
+                              style={{
+                                background: '#dcfce7',
+                                color: '#166534',
+                                padding: '3px 9px',
+                                borderRadius: 999,
+                                fontSize: 12,
+                                fontWeight: 800,
+                              }}
                             >
-                              {st.width}×{st.height} · {st.boostLabel}
-                            </span>
+                              Ready: {owned}
+                            </div>
+                          </div>
+
+                          <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
+                            {st.description}
+                          </p>
+
+                          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                            <button
+                              className="btn-primary"
+                              style={{ flex: 1, padding: '8px 10px', fontSize: 13 }}
+                              disabled={coins < st.cost}
+                              onClick={() => onBuyStructure(st.id, 1)}
+                            >
+                              Buy 1 ({st.cost} 🪙)
+                            </button>
+                            {st.id === 'fence' && (
+                              <button
+                                className="btn-gold"
+                                style={{ flex: 1, padding: '8px 10px', fontSize: 13 }}
+                                disabled={coins < st.cost * 5}
+                                onClick={() => onBuyStructure(st.id, 5)}
+                              >
+                                Buy 5 ({st.cost * 5} 🪙)
+                              </button>
+                            )}
                           </div>
                         </div>
-                        <div
-                          style={{
-                            background: '#dcfce7',
-                            color: '#166534',
-                            padding: '3px 9px',
-                            borderRadius: 999,
-                            fontSize: 12,
-                            fontWeight: 800,
-                          }}
-                        >
-                          Ready: {owned}
-                        </div>
-                      </div>
-
-                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
-                        {st.description}
-                      </p>
-
-                      <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                        <button
-                          className="btn-primary"
-                          style={{ flex: 1, padding: '8px 10px', fontSize: 13 }}
-                          disabled={coins < st.cost}
-                          onClick={() => onBuyStructure(st.id, 1)}
-                        >
-                          Buy 1 ({st.cost} 🪙)
-                        </button>
-                        {st.id === 'fence' && (
-                          <button
-                            className="btn-gold"
-                            style={{ flex: 1, padding: '8px 10px', fontSize: 13 }}
-                            disabled={coins < st.cost * 5}
-                            onClick={() => onBuyStructure(st.id, 5)}
-                          >
-                            Buy 5 ({st.cost * 5} 🪙)
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

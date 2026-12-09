@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { CROPS, CROP_MAP, getLevelFromXp, PLOW_COST } from '../data/crops';
 import { GOODS, STRUCTURES, TREE_MAP, TREES } from '../data/farmExtras';
 import { getItemDisplayMeta } from '../data/market';
@@ -99,6 +99,25 @@ export const GameHud: React.FC<GameHudProps> = ({
   const totalStructures = STRUCTURES.reduce((s, st) => s + (structuresBag[st.id] || 0), 0);
   const activeCrop = CROP_MAP[selectedSeed];
   const activeTree = TREE_MAP[selectedTree];
+
+  type BuildCategory = 'pens' | 'gear' | 'artisan';
+  const getCategoryForStructure = (id: StructureId): BuildCategory => {
+    if (id === 'sprinkler' || id === 'scarecrow') return 'gear';
+    if (id === 'creamery' || id === 'bakery' || id === 'press') return 'artisan';
+    return 'pens';
+  };
+  const [buildCat, setBuildCat] = useState<BuildCategory>(() =>
+    getCategoryForStructure(selectedStructure),
+  );
+  useEffect(() => {
+    setBuildCat(getCategoryForStructure(selectedStructure));
+  }, [selectedStructure]);
+
+  const buildGroups: Record<BuildCategory, { label: string; ids: StructureId[] }> = {
+    pens: { label: '🐾 Pens & Fences', ids: ['fence', 'gate', 'coop', 'pasture'] },
+    gear: { label: '⚙️ Farm Gear', ids: ['sprinkler', 'scarecrow'] },
+    artisan: { label: '🧀 Artisan', ids: ['creamery', 'bakery', 'press'] },
+  };
 
   return (
     <>
@@ -276,25 +295,57 @@ export const GameHud: React.FC<GameHudProps> = ({
         )}
 
         {activeTool === 'build' && (
-          <div className="seed-tray">
-            {STRUCTURES.map((st) => (
+          <div className="build-drawer">
+            <div className="build-drawer-tabs">
+              <div className="build-cat-group">
+                {(Object.keys(buildGroups) as BuildCategory[]).map((catKey) => {
+                  const grp = buildGroups[catKey];
+                  const catOwned = grp.ids.reduce((sum, id) => sum + (structuresBag[id] || 0), 0);
+                  return (
+                    <button
+                      key={catKey}
+                      className={`build-cat-btn ${buildCat === catKey ? 'active' : ''}`}
+                      onClick={() => setBuildCat(catKey)}
+                    >
+                      {grp.label}
+                      {catOwned > 0 ? ` (${catOwned})` : ''}
+                    </button>
+                  );
+                })}
+              </div>
               <button
-                key={st.id}
-                className={`seed-chip ${selectedStructure === st.id ? 'active' : ''}`}
-                onClick={() => onSelectStructure(st.id)}
+                className="build-cat-btn"
+                onClick={() => onOpenMarket('build')}
+                style={{ background: '#fde047', color: '#4a2b13', borderColor: '#ca8a04' }}
               >
-                <span>{st.emoji}</span>
-                <span>{st.name}</span>
-                <span className="badge-count">{structuresBag[st.id] || 0}</span>
+                + Buy More
               </button>
-            ))}
-            <button
-              className="seed-chip"
-              onClick={() => onOpenMarket('build')}
-              style={{ background: '#fef08a', borderColor: '#ca8a04' }}
-            >
-              + Buy More
-            </button>
+            </div>
+
+            <div className="build-items-row">
+              {STRUCTURES.filter((st) => buildGroups[buildCat].ids.includes(st.id)).map((st) => {
+                const count = structuresBag[st.id] || 0;
+                return (
+                  <button
+                    key={st.id}
+                    className={`build-item-btn ${selectedStructure === st.id ? 'active' : ''} ${count === 0 ? 'empty' : ''}`}
+                    onClick={() => onSelectStructure(st.id)}
+                    title={`${st.name} (${st.width}×${st.height}) — ${st.boostLabel}`}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 17 }}>{st.emoji}</span>
+                      <span>
+                        <span style={{ display: 'block', lineHeight: 1.1 }}>{st.name}</span>
+                        <span style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 700 }}>
+                          {st.width}×{st.height} · {st.boostLabel}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="badge-count">{count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
