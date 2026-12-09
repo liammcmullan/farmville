@@ -9,6 +9,58 @@ export type CropId =
 
 export type CropCategory = 'vegetable' | 'fruit';
 
+export type AnimalId = 'chicken' | 'sheep' | 'cow' | 'pig';
+export type TreeId = 'apple' | 'orange' | 'cherry';
+export type GoodId = 'egg' | 'wool' | 'milk' | 'truffle' | 'apple' | 'orange' | 'cherry';
+
+export interface AnimalDef {
+  id: AnimalId;
+  name: string;
+  emoji: string;
+  cost: number;
+  productId: GoodId;
+  productName: string;
+  productEmoji: string;
+  sellPrice: number;
+  produceSeconds: number;
+  xp: number;
+  description: string;
+}
+
+export interface TreeDef {
+  id: TreeId;
+  name: string;
+  emoji: string;
+  cost: number;
+  productId: GoodId;
+  productName: string;
+  productEmoji: string;
+  sellPrice: number;
+  growSeconds: number;
+  xp: number;
+  description: string;
+}
+
+export interface AnimalEntity {
+  uid: number;
+  type: AnimalId;
+  x: number;
+  y: number;
+  targetX: number;
+  targetY: number;
+  facingLeft: boolean;
+  walkCycle: number;
+  idleTimer: number;
+  /** Production progress from 0 to 1 */
+  progress: number;
+}
+
+export interface OrchardTree {
+  treeId: TreeId;
+  /** Fruit regrow progress from 0 to 1 */
+  progress: number;
+}
+
 export interface CropDef {
   id: CropId;
   name: string;
@@ -58,16 +110,19 @@ export interface TileData {
   y: number;
   kind: TileKind;
   crop: PlantedCrop | null;
+  tree?: OrchardTree | null;
   decor?: 'tree' | 'hay' | 'flower' | 'bush';
 }
 
-export type ToolType = 'smart' | 'plow' | 'plant' | 'water' | 'harvest' | 'pan';
+export type ToolType = 'smart' | 'plow' | 'plant' | 'plantTree' | 'water' | 'harvest' | 'pan';
 
 export interface QueuedAction {
   x: number;
   y: number;
   tool: ToolType;
   seedId?: CropId;
+  treeId?: TreeId;
+  animalUid?: number;
 }
 
 export interface FarmerEntity {
@@ -112,12 +167,25 @@ export interface GameSaveState {
   totalEarned: number;
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
-  /** Serialized non-default tiles (plowed, planted, etc.) */
+  /** Owned tree saplings waiting to be planted */
+  treeSaplings?: Record<TreeId, number>;
+  /** Harvested animal products & orchard fruits in the Barn */
+  goods?: Record<GoodId, number>;
+  /** Roaming farm animals */
+  animals?: Array<{
+    uid: number;
+    type: AnimalId;
+    x: number;
+    y: number;
+    progress: number;
+  }>;
+  /** Serialized non-default tiles (plowed, planted, orchard trees) */
   tiles: Array<{
     x: number;
     y: number;
     kind: TileKind;
     crop: PlantedCrop | null;
+    tree?: OrchardTree | null;
   }>;
   farmerPos: { x: number; y: number };
   savedAt: number;

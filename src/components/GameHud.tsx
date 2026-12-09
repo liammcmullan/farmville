@@ -1,6 +1,8 @@
 import React from 'react';
 import { CROPS, CROP_MAP, getLevelFromXp, PLOW_COST } from '../data/crops';
-import { CropId, FarmerConfig, ToolType } from '../types/game';
+import { GOODS, TREE_MAP, TREES } from '../data/farmExtras';
+import { CropId, FarmerConfig, GoodId, ToolType, TreeId } from '../types/game';
+import { MarketTab } from './MarketModal';
 
 interface GameHudProps {
   farmer: FarmerConfig;
@@ -8,12 +10,16 @@ interface GameHudProps {
   xp: number;
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
+  treeSaplings: Record<TreeId, number>;
+  goods: Record<GoodId, number>;
   activeTool: ToolType;
   selectedSeed: CropId;
+  selectedTree: TreeId;
   muted: boolean;
   onSelectTool: (tool: ToolType) => void;
   onSelectSeed: (cropId: CropId) => void;
-  onOpenMarket: (tab: 'sell' | 'buy') => void;
+  onSelectTree: (treeId: TreeId) => void;
+  onOpenMarket: (tab: MarketTab) => void;
   onCustomizeFarmer: () => void;
   onCenterFarmer: () => void;
   onZoom: (delta: number) => void;
@@ -28,11 +34,15 @@ export const GameHud: React.FC<GameHudProps> = ({
   xp,
   seeds,
   harvest,
+  treeSaplings,
+  goods,
   activeTool,
   selectedSeed,
+  selectedTree,
   muted,
   onSelectTool,
   onSelectSeed,
+  onSelectTree,
   onOpenMarket,
   onCustomizeFarmer,
   onCenterFarmer,
@@ -42,9 +52,14 @@ export const GameHud: React.FC<GameHudProps> = ({
   onMainMenu,
 }) => {
   const { level, current, needed } = getLevelFromXp(xp);
-  const totalHarvest = CROPS.reduce((s, c) => s + (harvest[c.id] || 0), 0);
+  const totalHarvest =
+    CROPS.reduce((s, c) => s + (harvest[c.id] || 0), 0) +
+    GOODS.reduce((s, g) => s + (goods[g.id] || 0), 0);
   const ownedSeeds = CROPS.filter((c) => (seeds[c.id] || 0) > 0);
+  const ownedTrees = TREES.filter((t) => (treeSaplings[t.id] || 0) > 0);
+  const totalSaplings = TREES.reduce((s, t) => s + (treeSaplings[t.id] || 0), 0);
   const activeCrop = CROP_MAP[selectedSeed];
+  const activeTree = TREE_MAP[selectedTree];
 
   return (
     <>
@@ -76,7 +91,11 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           <button className="hud-btn accent-green" onClick={() => onOpenMarket('buy')}>
-            🏪 Seed Market
+            🏪 Seeds
+          </button>
+
+          <button className="hud-btn" onClick={() => onOpenMarket('extras')}>
+            🐄 Animals &amp; 🌳 Trees
           </button>
         </div>
 
@@ -140,6 +159,32 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
         )}
 
+        {activeTool === 'plantTree' && (
+          <div className="seed-tray">
+            {ownedTrees.length === 0 ? (
+              <button
+                className="seed-chip"
+                onClick={() => onOpenMarket('extras')}
+                style={{ background: '#fef08a', borderColor: '#ca8a04' }}
+              >
+                🌳 No tree saplings — Buy Orchard Trees in Market!
+              </button>
+            ) : (
+              ownedTrees.map((tree) => (
+                <button
+                  key={tree.id}
+                  className={`seed-chip ${selectedTree === tree.id ? 'active' : ''}`}
+                  onClick={() => onSelectTree(tree.id)}
+                >
+                  <span>{tree.emoji}</span>
+                  <span>{tree.name}</span>
+                  <span className="badge-count">{treeSaplings[tree.id]}</span>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+
         <div className="toolbar">
           <button
             className={`tool-btn ${activeTool === 'smart' ? 'active' : ''}`}
@@ -166,6 +211,15 @@ export const GameHud: React.FC<GameHudProps> = ({
           >
             <span className="tool-icon">{activeCrop.emoji}</span>
             <span>Plant ({seeds[selectedSeed] || 0})</span>
+          </button>
+
+          <button
+            className={`tool-btn ${activeTool === 'plantTree' ? 'active' : ''}`}
+            onClick={() => onSelectTool('plantTree')}
+            title={`Plant ${activeTree.name} on open grass`}
+          >
+            <span className="tool-icon">🌳</span>
+            <span>Tree ({totalSaplings})</span>
           </button>
 
           <button

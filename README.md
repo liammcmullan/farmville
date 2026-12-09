@@ -11,6 +11,7 @@ A cozy isometric 2.5D farming web game inspired by classic Zynga FarmVille, buil
 - **Mouse-Driven Movement & Action Queue**: Left-click anywhere to walk your farmer there, or click multiple plots in sequence to plow, plant, water, and harvest automatically.
 - **Multi-Stage Plant Growth & Withering**: Custom isometric Canvas artwork for every stage — Untilled Grass, Plowed Soil, Planted Seeds, Sprouts, Growing Foliage, Ripe Sparkling Harvests, **Wilting Warnings**, and **Withered Crops** (if left unharvested too long, clear them to replant).
 - **Vegetables & Fruits Economy**: Start with **Carrots** (starter vegetable), harvest ripe crops, sell them at the Barn for coins, and buy seeds for **Tomatoes, Sweet Corn, Strawberries, Blueberries, Pumpkins, and Watermelons**.
+- **Farm Animals & Orchard Fruit Trees**: Raise roaming **Chickens, Sheep, Cows, and Truffle Pigs** that produce **Eggs, Wool, Milk, and Black Truffles**, and plant permanent **Apple, Orange, and Cherry Trees** that regrow fruit endlessly without withering.
 - **Camera Controls & Minimap**: Right-drag, Pan tool, WASD / Arrow keys, scroll-wheel zoom, Center-on-Farmer button, and a click-to-jump Minimap.
 - **Offline Growth & Auto-Save**: Progress saves automatically to `localStorage`, and planted crops continue growing while you are away.
 

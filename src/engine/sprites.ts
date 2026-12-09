@@ -1,5 +1,14 @@
 import { CROP_MAP, getGrowthStage, isCropWithered } from '../data/crops';
-import { CropId, FarmerConfig, FarmerEntity, PlantedCrop, TileData } from '../types/game';
+import { ANIMAL_MAP } from '../data/farmExtras';
+import {
+  AnimalEntity,
+  CropId,
+  FarmerConfig,
+  FarmerEntity,
+  OrchardTree,
+  PlantedCrop,
+  TileData,
+} from '../types/game';
 import { HALF_H, HALF_W, traceTileDiamond } from './iso';
 
 /** Draw a base isometric tile (grass, plowed soil, cobblestone path, pond water) */
@@ -1149,4 +1158,354 @@ export function drawPerimeterFence(ctx: CanvasRenderingContext2D, worldSize: num
     drawPost(i - 0.4, -0.4);
     drawPost(-0.4, i - 0.4);
   }
+}
+
+/** Draw a permanent fruit-bearing orchard tree (Apple, Orange, or Cherry) */
+export function drawOrchardTree(
+  ctx: CanvasRenderingContext2D,
+  tree: OrchardTree,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const sway = Math.sin(time * 1.9 + cx * 0.03) * 2.2;
+  const ripe = tree.progress >= 1;
+  const budding = tree.progress >= 0.45 && !ripe;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 3, cy + 7, 30, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soil ring at base
+  ctx.fillStyle = '#7c4d29';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 5, 13, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sturdy trunk
+  ctx.fillStyle = '#78350f';
+  ctx.beginPath();
+  ctx.moveTo(cx - 7, cy + 6);
+  ctx.lineTo(cx - 5, cy - 30);
+  ctx.lineTo(cx + 5, cy - 30);
+  ctx.lineTo(cx + 8, cy + 6);
+  ctx.closePath();
+  ctx.fill();
+
+  // Canopy colors tailored by species
+  const canopy =
+    tree.treeId === 'cherry'
+      ? ['#15803d', '#16a34a', '#22c55e']
+      : tree.treeId === 'orange'
+        ? ['#166534', '#15803d', '#22c55e']
+        : ['#15803d', '#22c55e', '#4ade80'];
+
+  const puffs = [
+    { dx: -17, dy: -35, r: 20, c: canopy[0] },
+    { dx: 17, dy: -34, r: 19, c: canopy[0] },
+    { dx: 0, dy: -52, r: 24, c: canopy[1] },
+    { dx: -9, dy: -45, r: 18, c: canopy[1] },
+    { dx: 10, dy: -44, r: 17, c: canopy[2] },
+  ];
+  for (const p of puffs) {
+    ctx.fillStyle = p.c;
+    ctx.beginPath();
+    ctx.arc(cx + p.dx + sway, cy + p.dy, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const spots = [
+    [-14, -36],
+    [13, -34],
+    [0, -54],
+    [-7, -45],
+    [9, -46],
+    [-2, -32],
+  ];
+
+  if (budding) {
+    // Pretty tree blossoms
+    const blossomColor = tree.treeId === 'cherry' ? '#fbcfe8' : '#fef9c3';
+    ctx.fillStyle = blossomColor;
+    for (const [fx, fy] of spots) {
+      ctx.beginPath();
+      ctx.arc(cx + fx + sway, cy + fy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (ripe) {
+    // Vibrant ripe fruit clusters
+    const fruitColor =
+      tree.treeId === 'apple' ? '#dc2626' : tree.treeId === 'orange' ? '#f97316' : '#be123c';
+    const shineColor =
+      tree.treeId === 'apple' ? '#fca5a5' : tree.treeId === 'orange' ? '#fed7aa' : '#fda4af';
+
+    for (const [fx, fy] of spots) {
+      const px = cx + fx + sway;
+      const py = cy + fy;
+      if (tree.treeId === 'cherry') {
+        ctx.fillStyle = fruitColor;
+        ctx.beginPath();
+        ctx.arc(px - 2.4, py + 1, 3.3, 0, Math.PI * 2);
+        ctx.arc(px + 2.4, py + 1.5, 3.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = fruitColor;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = shineColor;
+        ctx.beginPath();
+        ctx.arc(px - 1.5, py - 1.5, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Golden harvest sparkles
+    const pulse = 0.75 + Math.sin(time * 5 + cx) * 0.25;
+    const bounce = Math.sin(time * 4 + cx * 0.1) * 3;
+    ctx.save();
+    ctx.globalAlpha = pulse;
+    drawStar(ctx, cx + 24, cy - 60 + bounce, 6.5, 3, '#fde047');
+    drawStar(ctx, cx - 22, cy - 52 - bounce * 0.6, 4.5, 2.2, '#ffffff');
+    ctx.restore();
+  }
+}
+
+/** Draw roaming farm animals (Chicken, Sheep, Cow, Pig) with ready-to-collect bubble */
+export function drawAnimal(
+  ctx: CanvasRenderingContext2D,
+  animal: AnimalEntity,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  const moving = Math.hypot(animal.targetX - animal.x, animal.targetY - animal.y) > 0.08;
+  const bob = moving ? Math.abs(Math.sin(animal.walkCycle * 9)) * 3.5 : Math.sin(time * 2.5 + animal.uid) * 0.8;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  const shadowRx = animal.type === 'chicken' ? 11 : animal.type === 'cow' ? 20 : 16;
+  ctx.beginPath();
+  ctx.ellipse(0, 4, shadowRx, shadowRx * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(0, -bob);
+  if (animal.facingLeft) {
+    ctx.scale(-1, 1);
+  }
+
+  switch (animal.type) {
+    case 'chicken': {
+      // Legs
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-3, -4);
+      ctx.lineTo(-3, 2);
+      ctx.moveTo(3, -4);
+      ctx.lineTo(3, 2);
+      ctx.stroke();
+      // Plump white body
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.ellipse(-1, -10, 10, 8, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d6d3d1';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      // Wing
+      ctx.fillStyle = '#fef3c7';
+      ctx.beginPath();
+      ctx.ellipse(-3, -9, 5.5, 3.8, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Head
+      ctx.fillStyle = '#fffbeb';
+      ctx.beginPath();
+      ctx.arc(8, -17, 6, 0, Math.PI * 2);
+      ctx.fill();
+      // Red comb
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(7, -23, 2.5, 0, Math.PI * 2);
+      ctx.arc(10, -22, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Beak & eye
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(13, -17);
+      ctx.lineTo(18, -15.5);
+      ctx.lineTo(13, -14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(10, -17.5, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'sheep': {
+      // Dark legs
+      ctx.strokeStyle = '#374151';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-8, -6);
+      ctx.lineTo(-8, 2);
+      ctx.moveTo(-2, -6);
+      ctx.lineTo(-2, 2);
+      ctx.moveTo(6, -6);
+      ctx.lineTo(6, 2);
+      ctx.stroke();
+      // Fluffy wool cloud body
+      ctx.fillStyle = '#f8fafc';
+      for (const [wx, wy, r] of [
+        [-8, -14, 9],
+        [0, -16, 10.5],
+        [8, -14, 9],
+        [-3, -10, 8],
+        [5, -10, 8],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(wx, wy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Head
+      ctx.fillStyle = '#374151';
+      ctx.beginPath();
+      ctx.ellipse(15, -16, 6.5, 5.5, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+      // Wool tuft on head
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(13, -21, 4, 0, Math.PI * 2);
+      ctx.fill();
+      // Eye
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(17.5, -17, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'cow': {
+      // Legs
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, -8);
+      ctx.lineTo(-12, 3);
+      ctx.moveTo(-5, -8);
+      ctx.lineTo(-5, 3);
+      ctx.moveTo(7, -8);
+      ctx.lineTo(7, 3);
+      ctx.moveTo(13, -8);
+      ctx.lineTo(13, 3);
+      ctx.stroke();
+      // White cow body
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(-16, -24, 32, 18, 8);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // Black dairy spots
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(-6, -18, 6, 4.5, 0.2, 0, Math.PI * 2);
+      ctx.ellipse(6, -13, 5, 4, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      // Head
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(12, -29, 12, 12, 5);
+      ctx.fill();
+      // Pink muzzle
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.ellipse(22, -21, 4.5, 3.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Horns & eye
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.arc(14, -30, 2.2, 0, Math.PI * 2);
+      ctx.arc(20, -30, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(19.5, -25, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+
+    case 'pig': {
+      // Trotters
+      ctx.strokeStyle = '#db2777';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-9, -6);
+      ctx.lineTo(-9, 2);
+      ctx.moveTo(-3, -6);
+      ctx.lineTo(-3, 2);
+      ctx.moveTo(6, -6);
+      ctx.lineTo(6, 2);
+      ctx.stroke();
+      // Plump pink body
+      ctx.fillStyle = '#f9a8d4';
+      ctx.beginPath();
+      ctx.ellipse(0, -13, 14, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f472b6';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      // Head
+      ctx.fillStyle = '#f9a8d4';
+      ctx.beginPath();
+      ctx.arc(13, -16, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Snout
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath();
+      ctx.ellipse(20, -15, 4, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#9d174d';
+      ctx.beginPath();
+      ctx.arc(19, -15.2, 0.9, 0, Math.PI * 2);
+      ctx.arc(21.2, -15.2, 0.9, 0, Math.PI * 2);
+      ctx.fill();
+      // Eye
+      ctx.fillStyle = '#1f2937';
+      ctx.beginPath();
+      ctx.arc(15, -18, 1.4, 0, Math.PI * 2);
+      ctx.fill();
+      break;
+    }
+  }
+  ctx.restore();
+
+  // Floating product bubble when ready to collect!
+  if (animal.progress >= 1) {
+    const def = ANIMAL_MAP[animal.type];
+    const floatY = -42 + Math.sin(time * 4.5 + animal.uid) * 3.5;
+    ctx.fillStyle = '#fef9c3';
+    ctx.beginPath();
+    ctx.arc(0, floatY, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#eab308';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    ctx.font = '15px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(def.productEmoji, 0, floatY + 1);
+  }
+
+  ctx.restore();
 }

@@ -1,4 +1,5 @@
 import {
+  AnimalEntity,
   FarmerConfig,
   FarmerEntity,
   FloatingText,
@@ -8,9 +9,11 @@ import {
 } from '../types/game';
 import { Camera, gridToWorld, traceTileDiamond } from './iso';
 import {
+  drawAnimal,
   drawDecor,
   drawFarmer,
   drawMarketStand,
+  drawOrchardTree,
   drawPerimeterFence,
   drawPlantedCrop,
   drawRedBarn,
@@ -23,6 +26,7 @@ export interface RenderParams {
   height: number;
   camera: Camera;
   grid: TileData[][];
+  animals: AnimalEntity[];
   farmerConfig: FarmerConfig;
   farmer: FarmerEntity;
   hoveredTile: { x: number; y: number } | null;
@@ -39,6 +43,7 @@ export function renderFarmWorld(params: RenderParams): void {
     height,
     camera,
     grid,
+    animals,
     farmerConfig,
     farmer,
     hoveredTile,
@@ -123,6 +128,13 @@ export function renderFarmWorld(params: RenderParams): void {
           draw: () => drawPlantedCrop(ctx, c, wx, wy, time),
         });
       }
+      if (tile.tree) {
+        const tr = tile.tree;
+        drawables.push({
+          depth: x + y + 0.25,
+          draw: () => drawOrchardTree(ctx, tr, wx, wy, time),
+        });
+      }
       if (tile.decor) {
         const d = tile.decor;
         drawables.push({
@@ -131,6 +143,16 @@ export function renderFarmWorld(params: RenderParams): void {
         });
       }
     }
+  }
+
+  // Roaming farm animals
+  for (const animal of animals) {
+    const pos = gridToWorld(animal.x, animal.y);
+    const a = animal;
+    drawables.push({
+      depth: a.x + a.y + 0.28,
+      draw: () => drawAnimal(ctx, a, pos.x, pos.y, time),
+    });
   }
 
   // Red Barn at (3.5, 3.5)

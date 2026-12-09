@@ -1,4 +1,10 @@
 import { CROP_MAP, WATER_SPEED_MULTIPLIER } from '../data/crops';
+import {
+  ANIMAL_MAP,
+  createEmptyGoods,
+  createEmptyTreeSaplings,
+  TREE_MAP,
+} from '../data/farmExtras';
 import { CropId, FarmerConfig, GameSaveState, TileData } from '../types/game';
 
 export const WORLD_SIZE = 24;
@@ -137,6 +143,9 @@ export function createNewGameState(farmer: FarmerConfig): GameSaveState {
     totalEarned: 0,
     seeds,
     harvest: createEmptyInventory(),
+    treeSaplings: createEmptyTreeSaplings(),
+    goods: createEmptyGoods(),
+    animals: [],
     tiles,
     farmerPos: { x: 8, y: 10 },
     savedAt: Date.now(),
@@ -158,7 +167,12 @@ export function loadGameState(): GameSaveState | null {
     const parsed = JSON.parse(raw) as GameSaveState;
     if (!parsed || !parsed.farmer) return null;
 
-    // Catch up crop growth and withering for elapsed offline time
+    // Ensure new animal/tree fields exist for older saves
+    parsed.treeSaplings = { ...createEmptyTreeSaplings(), ...(parsed.treeSaplings || {}) };
+    parsed.goods = { ...createEmptyGoods(), ...(parsed.goods || {}) };
+    parsed.animals = Array.isArray(parsed.animals) ? parsed.animals : [];
+
+    // Catch up crop growth, withering, orchard trees, and animals for elapsed offline time
     const elapsedSec = Math.max(0, (Date.now() - (parsed.savedAt || Date.now())) / 1000);
     if (elapsedSec > 0 && Array.isArray(parsed.tiles)) {
       for (const tile of parsed.tiles) {
@@ -185,6 +199,20 @@ export function loadGameState(): GameSaveState | null {
               );
             }
           }
+        }
+        if (tile.tree && tile.tree.progress < 1) {
+          const tDef = TREE_MAP[tile.tree.treeId];
+          if (tDef) {
+            tile.tree.progress = Math.min(1, tile.tree.progress + elapsedSec / tDef.growSeconds);
+          }
+        }
+      }
+    }
+    if (elapsedSec > 0 && parsed.animals.length > 0) {
+      for (const animal of parsed.animals) {
+        const aDef = ANIMAL_MAP[animal.type];
+        if (aDef && animal.progress < 1) {
+          animal.progress = Math.min(1, animal.progress + elapsedSec / aDef.produceSeconds);
         }
       }
     }
@@ -217,7 +245,8 @@ export function hydrateWorldFromSave(save: GameSaveState): TileData[][] {
     if (t && t.kind !== 'barn' && t.kind !== 'market' && t.kind !== 'water') {
       t.kind = savedTile.kind;
       t.crop = savedTile.crop ? { ...savedTile.crop } : null;
-      if (t.kind === 'plowed') {
+      t.tree = savedTile.tree ? { ...savedTile.tree } : null;
+      if (t.kind === 'plowed' || t.tree) {
         t.decor = undefined;
       }
     }
@@ -230,12 +259,13 @@ export function serializeWorldTiles(grid: TileData[][]): GameSaveState['tiles'] 
   for (let y = 0; y < WORLD_SIZE; y++) {
     for (let x = 0; x < WORLD_SIZE; x++) {
       const t = grid[y][x];
-      if (t.kind === 'plowed' || t.crop) {
+      if (t.kind === 'plowed' || t.crop || t.tree) {
         tiles.push({
           x: t.x,
           y: t.y,
           kind: t.kind,
           crop: t.crop ? { ...t.crop } : null,
+          tree: t.tree ? { ...t.tree } : null,
         });
       }
     }

@@ -1,14 +1,23 @@
 import React, { useState } from 'react';
 import { CROPS } from '../data/crops';
-import { CropId } from '../types/game';
+import { ANIMALS, GOODS, TREES } from '../data/farmExtras';
+import { AnimalId, CropId, GoodId, TreeId } from '../types/game';
+
+export type MarketTab = 'sell' | 'buy' | 'extras';
 
 interface MarketModalProps {
-  initialTab: 'sell' | 'buy';
+  initialTab: MarketTab;
   coins: number;
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
+  treeSaplings: Record<TreeId, number>;
+  goods: Record<GoodId, number>;
+  animalCounts: Record<AnimalId, number>;
   onBuySeed: (cropId: CropId, qty: number) => void;
+  onBuyAnimal: (animalId: AnimalId) => void;
+  onBuyTree: (treeId: TreeId) => void;
   onSellHarvest: (cropId: CropId, qty: number) => void;
+  onSellGood: (goodId: GoodId, qty: number) => void;
   onSellAll: () => void;
   onClose: () => void;
 }
@@ -18,15 +27,26 @@ export const MarketModal: React.FC<MarketModalProps> = ({
   coins,
   seeds,
   harvest,
+  treeSaplings,
+  goods,
+  animalCounts,
   onBuySeed,
+  onBuyAnimal,
+  onBuyTree,
   onSellHarvest,
+  onSellGood,
   onSellAll,
   onClose,
 }) => {
-  const [tab, setTab] = useState<'sell' | 'buy'>(initialTab);
+  const [tab, setTab] = useState<MarketTab>(initialTab);
 
-  const totalHarvestItems = CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0), 0);
-  const totalHarvestValue = CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0) * c.sellPrice, 0);
+  const totalCropItems = CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0), 0);
+  const totalGoodItems = GOODS.reduce((sum, g) => sum + (goods[g.id] || 0), 0);
+  const totalBarnItems = totalCropItems + totalGoodItems;
+
+  const totalBarnValue =
+    CROPS.reduce((sum, c) => sum + (harvest[c.id] || 0) * c.sellPrice, 0) +
+    GOODS.reduce((sum, g) => sum + (goods[g.id] || 0) * g.sellPrice, 0);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -34,7 +54,11 @@ export const MarketModal: React.FC<MarketModalProps> = ({
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <h2 style={{ margin: 0, fontSize: 22 }}>
-              {tab === 'buy' ? '🏪 Seed Market' : '🏚️ Barn · Sell Harvest'}
+              {tab === 'buy'
+                ? '🏪 Seed Market'
+                : tab === 'extras'
+                  ? '🐄 Animals & Orchard Trees'
+                  : '🏚️ Barn · Sell Produce'}
             </h2>
             <span
               style={{
@@ -59,18 +83,24 @@ export const MarketModal: React.FC<MarketModalProps> = ({
             className={`tab-btn ${tab === 'sell' ? 'active' : ''}`}
             onClick={() => setTab('sell')}
           >
-            🧺 Sell Harvest ({totalHarvestItems})
+            🧺 Sell Barn ({totalBarnItems})
           </button>
           <button
             className={`tab-btn ${tab === 'buy' ? 'active' : ''}`}
             onClick={() => setTab('buy')}
           >
-            🌱 Buy Vegetable &amp; Fruit Seeds
+            🌱 Seeds
+          </button>
+          <button
+            className={`tab-btn ${tab === 'extras' ? 'active' : ''}`}
+            onClick={() => setTab('extras')}
+          >
+            🐄 Animals &amp; 🌳 Trees
           </button>
         </div>
 
         <div className="modal-body">
-          {tab === 'sell' ? (
+          {tab === 'sell' && (
             <div>
               <div
                 style={{
@@ -88,53 +118,56 @@ export const MarketModal: React.FC<MarketModalProps> = ({
               >
                 <div>
                   <div style={{ fontWeight: 800, fontSize: 15 }}>
-                    Harvested Produce in Your Barn
+                    Harvested Crops, Eggs, Dairy &amp; Orchard Fruit
                   </div>
                   <div style={{ fontSize: 13, color: 'var(--muted)', fontWeight: 700 }}>
-                    {totalHarvestItems === 0
-                      ? 'Harvest ripe crops from your farm to sell them here for coins!'
-                      : `${totalHarvestItems} item${totalHarvestItems === 1 ? '' : 's'} worth 🪙 ${totalHarvestValue.toLocaleString()} coins`}
+                    {totalBarnItems === 0
+                      ? 'Harvest crops, collect from animals, or pick orchard fruit to sell here!'
+                      : `${totalBarnItems} item${totalBarnItems === 1 ? '' : 's'} worth 🪙 ${totalBarnValue.toLocaleString()} coins`}
                   </div>
                 </div>
                 <button
                   className="btn-gold"
-                  disabled={totalHarvestItems === 0}
+                  disabled={totalBarnItems === 0}
                   onClick={onSellAll}
                   style={{ padding: '10px 18px', fontSize: 15 }}
                 >
-                  💰 Sell All (+{totalHarvestValue} 🪙)
+                  💰 Sell All (+{totalBarnValue} 🪙)
                 </button>
               </div>
 
-              <div className="crop-grid">
+              <h3 style={{ margin: '6px 0 10px', fontSize: 15, color: 'var(--wood-dark)' }}>
+                🥕 Harvested Vegetables &amp; Fruits
+              </h3>
+              <div className="crop-grid" style={{ marginBottom: 18 }}>
                 {CROPS.map((crop) => {
                   const count = harvest[crop.id] || 0;
                   return (
                     <div
                       key={crop.id}
                       className="crop-card"
-                      style={{ opacity: count > 0 ? 1 : 0.65 }}
+                      style={{ opacity: count > 0 ? 1 : 0.6 }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontSize: 28 }}>{crop.emoji}</span>
+                          <span style={{ fontSize: 26 }}>{crop.emoji}</span>
                           <div>
                             <div style={{ fontWeight: 800, fontSize: 15 }}>{crop.plural}</div>
                             <span className={`cat-tag ${crop.category}`}>{crop.category}</span>
                           </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                          <div style={{ fontWeight: 900, fontSize: 18 }}>×{count}</div>
+                          <div style={{ fontWeight: 900, fontSize: 17 }}>×{count}</div>
                           <div style={{ fontSize: 12, color: '#a16207', fontWeight: 800 }}>
                             🪙 {crop.sellPrice} each
                           </div>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
                         <button
                           className="btn-wood"
-                          style={{ flex: 1, padding: '7px 10px', fontSize: 13 }}
+                          style={{ flex: 1, padding: '6px 10px', fontSize: 12 }}
                           disabled={count < 1}
                           onClick={() => onSellHarvest(crop.id, 1)}
                         >
@@ -142,7 +175,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                         </button>
                         <button
                           className="btn-gold"
-                          style={{ flex: 1, padding: '7px 10px', fontSize: 13 }}
+                          style={{ flex: 1, padding: '6px 10px', fontSize: 12 }}
                           disabled={count < 1}
                           onClick={() => onSellHarvest(crop.id, count)}
                         >
@@ -153,8 +186,69 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                   );
                 })}
               </div>
+
+              <h3 style={{ margin: '6px 0 10px', fontSize: 15, color: 'var(--wood-dark)' }}>
+                🥚 Animal Products &amp; 🍎 Orchard Fruits
+              </h3>
+              <div className="crop-grid">
+                {GOODS.map((good) => {
+                  const count = goods[good.id] || 0;
+                  return (
+                    <div
+                      key={good.id}
+                      className="crop-card"
+                      style={{ opacity: count > 0 ? 1 : 0.6 }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 26 }}>{good.emoji}</span>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 15 }}>{good.name}</div>
+                            <span
+                              className="cat-tag"
+                              style={{
+                                background: good.source === 'animal' ? '#fef3c7' : '#dcfce7',
+                                color: good.source === 'animal' ? '#92400e' : '#166534',
+                              }}
+                            >
+                              {good.source === 'animal' ? 'Livestock' : 'Orchard'}
+                            </span>
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontWeight: 900, fontSize: 17 }}>×{count}</div>
+                          <div style={{ fontSize: 12, color: '#a16207', fontWeight: 800 }}>
+                            🪙 {good.sellPrice} each
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
+                        <button
+                          className="btn-wood"
+                          style={{ flex: 1, padding: '6px 10px', fontSize: 12 }}
+                          disabled={count < 1}
+                          onClick={() => onSellGood(good.id, 1)}
+                        >
+                          Sell 1 (+{good.sellPrice} 🪙)
+                        </button>
+                        <button
+                          className="btn-gold"
+                          style={{ flex: 1, padding: '6px 10px', fontSize: 12 }}
+                          disabled={count < 1}
+                          onClick={() => onSellGood(good.id, count)}
+                        >
+                          Sell All (+{count * good.sellPrice} 🪙)
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          ) : (
+          )}
+
+          {tab === 'buy' && (
             <div className="crop-grid">
               {CROPS.map((crop) => {
                 const owned = seeds[crop.id] || 0;
@@ -235,6 +329,140 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                   </div>
                 );
               })}
+            </div>
+          )}
+
+          {tab === 'extras' && (
+            <div>
+              <h3 style={{ margin: '2px 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
+                🐄 Farm Animals — Roam your meadow &amp; produce goods forever
+              </h3>
+              <div className="crop-grid" style={{ marginBottom: 20 }}>
+                {ANIMALS.map((animal) => {
+                  const owned = animalCounts[animal.id] || 0;
+                  return (
+                    <div key={animal.id} className="crop-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 30 }}>{animal.emoji}</span>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 16 }}>{animal.name}</div>
+                            <span
+                              className="cat-tag"
+                              style={{ background: '#fef3c7', color: '#92400e' }}
+                            >
+                              Produces {animal.productEmoji} {animal.productName}
+                            </span>
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            background: '#f3e4c3',
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 800,
+                          }}
+                        >
+                          On farm: {owned}
+                        </div>
+                      </div>
+
+                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
+                        {animal.description}
+                      </p>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: 12,
+                          fontWeight: 800,
+                          background: '#fdf6e3',
+                          padding: '6px 10px',
+                          borderRadius: 10,
+                        }}
+                      >
+                        <span>⏱ Every {animal.produceSeconds}s</span>
+                        <span>💰 Sells {animal.sellPrice}🪙</span>
+                        <span style={{ color: '#15803d' }}>+{animal.xp} XP</span>
+                      </div>
+
+                      <button
+                        className="btn-primary"
+                        style={{ padding: '8px 12px', fontSize: 14 }}
+                        disabled={coins < animal.cost}
+                        onClick={() => onBuyAnimal(animal.id)}
+                      >
+                        Buy {animal.name} ({animal.cost} 🪙)
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <h3 style={{ margin: '2px 0 10px', fontSize: 16, color: 'var(--wood-dark)' }}>
+                🌳 Orchard Fruit Trees — Plant on grass &amp; regrow fruit endlessly
+              </h3>
+              <div className="crop-grid">
+                {TREES.map((tree) => {
+                  const saplings = treeSaplings[tree.id] || 0;
+                  return (
+                    <div key={tree.id} className="crop-card">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 30 }}>{tree.emoji}</span>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 16 }}>{tree.name}</div>
+                            <span className="cat-tag fruit">Permanent · Never Withers</span>
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            background: '#dcfce7',
+                            color: '#166534',
+                            padding: '3px 9px',
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 800,
+                          }}
+                        >
+                          Saplings: {saplings}
+                        </div>
+                      </div>
+
+                      <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)', fontWeight: 600 }}>
+                        {tree.description}
+                      </p>
+
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          fontSize: 12,
+                          fontWeight: 800,
+                          background: '#fdf6e3',
+                          padding: '6px 10px',
+                          borderRadius: 10,
+                        }}
+                      >
+                        <span>⏱ Regrows {tree.growSeconds}s</span>
+                        <span>💰 Sells {tree.sellPrice}🪙</span>
+                        <span style={{ color: '#15803d' }}>+{tree.xp} XP</span>
+                      </div>
+
+                      <button
+                        className="btn-gold"
+                        style={{ padding: '8px 12px', fontSize: 14 }}
+                        disabled={coins < tree.cost}
+                        onClick={() => onBuyTree(tree.id)}
+                      >
+                        Buy Sapling ({tree.cost} 🪙)
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

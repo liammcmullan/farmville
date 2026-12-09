@@ -2,10 +2,11 @@ import React, { useEffect, useRef } from 'react';
 import { getGrowthStage, isCropWithered } from '../data/crops';
 import { Camera, gridToWorld } from '../engine/iso';
 import { WORLD_SIZE } from '../state/storage';
-import { FarmerEntity, TileData } from '../types/game';
+import { AnimalEntity, FarmerEntity, TileData } from '../types/game';
 
 interface MinimapProps {
   gridRef: React.MutableRefObject<TileData[][]>;
+  animalsRef: React.MutableRefObject<AnimalEntity[]>;
   farmerRef: React.MutableRefObject<FarmerEntity>;
   cameraRef: React.MutableRefObject<Camera>;
   onJumpToGrid: (gx: number, gy: number) => void;
@@ -15,6 +16,7 @@ const SIZE = 132;
 
 export const Minimap: React.FC<MinimapProps> = ({
   gridRef,
+  animalsRef,
   farmerRef,
   cameraRef,
   onJumpToGrid,
@@ -57,6 +59,8 @@ export const Minimap: React.FC<MinimapProps> = ({
                     color = st === 3 ? '#facc15' : '#22c55e';
                   }
                 }
+              } else if (t.tree) {
+                color = t.tree.progress >= 1 ? '#fb923c' : '#15803d';
               } else if (t.decor === 'tree') {
                 color = '#166534';
               }
@@ -64,6 +68,14 @@ export const Minimap: React.FC<MinimapProps> = ({
               ctx.fillStyle = color;
               ctx.fillRect(x * cell, y * cell, cell + 0.4, cell + 0.4);
             }
+          }
+
+          // Roaming farm animals
+          for (const a of animalsRef.current) {
+            ctx.fillStyle = a.progress >= 1 ? '#fde047' : '#f472b6';
+            ctx.beginPath();
+            ctx.arc((a.x + 0.5) * cell, (a.y + 0.5) * cell, 2.5, 0, Math.PI * 2);
+            ctx.fill();
           }
 
           // Farmer dot
@@ -97,7 +109,7 @@ export const Minimap: React.FC<MinimapProps> = ({
     };
     draw();
     return () => window.clearTimeout(timer);
-  }, [gridRef, farmerRef, cameraRef]);
+  }, [gridRef, animalsRef, farmerRef, cameraRef]);
 
   const handleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();

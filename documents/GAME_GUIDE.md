@@ -28,3 +28,22 @@ Every planted crop progresses through 4 visual stages — plus a classic **Withe
 3. **Growing Strong** (62%–99%): Crop-specific foliage, stalks, or vines.
 4. **Ready to Harvest** (100%): Full ripe produce with golden sparkles. A red `!` warning badge pulses when 65% of the wither window has elapsed.
 5. **Withered**: If not harvested before the wither window expires, the crop dries out into brown drooping stalks on cracked soil. Click a withered plot (with Multi-Tool, Plow, or Harvest) to clear it for free and prepare the soil for replanting.
+
+## Farm Animals (Livestock)
+Buy animals in the **Animals & Trees** tab of the Market. Animals wander open grass tiles and display a floating product bubble when ready to collect!
+
+| Animal | Cost | Produces | Cycle Time | Sell Price | XP |
+| :--- | :---: | :--- | :---: | :---: | :---: |
+| **Farm Chicken** 🐔 | 120 🪙 | Fresh Eggs 🥚 | 35s | 45 🪙 | 8 |
+| **Fluffy Sheep** 🐑 | 260 🪙 | Soft Wool 🧶 | 55s | 95 🪙 | 15 |
+| **Dairy Cow** 🐄 | 450 🪙 | Creamy Milk 🥛 | 75s | 165 🪙 | 24 |
+| **Truffle Pig** 🐷 | 720 🪙 | Black Truffles 🍄 | 95s | 275 🪙 | 36 |
+
+## Orchard Fruit Trees
+Buy saplings in **Animals & Trees**, then click any open grass tile with the **Tree** tool to plant them permanently. Orchard trees **never wither** and regrow fruit automatically after every harvest.
+
+| Orchard Tree | Cost | Fruit | Regrow Time | Sell Price | XP |
+| :--- | :---: | :--- | :---: | :---: | :---: |
+| **Apple Tree** 🍎 | 220 🪙 | Crisp Apples 🍎 | 50s | 70 🪙 | 14 |
+| **Orange Tree** 🍊 | 380 🪙 | Sweet Oranges 🍊 | 70s | 125 🪙 | 22 |
+| **Cherry Tree** 🍒 | 600 🪙 | Ruby Cherries 🍒 | 90s | 210 🪙 | 34 |
