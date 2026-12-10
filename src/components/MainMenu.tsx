@@ -9,6 +9,7 @@ interface MainMenuProps {
   onOpenPvp: () => void;
   onOpenSaveSlots: () => void;
   onNewGame: () => void;
+  onStartTutorial: () => void;
   onAbout: () => void;
 }
 
@@ -191,6 +192,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onOpenPvp,
   onOpenSaveSlots,
   onNewGame,
+  onStartTutorial,
   onAbout,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -506,6 +508,18 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           )}
           <button className={hasSave ? 'btn-gold' : 'btn-primary'} onClick={onNewGame}>
             🌱 {hasSave ? 'Start New Farm' : 'Create Your Farmer & Play'}
+          </button>
+          <button
+            className="btn-gold"
+            style={{
+              background: 'linear-gradient(180deg, #38bdf8, #0284c7)',
+              color: '#fff',
+              borderColor: '#075985',
+              boxShadow: '0 4px 0 #075985',
+            }}
+            onClick={onStartTutorial}
+          >
+            🎓 Guided Farm Tutorial (New Players)
           </button>
           <button
             className="btn-gold"

@@ -466,6 +466,8 @@ export interface GameSaveState {
   lemonades?: number;
   /** Hired late-game specialist Farm Hand roles */
   farmHands?: FarmHandRole[];
+  /** Whether the player completed or dismissed the guided Farm Tutorial */
+  tutorialDone?: boolean;
   /** Serialized non-default tiles (plowed, planted, orchard trees, fertility) */
   tiles: Array<{
     x: number;

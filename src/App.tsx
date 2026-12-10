@@ -39,6 +39,7 @@ export const App: React.FC = () => {
   const [showMenuSlots, setShowMenuSlots] = useState(false);
   const [showPvpLobby, setShowPvpLobby] = useState(false);
   const [showPvpFarmerEditor, setShowPvpFarmerEditor] = useState(false);
+  const [forceTutorial, setForceTutorial] = useState(false);
   const [pvpSession, setPvpSession] = useState<{
     room: PvpRoomState;
     clientId: string;
@@ -117,6 +118,34 @@ export const App: React.FC = () => {
       }
       setScreen('creator-new');
     }
+  };
+
+  const handleStartTutorial = () => {
+    const loaded = loadSlotState(activeSlotId);
+    if (loaded) {
+      setSaveData(loaded);
+      setForceTutorial(true);
+      setScreen('game');
+      return;
+    }
+    const firstOccupied = slots.find((s) => s !== null);
+    if (firstOccupied) {
+      const fallback = loadSlotState(firstOccupied.slotId);
+      if (fallback) {
+        setActiveSlot(firstOccupied.slotId);
+        setActiveSlotId(firstOccupied.slotId);
+        setSaveData(fallback);
+        setForceTutorial(true);
+        setScreen('game');
+        return;
+      }
+    }
+    const fresh = createNewGameState(DEFAULT_FARMER, 24);
+    saveSlotState(activeSlotId, fresh);
+    setSaveData(fresh);
+    setSlotsVersion((v) => v + 1);
+    setForceTutorial(true);
+    setScreen('game');
   };
 
   const handleLoadSlot = (slotId: number) => {
@@ -206,6 +235,7 @@ export const App: React.FC = () => {
             setShowMenuSlots(true);
           }}
           onNewGame={() => handleStartNewInSlot()}
+          onStartTutorial={handleStartTutorial}
           onAbout={() => setShowAbout(true)}
         />
       )}
@@ -240,6 +270,7 @@ export const App: React.FC = () => {
           initialSave={saveData}
           farmerConfig={saveData.farmer}
           autosaveEnabled={autosaveEnabled}
+          startTutorial={forceTutorial}
           onToggleAutosave={handleToggleAutosave}
           onSwitchSlot={(newSlotId) => {
             setSlotsVersion((v) => v + 1);
@@ -253,6 +284,7 @@ export const App: React.FC = () => {
           }}
           onAbout={() => setShowAbout(true)}
           onMainMenu={() => {
+            setForceTutorial(false);
             setSlotsVersion((v) => v + 1);
             const latest = loadSlotState(activeSlotId);
             if (latest) setSaveData(latest);

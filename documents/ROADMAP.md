@@ -115,6 +115,10 @@
 - **5 New Vegetables (12 Total Crops)**: **🥬 Crisp Lettuce (`15 🪙`)**, **🥔 Golden Potato (`35 🪙`)**, **🫑 Bell Pepper (`75 🪙`)**, **🥦 Broccoli (`110 🪙`)**, and **🍆 Royal Eggplant (`155 🪙`)** — each with custom multi-stage Canvas artwork, seasonal bonuses, and PvP Market/Gold Rush support.
 - **⚔️ PvP 5-Min Warning & 2-Min Live Countdown Clock**: Pulsing 5-minute warning banner with chime, prominent live `2:00` countdown clock alongside Golden Frenzy, crimson final-30s alert, and crisp 10-second countdown ticks.
 
+### v2.10.0 — Cartoon Guided Farm Tutorial Mode
+- **🎓 Uncle Barnaby's Interactive Farm Tour**: 7-step cartoon speech bubble guide with chunky bouncing yellow SVG arrows and dashed highlight rings tracking live isometric tiles (Farmer, Starter Plowed Garden) and HUD controls (Toolbar, Stamina/Lemonade, Barn/Seeds, Orders/Seasons).
+- **Hands-On Prompts & Graduation Gift**: Reacts live when new players plant and water their first Carrots, awards a **`+25 🪙` Graduation Gift** on completion, auto-starts on brand-new farms, and can be launched anytime from the Main Menu (`🎓 Guided Farm Tutorial`) or HUD (`🎓 Tour`).
+
 ---
 
 ## Upcoming Planned Features

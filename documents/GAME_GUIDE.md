@@ -1,7 +1,8 @@
 # Sunny Acres — Player & Crop Guide
 
 ## Getting Started
-1. Click **Create Your Farmer & Play** on the Main Menu.
+1. New players can click **🎓 Guided Farm Tutorial** on the Main Menu (or **🎓 Tour** anytime in the HUD) for Uncle Barnaby's interactive 7-step cartoon tour with bouncing arrows and a **`+25 🪙` graduation gift**!
+2. Click **Create Your Farmer & Play** on the Main Menu.
 2. Choose **👨‍🌾 Boy Farmer** or **👩‍🌾 Girl Farmer**, pick your farm size (`24×24` up to `128×128`), and customize your name, farm name, skin tone, hair, hat, shirt, and overalls. *(Later makeovers at the Town Tailor cost `1,500 🪙`.)*
 3. You begin with **50 Coins**, **6 Carrot Seeds**, and a pre-plowed **3×3 starter garden**.
 4. Left-click any plowed tile with the **Multi-Tool** (or **Plant** tool) to send your farmer over to plant Carrots.

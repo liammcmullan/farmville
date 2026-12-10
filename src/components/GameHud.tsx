@@ -65,6 +65,7 @@ interface GameHudProps {
   onZoom: (delta: number) => void;
   onToggleMute: () => void;
   onToggleMusic: () => void;
+  onStartTutorial: () => void;
   onAbout: () => void;
   onMainMenu: () => void;
 }
@@ -118,6 +119,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   onZoom,
   onToggleMute,
   onToggleMusic,
+  onStartTutorial,
   onAbout,
   onMainMenu,
 }) => {
@@ -190,6 +192,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
 
           <div
+            data-tour="stamina"
             className="hud-pill"
             style={{
               background:
@@ -282,12 +285,12 @@ export const GameHud: React.FC<GameHudProps> = ({
             </button>
           </div>
 
-          <button className="hud-btn accent-red" onClick={() => onOpenMarket('sell')}>
+          <button data-tour="barn" className="hud-btn accent-red" onClick={() => onOpenMarket('sell')}>
             🏚️ Barn / Sell
             {totalHarvest > 0 && <span className="badge-count">{totalHarvest}</span>}
           </button>
 
-          <button className="hud-btn accent-green" onClick={() => onOpenMarket('buy')}>
+          <button data-tour="seeds" className="hud-btn accent-green" onClick={() => onOpenMarket('buy')}>
             🏪 Seeds
           </button>
 
@@ -300,6 +303,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           <button
+            data-tour="orders"
             className={`hud-btn ${readyOrderCount > 0 ? 'accent-green' : ''}`}
             onClick={onOpenOrders}
           >
@@ -357,6 +361,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           <button
+            data-tour="weather"
             className="hud-btn"
             onClick={onOpenWeather}
             style={{
@@ -415,6 +420,14 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
           <button className="hud-btn" onClick={onCustomizeFarmer} title="Customize Farmer">
             👨‍🌾 Farmer
+          </button>
+          <button
+            className="hud-btn"
+            onClick={onStartTutorial}
+            style={{ background: '#fef9c3', borderColor: '#ca8a04', color: '#713f12' }}
+            title="Start Uncle Barnaby's Cartoon Farm Tutorial!"
+          >
+            🎓 Tour
           </button>
           <button
             className="hud-btn"
@@ -570,7 +583,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           </div>
         )}
 
-        <div className="toolbar">
+        <div className="toolbar" data-tour="toolbar">
           <button
             className={`tool-btn ${activeTool === 'smart' ? 'active' : ''}`}
             onClick={() => onSelectTool('smart')}

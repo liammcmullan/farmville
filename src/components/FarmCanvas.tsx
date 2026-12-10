@@ -49,7 +49,7 @@ import {
   SEASON_INFO,
   WEATHER_INFO,
 } from '../data/weather';
-import { Camera, gridToWorld, screenToGrid } from '../engine/iso';
+import { Camera, gridToWorld, screenToGrid, worldToScreen } from '../engine/iso';
 import { music } from '../engine/music';
 import { pvpClient } from '../engine/pvpClient';
 import { BuildPreview, renderFarmWorld } from '../engine/renderer';
@@ -105,6 +105,7 @@ import { PvpResultsModal } from './PvpResultsModal';
 import { RibbonsModal } from './RibbonsModal';
 import { SaveSlotsModal } from './SaveSlotsModal';
 import { StatsModal } from './StatsModal';
+import { TUTORIAL_STEPS, TutorialOverlay } from './TutorialOverlay';
 import { WeatherModal } from './WeatherModal';
 
 interface FarmCanvasProps {
@@ -112,6 +113,7 @@ interface FarmCanvasProps {
   initialSave: GameSaveState;
   farmerConfig: FarmerConfig;
   autosaveEnabled: boolean;
+  startTutorial?: boolean;
   pvpSession?: {
     room: PvpRoomState;
     clientId: string;
@@ -238,6 +240,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   initialSave,
   farmerConfig,
   autosaveEnabled,
+  startTutorial = false,
   pvpSession,
   onToggleAutosave,
   onSwitchSlot,
@@ -303,6 +306,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [showRibbons, setShowRibbons] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [showWeather, setShowWeather] = useState(false);
+  const [tutorialActive, setTutorialActive] = useState<boolean>(() =>
+    Boolean(
+      !pvpSession &&
+        (startTutorial ||
+          (!initialSave.tutorialDone && initialSave.totalHarvested === 0 && initialSave.xp === 0)),
+    ),
+  );
+  const [tutorialStep, setTutorialStep] = useState(0);
+  const [tutorialPlanted, setTutorialPlanted] = useState(false);
+  const [tutorialWatered, setTutorialWatered] = useState(false);
+  const tutorialDoneRef = useRef<boolean>(Boolean(initialSave.tutorialDone));
   const [dayTimeLabel, setDayTimeLabel] = useState<'day' | 'golden' | 'dusk'>('day');
   const [stats, setStats] = useState<FarmStats>(() => ({
     ...createEmptyFarmStats(),
@@ -590,6 +604,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       stamina: Math.round(farmerRef.current.stamina ?? MAX_STAMINA),
       lemonades: lemonadesRef.current,
       farmHands: hiredFarmHandsRef.current,
+      tutorialDone: tutorialDoneRef.current,
       tiles: serializeWorldTiles(gridRef.current),
       farmerPos: {
         x: Math.round(farmerRef.current.x),
@@ -945,6 +960,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         };
         farmer.actionAnim = 0.4;
         sound.playPlant();
+        setTutorialPlanted(true);
         spawnBurst(tile.x, tile.y, nextFertility === 'rich' ? '#facc15' : '#4ade80', 10);
         const rotLabel =
           nextFertility === 'rich'
@@ -970,6 +986,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         farmer.actionAnim = 0.4;
         drainChoreStamina();
         sound.playWater();
+        setTutorialWatered(true);
         spawnBurst(tile.x, tile.y, '#38bdf8', 12);
         addFloatingText(tile.x, tile.y, '💧 Speed Boost!', '#bae6fd');
         persistSave();
@@ -1903,6 +1920,42 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     },
     [clampCamera],
   );
+
+  const getWorldScreenPos = useCallback((gx: number, gy: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const wPos = gridToWorld(gx, gy);
+    const sPos = worldToScreen(wPos.x, wPos.y, cameraRef.current, rect.width, rect.height);
+    return { x: rect.left + sPos.x, y: rect.top + sPos.y };
+  }, []);
+
+  const getFarmerScreenPos = useCallback(() => {
+    return getWorldScreenPos(farmerRef.current.x, farmerRef.current.y);
+  }, [getWorldScreenPos]);
+
+  const handleFinishTutorial = useCallback(() => {
+    const firstTime = !tutorialDoneRef.current;
+    tutorialDoneRef.current = true;
+    setTutorialActive(false);
+    if (firstTime) {
+      coinsRef.current += 25;
+      setCoins(coinsRef.current);
+      totalEarnedRef.current += 25;
+      sound.playHarvest();
+      spawnBurst(farmerRef.current.x, farmerRef.current.y, '#fde047', 28);
+      addFloatingText(farmerRef.current.x, farmerRef.current.y, '🎓 Tour Complete! +25 🪙 Gift!', '#fde047');
+    } else {
+      sound.playPet();
+    }
+    persistSave();
+  }, [addFloatingText, persistSave, spawnBurst]);
+
+  const handleSkipTutorial = useCallback(() => {
+    tutorialDoneRef.current = true;
+    setTutorialActive(false);
+    persistSave();
+  }, [persistSave]);
 
   // Main 60 FPS simulation & render loop + keyboard pan
   useEffect(() => {
@@ -3701,6 +3754,13 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onZoom={handleZoom}
         onToggleMute={handleToggleMute}
         onToggleMusic={handleToggleMusic}
+        onStartTutorial={() => {
+          setTutorialStep(0);
+          setTutorialPlanted(false);
+          setTutorialWatered(false);
+          handleCenterFarmer();
+          setTutorialActive(true);
+        }}
         onAbout={onAbout}
         onMainMenu={() => {
           if (autosaveEnabledRef.current) {
@@ -3742,6 +3802,20 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       )}
 
       {renderTooltip()}
+
+      {tutorialActive && !isPvp && (
+        <TutorialOverlay
+          stepIndex={tutorialStep}
+          hasPlanted={tutorialPlanted}
+          hasWatered={tutorialWatered}
+          getWorldScreenPos={getWorldScreenPos}
+          getFarmerScreenPos={getFarmerScreenPos}
+          onPrev={() => setTutorialStep((s) => Math.max(0, s - 1))}
+          onNext={() => setTutorialStep((s) => Math.min(TUTORIAL_STEPS.length - 1, s + 1))}
+          onFinish={handleFinishTutorial}
+          onSkip={handleSkipTutorial}
+        />
+      )}
 
       {marketTab && (
         <MarketModal
