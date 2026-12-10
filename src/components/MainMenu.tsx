@@ -184,6 +184,340 @@ function drawMenuCrow(
   ctx.restore();
 }
 
+/** Paint a subtle, cozy animated countryside farm scene behind the Main Menu card */
+function drawMenuFarmBackdrop(
+  ctx: CanvasRenderingContext2D,
+  vw: number,
+  vh: number,
+  t: number,
+): void {
+  const horizonY = vh * 0.38;
+
+  // 1. Warm glowing morning sun in top-left sky
+  const sunX = vw * 0.13;
+  const sunY = vh * 0.14;
+  const sunGlow = ctx.createRadialGradient(sunX, sunY, 12, sunX, sunY, 110);
+  sunGlow.addColorStop(0, 'rgba(254, 249, 195, 0.92)');
+  sunGlow.addColorStop(0.4, 'rgba(253, 224, 71, 0.35)');
+  sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+  ctx.fillStyle = sunGlow;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 110, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 2. Fluffy drifting clouds
+  const clouds = [
+    { speed: 9, y: vh * 0.1, scale: 1.0, offset: 0.08 },
+    { speed: 6, y: vh * 0.18, scale: 0.78, offset: 0.42 },
+    { speed: 11, y: vh * 0.12, scale: 0.9, offset: 0.78 },
+  ];
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  for (const c of clouds) {
+    const cx = ((c.offset * vw + t * c.speed) % (vw + 240)) - 120;
+    const cy = c.y;
+    const s = c.scale;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 24 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 22 * s, cy - 8 * s, 28 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 48 * s, cy, 22 * s, 0, Math.PI * 2);
+    ctx.arc(cx + 24 * s, cy + 8 * s, 22 * s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 3. Soft layered distant hills
+  ctx.fillStyle = '#5bb83e';
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY + 18);
+  ctx.quadraticCurveTo(vw * 0.25, horizonY - 46, vw * 0.52, horizonY + 8);
+  ctx.quadraticCurveTo(vw * 0.78, horizonY - 38, vw, horizonY + 14);
+  ctx.lineTo(vw, vh);
+  ctx.lineTo(0, vh);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#4ea832';
+  ctx.beginPath();
+  ctx.moveTo(0, horizonY + 42);
+  ctx.quadraticCurveTo(vw * 0.3, horizonY - 6, vw * 0.62, horizonY + 34);
+  ctx.quadraticCurveTo(vw * 0.85, horizonY + 8, vw, horizonY + 40);
+  ctx.lineTo(vw, vh);
+  ctx.lineTo(0, vh);
+  ctx.closePath();
+  ctx.fill();
+
+  // 4. Cute Red Farm Tractor slowly chugging across the distant ridge!
+  const tracX = ((t * 24) % (vw + 160)) - 80;
+  const tracY = horizonY + 14 + Math.sin((tracX / Math.max(1, vw)) * Math.PI * 2) * 8;
+  ctx.save();
+  ctx.translate(tracX, tracY);
+  // Subtle white exhaust puffs
+  for (let i = 0; i < 3; i++) {
+    const pPhase = (t * 2.2 + i * 0.33) % 1;
+    ctx.fillStyle = `rgba(255, 255, 255, ${((1 - pPhase) * 0.65).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(10 - pPhase * 22, -22 - pPhase * 16, 3 + pPhase * 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Tractor body
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.roundRect(-14, -14, 24, 11, 3);
+  ctx.fill();
+  // Cab
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillRect(-13, -23, 12, 10);
+  ctx.fillStyle = '#bae6fd';
+  ctx.fillRect(-10, -21, 7, 6);
+  // Exhaust pipe
+  ctx.fillStyle = '#374151';
+  ctx.fillRect(6, -21, 2.5, 8);
+  // Rear big wheel & front small wheel
+  ctx.fillStyle = '#1f2937';
+  ctx.beginPath();
+  ctx.arc(-8, -2, 7, 0, Math.PI * 2);
+  ctx.arc(8, 0, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(-8, -2, 3, 0, Math.PI * 2);
+  ctx.arc(8, 0, 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 5. Left Meadow: Spinning Windmill + Cozy Red Barn + Grazing Sheep
+  const leftX = vw * 0.14;
+  const leftY = vh * 0.57;
+
+  // Spinning Windmill
+  ctx.save();
+  ctx.translate(leftX - 42, leftY - 12);
+  ctx.fillStyle = '#b45309';
+  ctx.beginPath();
+  ctx.moveTo(-14, 22);
+  ctx.lineTo(-8, -32);
+  ctx.lineTo(8, -32);
+  ctx.lineTo(14, 22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#7c2d12';
+  ctx.beginPath();
+  ctx.arc(0, -32, 10, Math.PI, Math.PI * 2);
+  ctx.fill();
+  // Rotating sails
+  ctx.save();
+  ctx.translate(0, -28);
+  ctx.rotate(t * 0.75);
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -32);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.88)';
+    ctx.fillRect(1.5, -30, 8, 22);
+  }
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+
+  // Cozy Red Barn
+  ctx.save();
+  ctx.translate(leftX + 36, leftY + 8);
+  ctx.fillStyle = '#b91c1c';
+  ctx.fillRect(-28, -22, 56, 36);
+  ctx.fillStyle = '#7f1d1d';
+  ctx.beginPath();
+  ctx.moveTo(-33, -22);
+  ctx.lineTo(-16, -42);
+  ctx.lineTo(0, -48);
+  ctx.lineTo(16, -42);
+  ctx.lineTo(33, -22);
+  ctx.closePath();
+  ctx.fill();
+  // White X barn doors
+  ctx.strokeStyle = '#fffbeb';
+  ctx.lineWidth = 2.2;
+  ctx.strokeRect(-11, -8, 22, 22);
+  ctx.beginPath();
+  ctx.moveTo(-11, -8);
+  ctx.lineTo(11, 14);
+  ctx.moveTo(11, -8);
+  ctx.lineTo(-11, 14);
+  ctx.stroke();
+  ctx.restore();
+
+  // Wooden fence & gently bobbing grazing sheep on lower-left meadow
+  const fenceY = vh * 0.74;
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(vw * 0.04, fenceY - 8);
+  ctx.lineTo(vw * 0.27, fenceY - 8);
+  ctx.moveTo(vw * 0.04, fenceY - 1);
+  ctx.lineTo(vw * 0.27, fenceY - 1);
+  ctx.stroke();
+  ctx.fillStyle = '#b45309';
+  for (let fx = vw * 0.05; fx <= vw * 0.27; fx += 34) {
+    ctx.fillRect(fx - 2.5, fenceY - 14, 5, 19);
+  }
+
+  // Two cozy grazing sheep
+  const drawSheep = (sx: number, sy: number, phase: number) => {
+    const hop = Math.abs(Math.sin(t * 1.4 + phase)) * 2.5;
+    const wander = Math.sin(t * 0.35 + phase) * 14;
+    ctx.save();
+    ctx.translate(sx + wander, sy - hop);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    ctx.beginPath();
+    ctx.ellipse(0, 7, 13, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fffbeb';
+    ctx.beginPath();
+    ctx.arc(-5, 0, 8, 0, Math.PI * 2);
+    ctx.arc(4, -1, 8.5, 0, Math.PI * 2);
+    ctx.arc(0, -5, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#374151';
+    ctx.beginPath();
+    ctx.arc(11, -1, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  drawSheep(vw * 0.11, vh * 0.81, 0);
+  drawSheep(vw * 0.2, vh * 0.84, 2.1);
+
+  // 6. Right Meadow: Neat Garden Patch with Swaying Corn, Pumpkins & Pecking Chickens!
+  const patchX = vw * 0.83;
+  const patchY = vh * 0.64;
+  ctx.save();
+  ctx.translate(patchX, patchY);
+  // 3 soft soil beds
+  for (let r = 0; r < 3; r++) {
+    const ry = r * 26 - 26;
+    ctx.fillStyle = 'rgba(110, 66, 34, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(-84, ry, 168, 16, 8);
+    ctx.fill();
+
+    // Row 0: swaying golden Sweet Corn; Row 1: feathery Carrots; Row 2: plump Pumpkins
+    const sway = Math.sin(t * 2.1 + r) * 3.5;
+    for (let c = -66; c <= 66; c += 26) {
+      if (r === 0) {
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(c, ry + 7);
+        ctx.quadraticCurveTo(c + sway * 0.5, ry - 12, c + sway, ry - 26);
+        ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(c + 4 + sway * 0.5, ry - 10, 3.5, 6.5, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (r === 1) {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.ellipse(c, ry + 7, 5, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#16a34a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(c, ry + 5);
+        ctx.lineTo(c - 4 + sway * 0.6, ry - 6);
+        ctx.moveTo(c, ry + 5);
+        ctx.lineTo(c + 4 + sway * 0.6, ry - 6);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#ea580c';
+        ctx.beginPath();
+        ctx.ellipse(c, ry + 5, 8.5, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.ellipse(c, ry + 5, 4.5, 6.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+
+  // Two cute pecking chickens strolling on lower-right meadow
+  const drawMenuChicken = (cx: number, cy: number, phase: number) => {
+    const wander = Math.sin(t * 0.55 + phase) * 18;
+    const peck = Math.max(0, Math.sin(t * 4.5 + phase) - 0.6) * 6;
+    ctx.save();
+    ctx.translate(cx + wander, cy);
+    if (Math.cos(t * 0.55 + phase) < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 7, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 7, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(6, -3 + peck * 0.6, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(6, -7 + peck * 0.6, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.moveTo(9.5, -3 + peck * 0.6);
+    ctx.lineTo(13, -1.5 + peck * 0.6);
+    ctx.lineTo(9.5, -0.5 + peck * 0.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+  drawMenuChicken(vw * 0.78, vh * 0.82, 0.4);
+  drawMenuChicken(vw * 0.88, vh * 0.85, 2.7);
+
+  // 7. Scattered swaying wildflowers & 3 tiny fluttering butterflies
+  const flowerSpots = [
+    [0.07, 0.65, '#fde047'],
+    [0.24, 0.68, '#f472b6'],
+    [0.16, 0.91, '#ffffff'],
+    [0.74, 0.54, '#fde047'],
+    [0.92, 0.72, '#f472b6'],
+    [0.82, 0.92, '#ffffff'],
+  ] as const;
+  for (let i = 0; i < flowerSpots.length; i++) {
+    const [fx, fy, col] = flowerSpots[i];
+    const x = vw * fx;
+    const y = vh * fy;
+    const sw = Math.sin(t * 2 + i) * 2;
+    ctx.strokeStyle = '#15803d';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y + 6);
+    ctx.lineTo(x + sw, y - 2);
+    ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x + sw, y - 3, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Fluttering butterflies
+  for (let i = 0; i < 3; i++) {
+    const bx = ((vw * (0.15 + i * 0.34) + Math.sin(t * 0.6 + i * 2) * 60 + t * 14) % (vw + 40)) - 20;
+    const by = vh * (0.58 + i * 0.1) + Math.sin(t * 2.4 + i) * 14;
+    const flap = Math.abs(Math.sin(t * 11 + i)) * 4.5 + 1.5;
+    ctx.fillStyle = i === 1 ? '#fbcfe8' : '#fef08a';
+    ctx.beginPath();
+    ctx.ellipse(bx - 2.5, by, flap, 2.6, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(bx + 2.5, by, flap, 2.6, 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export const MainMenu: React.FC<MainMenuProps> = ({
   hasSave,
   savedFarmName,
@@ -196,6 +530,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onAbout,
 }) => {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const bgCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const crowsRef = useRef<MenuCrow[]>([]);
   const feathersRef = useRef<FeatherParticle[]>([]);
@@ -410,7 +745,23 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         if (p.life <= 0) feathersRef.current.splice(i, 1);
       }
 
-      // Render overlay canvas
+      // Render scenic countryside backdrop canvas (behind menu card)
+      const bgCanvas = bgCanvasRef.current;
+      if (bgCanvas) {
+        const dpr = window.devicePixelRatio || 1;
+        if (bgCanvas.width !== Math.floor(vw * dpr) || bgCanvas.height !== Math.floor(vh * dpr)) {
+          bgCanvas.width = Math.floor(vw * dpr);
+          bgCanvas.height = Math.floor(vh * dpr);
+        }
+        const bgCtx = bgCanvas.getContext('2d');
+        if (bgCtx) {
+          bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          bgCtx.clearRect(0, 0, vw, vh);
+          drawMenuFarmBackdrop(bgCtx, vw, vh, tSec);
+        }
+      }
+
+      // Render overlay canvas (perched & flying crows on top of menu card)
       const canvas = canvasRef.current;
       if (canvas) {
         const dpr = window.devicePixelRatio || 1;
@@ -478,6 +829,17 @@ export const MainMenu: React.FC<MainMenuProps> = ({
 
   return (
     <div className="menu-screen" onClick={handleScreenClick} style={{ position: 'relative' }}>
+      <canvas
+        ref={bgCanvasRef}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          width: '100vw',
+          height: '100vh',
+          pointerEvents: 'none',
+          zIndex: 1,
+        }}
+      />
       <canvas
         ref={canvasRef}
         style={{
