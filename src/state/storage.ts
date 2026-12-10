@@ -256,11 +256,14 @@ export function createNewGameState(
 export function migrateLegacySaveIfNeeded(): void {
   try {
     const legacy = localStorage.getItem(LEGACY_SAVE_KEY);
+    if (!legacy) return;
     const slot1 = localStorage.getItem(`${SLOT_KEY_PREFIX}1`);
-    if (legacy && !slot1) {
+    if (!slot1) {
       localStorage.setItem(`${SLOT_KEY_PREFIX}1`, legacy);
       localStorage.setItem(ACTIVE_SLOT_KEY, '1');
     }
+    // Remove legacy key once migrated so deleting Slot 1 never resurrects it!
+    localStorage.removeItem(LEGACY_SAVE_KEY);
   } catch {
     // ignore storage errors
   }
@@ -409,14 +412,20 @@ export function saveSlotState(slotId: number, state: GameSaveState): void {
   }
 }
 
+const recentlyDeletedSlots = new Map<number, number>();
+
 export function deleteSlotState(slotId: number): void {
+  recentlyDeletedSlots.set(slotId, Date.now());
   try {
     localStorage.removeItem(`${SLOT_KEY_PREFIX}${slotId}`);
+    if (slotId === 1) {
+      localStorage.removeItem(LEGACY_SAVE_KEY);
+    }
   } catch {
     // ignore
   }
   if (typeof fetch !== 'undefined') {
-    fetch(`/api/saves/${slotId}`, { method: 'DELETE' }).catch(() => {});
+    fetch(`/api/saves/${slotId}`, { method: 'DELETE', keepalive: true }).catch(() => {});
   }
 }
 
@@ -448,6 +457,11 @@ export async function syncAllSlotsFromServer(): Promise<{
         if (raw) localParsed = JSON.parse(raw) as GameSaveState;
       } catch {
         localParsed = null;
+      }
+
+      const deletedAt = recentlyDeletedSlots.get(slotId) || 0;
+      if (deletedAt > 0 && Date.now() - deletedAt < 10_000) {
+        continue;
       }
 
       const serverTs = serverSummary?.savedAt || 0;
