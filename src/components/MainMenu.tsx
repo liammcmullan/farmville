@@ -5,6 +5,7 @@ interface MainMenuProps {
   hasSave: boolean;
   savedFarmName?: string;
   activeSlotId: number;
+  tutorialCompletedBanner?: boolean;
   onContinue: () => void;
   onOpenPvp: () => void;
   onOpenSaveSlots: () => void;
@@ -522,6 +523,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   hasSave,
   savedFarmName,
   activeSlotId,
+  tutorialCompletedBanner = false,
   onContinue,
   onOpenPvp,
   onOpenSaveSlots,
@@ -852,6 +854,26 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         }}
       />
       <div className="menu-card" ref={cardRef} style={{ position: 'relative', zIndex: 2 }}>
+        {tutorialCompletedBanner && (
+          <div
+            style={{
+              background: 'linear-gradient(135deg, #dcfce7, #fef08a)',
+              border: '2.5px solid #16a34a',
+              borderRadius: 16,
+              padding: '10px 14px',
+              marginBottom: 12,
+              color: '#14532d',
+              fontWeight: 900,
+              fontSize: 14,
+              boxShadow: '0 4px 12px rgba(22, 163, 74, 0.2)',
+            }}
+          >
+            🎉 Now you are ready!
+            <div style={{ fontSize: 12, fontWeight: 700, color: '#166534', marginTop: 2 }}>
+              Tour complete — create your farmer below to start your real homestead!
+            </div>
+          </div>
+        )}
         <h1 className="menu-title">Sunny Acres</h1>
         <p className="menu-subtitle">
           Plant, grow, harvest &amp; trade vegetables and fruits across your sprawling homestead!

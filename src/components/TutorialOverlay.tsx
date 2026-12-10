@@ -89,6 +89,7 @@ export const TUTORIAL_STEPS: TutorialStepDef[] = [
 
 interface TutorialOverlayProps {
   stepIndex: number;
+  isSandbox?: boolean;
   hasPlanted: boolean;
   hasWatered: boolean;
   getWorldScreenPos: (gx: number, gy: number) => { x: number; y: number } | null;
@@ -108,6 +109,7 @@ interface TargetBox {
 
 export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
   stepIndex,
+  isSandbox = false,
   hasPlanted,
   hasWatered,
   getWorldScreenPos,
@@ -368,7 +370,7 @@ export const TutorialOverlay: React.FC<TutorialOverlayProps> = ({
                 style={{ padding: '7px 14px', fontSize: 12.5 }}
                 onClick={onFinish}
               >
-                🎉 Finish Tour (+25 🪙!)
+                {isSandbox ? '🎉 Finish Tour!' : '🎉 Finish Tour (+25 🪙!)'}
               </button>
             ) : (
               <button

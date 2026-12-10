@@ -115,6 +115,9 @@ interface FarmCanvasProps {
   farmerConfig: FarmerConfig;
   autosaveEnabled: boolean;
   startTutorial?: boolean;
+  /** True when launched from Main Menu Tutorial mode — never saves or autosaves! */
+  tutorialSandbox?: boolean;
+  onTutorialFinished?: () => void;
   pvpSession?: {
     room: PvpRoomState;
     clientId: string;
@@ -242,6 +245,8 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   farmerConfig,
   autosaveEnabled,
   startTutorial = false,
+  tutorialSandbox = false,
+  onTutorialFinished,
   pvpSession,
   onToggleAutosave,
   onSwitchSlot,
@@ -643,7 +648,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
   const saveToSlotNow = useCallback(
     (slotId: number, showToast = false) => {
-      if (isPvp) return;
+      if (isPvp || tutorialSandbox) return;
       saveSlotState(slotId, buildCurrentSavePayload());
       setSaveSlotsTick((v) => v + 1);
       onSlotsMutated();
@@ -658,17 +663,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }, 1800);
       }
     },
-    [buildCurrentSavePayload, isPvp, onSlotsMutated],
+    [buildCurrentSavePayload, isPvp, onSlotsMutated, tutorialSandbox],
   );
 
   const persistSave = useCallback(() => {
-    if (isPvp || !autosaveEnabledRef.current) return;
+    if (isPvp || tutorialSandbox || !autosaveEnabledRef.current) return;
     saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
-  }, [buildCurrentSavePayload, isPvp]);
+  }, [buildCurrentSavePayload, isPvp, tutorialSandbox]);
 
   // Periodic Autosave (every 15s when enabled in solo mode)
   useEffect(() => {
-    if (isPvp) return;
+    if (isPvp || tutorialSandbox) return;
     const id = window.setInterval(() => {
       if (!autosaveEnabledRef.current) return;
       saveToSlotNow(activeSlotIdRef.current, true);
@@ -679,7 +684,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
       }
     };
-  }, [buildCurrentSavePayload, isPvp, saveToSlotNow]);
+  }, [buildCurrentSavePayload, isPvp, saveToSlotNow, tutorialSandbox]);
 
   const addFloatingText = useCallback((gx: number, gy: number, text: string, color = '#fef08a') => {
     const pos = gridToWorld(gx, gy);
@@ -2115,6 +2120,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   }, [getWorldScreenPos]);
 
   const handleFinishTutorial = useCallback(() => {
+    if (tutorialSandbox) {
+      sound.playHarvest();
+      onTutorialFinished?.();
+      return;
+    }
     const firstTime = !tutorialDoneRef.current;
     tutorialDoneRef.current = true;
     setTutorialActive(false);
@@ -2129,13 +2139,17 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       sound.playPet();
     }
     persistSave();
-  }, [addFloatingText, persistSave, spawnBurst]);
+  }, [addFloatingText, onTutorialFinished, persistSave, spawnBurst, tutorialSandbox]);
 
   const handleSkipTutorial = useCallback(() => {
+    if (tutorialSandbox) {
+      onMainMenu();
+      return;
+    }
     tutorialDoneRef.current = true;
     setTutorialActive(false);
     persistSave();
-  }, [persistSave]);
+  }, [onMainMenu, persistSave, tutorialSandbox]);
 
   // Main 60 FPS simulation & render loop + keyboard pan
   useEffect(() => {
@@ -3984,7 +3998,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }}
         onAbout={onAbout}
         onMainMenu={() => {
-          if (autosaveEnabledRef.current) {
+          if (!isPvp && !tutorialSandbox && autosaveEnabledRef.current) {
             saveSlotState(activeSlotIdRef.current, buildCurrentSavePayload());
           }
           onMainMenu();
@@ -4027,6 +4041,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       {tutorialActive && !isPvp && (
         <TutorialOverlay
           stepIndex={tutorialStep}
+          isSandbox={tutorialSandbox}
           hasPlanted={tutorialPlanted}
           hasWatered={tutorialWatered}
           getWorldScreenPos={getWorldScreenPos}
