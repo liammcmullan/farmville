@@ -21,6 +21,7 @@ import {
   LEMONADE_COST,
   LEMONADE_PACK_COST,
   MAX_STAMINA,
+  MAX_WATER_BUCKET,
   PASTURE_SPEED_MULTIPLIER,
   RECIPE_MAP,
   STRUCTURE_MAP,
@@ -273,6 +274,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   useEffect(() => {
     lemonadesRef.current = lemonades;
   }, [lemonades]);
+  const [waterBucket, setWaterBucket] = useState<number>(
+    () => initialSave.waterBucket ?? MAX_WATER_BUCKET,
+  );
+  const waterBucketRef = useRef(waterBucket);
+  useEffect(() => {
+    waterBucketRef.current = waterBucket;
+  }, [waterBucket]);
+  const pendingRefillRef = useRef(false);
   const [hiredFarmHands, setHiredFarmHands] = useState<FarmHandRole[]>(
     () => initialSave.farmHands || [],
   );
@@ -614,6 +623,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       weatherState: weatherStateRef.current,
       stamina: Math.round(farmerRef.current.stamina ?? MAX_STAMINA),
       lemonades: lemonadesRef.current,
+      waterBucket: waterBucketRef.current,
       farmHands: hiredFarmHandsRef.current,
       tutorialDone: tutorialDoneRef.current,
       tiles: serializeWorldTiles(gridRef.current),
@@ -993,13 +1003,32 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         if (tile.kind !== 'plowed' || !tile.crop || tile.crop.progress >= 1 || tile.crop.watered) {
           return;
         }
+        if (waterBucketRef.current <= 0) {
+          sound.playError();
+          queueRef.current = [];
+          addFloatingText(
+            tile.x,
+            tile.y,
+            '🪣 Bucket empty! Click the Pond or a Well to refill!',
+            '#fca5a5',
+          );
+          return;
+        }
+        const nextWater = Math.max(0, waterBucketRef.current - 1);
+        waterBucketRef.current = nextWater;
+        setWaterBucket(nextWater);
         tile.crop.watered = true;
         farmer.actionAnim = 0.4;
         drainChoreStamina();
         sound.playWater();
         setTutorialWatered(true);
         spawnBurst(tile.x, tile.y, '#38bdf8', 12);
-        addFloatingText(tile.x, tile.y, '💧 Speed Boost!', '#bae6fd');
+        addFloatingText(
+          tile.x,
+          tile.y,
+          nextWater === 0 ? '💧 Watered! (0/4 · Refill at Pond!)' : `💧 Speed Boost! (${nextWater}/${MAX_WATER_BUCKET})`,
+          nextWater === 0 ? '#fde68a' : '#bae6fd',
+        );
         persistSave();
         return;
       }
@@ -1925,6 +1954,67 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     [clampCamera],
   );
 
+  const requestWaterRefill = useCallback(
+    (gx: number, gy: number, sourceLabel: string) => {
+      const farmer = farmerRef.current;
+      if (waterBucketRef.current >= MAX_WATER_BUCKET) {
+        addFloatingText(gx, gy, `🪣 Bucket already full (${MAX_WATER_BUCKET}/${MAX_WATER_BUCKET})!`, '#bae6fd');
+        return;
+      }
+      if ((farmer.exhaustedTimer ?? 0) > 0) {
+        sound.playError();
+        addFloatingText(farmer.x, farmer.y, '😮‍💨 Resting! Sip 🍋 Lemonade to walk there', '#fde68a');
+        return;
+      }
+      // Find closest walkable shore/adjacent tile around the clicked water/well tile
+      const grid = gridRef.current;
+      const sz = worldSizeRef.current;
+      let bestX = -1;
+      let bestY = -1;
+      let bestDist = Infinity;
+      for (let rad = 1; rad <= 3; rad++) {
+        for (let dy = -rad; dy <= rad; dy++) {
+          for (let dx = -rad; dx <= rad; dx++) {
+            const nx = gx + dx;
+            const ny = gy + dy;
+            if (nx < 0 || ny < 0 || nx >= sz || ny >= sz) continue;
+            const t = grid[ny][nx];
+            if (t.kind === 'water' || t.kind === 'barn' || t.kind === 'market' || t.decor === 'tree') {
+              continue;
+            }
+            const d = Math.hypot(nx - farmer.x, ny - farmer.y);
+            if (d < bestDist) {
+              bestX = nx;
+              bestY = ny;
+              bestDist = d;
+            }
+          }
+        }
+        if (bestX >= 0) break;
+      }
+      if (bestX < 0) return;
+
+      if (bestDist <= 1.6) {
+        waterBucketRef.current = MAX_WATER_BUCKET;
+        setWaterBucket(MAX_WATER_BUCKET);
+        farmer.actionAnim = 0.4;
+        sound.playWater();
+        spawnBurst(gx, gy, '#38bdf8', 16);
+        addFloatingText(gx, gy, `🪣 Bucket Refilled (${MAX_WATER_BUCKET}/${MAX_WATER_BUCKET})!`, '#7dd3fc');
+        persistSave();
+        return;
+      }
+
+      queueRef.current = [];
+      pendingMarketTabRef.current = null;
+      pendingRefillRef.current = true;
+      farmer.targetX = bestX;
+      farmer.targetY = bestY;
+      addFloatingText(farmer.x, farmer.y, `🚶 Walking to ${sourceLabel} to fill bucket…`, '#bae6fd');
+    },
+    [addFloatingText, persistSave, spawnBurst],
+  );
+
   const requestOpenMarket = useCallback(
     (tab: MarketTab) => {
       const farmer = farmerRef.current;
@@ -2092,6 +2182,10 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
       const currentWeather = weatherStateRef.current.current;
       const weatherMeta = WEATHER_INFO[currentWeather];
+      if (currentWeather === 'rain' && waterBucketRef.current < MAX_WATER_BUCKET) {
+        waterBucketRef.current = MAX_WATER_BUCKET;
+        setWaterBucket(MAX_WATER_BUCKET);
+      }
       const isFrenzy = Boolean(
         pvpRoomRef.current?.status === 'playing' &&
           pvpRoomRef.current.endsAt &&
@@ -2622,7 +2716,21 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         farmer.x = farmer.targetX;
         farmer.y = farmer.targetY;
         farmer.isMoving = false;
-        if (pendingMarketTabRef.current) {
+        if (pendingRefillRef.current) {
+          pendingRefillRef.current = false;
+          waterBucketRef.current = MAX_WATER_BUCKET;
+          setWaterBucket(MAX_WATER_BUCKET);
+          farmer.actionAnim = 0.4;
+          sound.playWater();
+          spawnBurst(farmer.x, farmer.y, '#38bdf8', 16);
+          addFloatingText(
+            farmer.x,
+            farmer.y,
+            `🪣 Bucket Refilled (${MAX_WATER_BUCKET}/${MAX_WATER_BUCKET})!`,
+            '#7dd3fc',
+          );
+          persistSave();
+        } else if (pendingMarketTabRef.current) {
           const openTab = pendingMarketTabRef.current;
           pendingMarketTabRef.current = null;
           setMarketTab(openTab);
@@ -3035,6 +3143,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const enqueueBrushTiles = useCallback((gx: number, gy: number) => {
     if ((farmerRef.current.exhaustedTimer ?? 0) > 0) return;
     pendingMarketTabRef.current = null;
+    pendingRefillRef.current = false;
     const tool = activeToolRef.current;
     const isFarmingTool =
       tool === 'smart' || tool === 'plow' || tool === 'plant' || tool === 'water' || tool === 'harvest';
@@ -3499,6 +3608,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       return;
     }
 
+    // 4d. Clicking a Stone Water Well walks the farmer over to refill their Watering Bucket!
+    if (clickedStructure?.type === 'well') {
+      requestWaterRefill(clickedStructure.x, clickedStructure.y, 'Water Well');
+      return;
+    }
+
     const tile = gridRef.current[gy][gx];
     if (tile.kind === 'barn') {
       requestOpenMarket('sell');
@@ -3508,7 +3623,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       requestOpenMarket('buy');
       return;
     }
-    if (tile.kind === 'water' || tile.decor === 'tree') {
+    if (tile.kind === 'water') {
+      requestWaterRefill(gx, gy, 'Pond');
+      return;
+    }
+    if (tile.decor === 'tree') {
       sound.playError();
       return;
     }
@@ -3754,6 +3873,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         exhaustedSec={exhaustedSec}
         refreshedSec={refreshedSec}
         lemonades={lemonades}
+        waterBucket={waterBucket}
         seeds={seeds}
         harvest={harvest}
         treeSaplings={treeSaplings}

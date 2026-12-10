@@ -44,6 +44,7 @@ import {
   drawSprinkler,
   drawTileBase,
   drawUfo,
+  drawWaterWell,
   drawWindmill,
   drawWoodenFence,
   drawWoodenGate,
@@ -356,6 +357,12 @@ export function renderFarmWorld(params: RenderParams): void {
       drawables.push({
         depth: st.x + st.y + 0.26,
         draw: () => drawScarecrow(ctx, pos.x, pos.y, time),
+      });
+    } else if (st.type === 'well') {
+      const pos = gridToWorld(st.x, st.y);
+      drawables.push({
+        depth: st.x + st.y + 0.27,
+        draw: () => drawWaterWell(ctx, pos.x, pos.y, time),
       });
     } else if (
       st.type === 'creamery' ||

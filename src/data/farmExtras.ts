@@ -384,6 +384,16 @@ export const STRUCTURES: StructureDef[] = [
     description: 'Protects a 5×5 area from crop withering AND scares away pesky crows! Click with Scarecrow tool to pick up.',
   },
   {
+    id: 'well',
+    name: 'Stone Water Well',
+    emoji: '🪣',
+    cost: 120,
+    width: 1,
+    height: 1,
+    boostLabel: 'Refill Bucket (4/4)',
+    description: 'A charming country stone well! Place next to your fields and click anytime to refill your Watering Bucket (4/4) without hiking to the pond.',
+  },
+  {
     id: 'creamery',
     name: 'Dairy Creamery',
     emoji: '🧀',
@@ -496,6 +506,7 @@ export const STRUCTURE_MAP: Record<StructureId, StructureDef> = STRUCTURES.reduc
 export const COOP_SPEED_MULTIPLIER = 1.35;
 export const PASTURE_SPEED_MULTIPLIER = 1.25;
 export const MAX_STAMINA = 100;
+export const MAX_WATER_BUCKET = 4;
 export const EXHAUSTED_REST_SECONDS = 6;
 export const LEMONADE_COST = 25;
 export const LEMONADE_PACK_COST = 110;
@@ -514,6 +525,7 @@ export function createEmptyStructuresBag(): Record<StructureId, number> {
     pasture: 0,
     sprinkler: 0,
     scarecrow: 0,
+    well: 0,
     creamery: 0,
     bakery: 0,
     press: 0,

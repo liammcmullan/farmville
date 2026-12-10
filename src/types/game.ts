@@ -54,6 +54,7 @@ export type StructureId =
   | 'pasture'
   | 'sprinkler'
   | 'scarecrow'
+  | 'well'
   | ArtisanBuildingId
   | DecorStructureId;
 
@@ -464,6 +465,8 @@ export interface GameSaveState {
   stamina?: number;
   /** Country Lemonades in farmer's flask */
   lemonades?: number;
+  /** Remaining waterings in the farmer's bucket (0..4) */
+  waterBucket?: number;
   /** Hired late-game specialist Farm Hand roles */
   farmHands?: FarmHandRole[];
   /** Whether the player completed or dismissed the guided Farm Tutorial */

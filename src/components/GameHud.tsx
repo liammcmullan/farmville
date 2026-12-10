@@ -24,6 +24,7 @@ interface GameHudProps {
   exhaustedSec: number;
   refreshedSec: number;
   lemonades: number;
+  waterBucket: number;
   seeds: Record<CropId, number>;
   harvest: Record<CropId, number>;
   treeSaplings: Record<TreeId, number>;
@@ -78,6 +79,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   exhaustedSec,
   refreshedSec,
   lemonades,
+  waterBucket,
   seeds,
   harvest,
   treeSaplings,
@@ -136,7 +138,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   type BuildCategory = 'pens' | 'gear' | 'artisan' | 'decor';
   const getCategoryForStructure = (id: StructureId): BuildCategory => {
-    if (id === 'sprinkler' || id === 'scarecrow') return 'gear';
+    if (id === 'sprinkler' || id === 'scarecrow' || id === 'well') return 'gear';
     if (id === 'creamery' || id === 'bakery' || id === 'press' || id === 'loom') return 'artisan';
     if (
       id === 'cobble_path' ||
@@ -160,7 +162,7 @@ export const GameHud: React.FC<GameHudProps> = ({
 
   const buildGroups: Record<BuildCategory, { label: string; ids: StructureId[] }> = {
     pens: { label: '🐾 Pens & Fences', ids: ['fence', 'gate', 'coop', 'pasture'] },
-    gear: { label: '⚙️ Gear', ids: ['sprinkler', 'scarecrow'] },
+    gear: { label: '⚙️ Gear', ids: ['sprinkler', 'scarecrow', 'well'] },
     artisan: { label: '🧀 Artisan', ids: ['creamery', 'bakery', 'press', 'loom'] },
     decor: {
       label: '🌸 Village',
@@ -624,10 +626,15 @@ export const GameHud: React.FC<GameHudProps> = ({
           <button
             className={`tool-btn ${activeTool === 'water' ? 'active' : ''}`}
             onClick={() => onSelectTool('water')}
-            title="Water planted crops to grow 65% faster"
+            style={
+              waterBucket === 0
+                ? { borderColor: '#ef4444', background: '#fef2f2', color: '#b91c1c' }
+                : undefined
+            }
+            title={`Watering Bucket (${waterBucket}/4) — Water crops for 1.65× growth! Click the Farm Pond, Creek, or a Stone Water Well to refill.`}
           >
-            <span className="tool-icon">💧</span>
-            <span>Water</span>
+            <span className="tool-icon">{waterBucket === 0 ? '🪣' : '💧'}</span>
+            <span>Water ({waterBucket}/4)</span>
           </button>
 
           <button

@@ -3497,3 +3497,87 @@ export function drawFarmerStatusEffects(
     ctx.restore();
   }
 }
+
+/** Draw a charming 1x1 isometric Stone Water Well with wooden shingle roof & hanging bucket */
+export function drawWaterWell(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  time: number,
+): void {
+  // Base shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 7, 22, 11, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Circular cobblestone well wall
+  const stoneGrad = ctx.createLinearGradient(cx - 18, cy, cx + 18, cy);
+  stoneGrad.addColorStop(0, '#64748b');
+  stoneGrad.addColorStop(0.5, '#94a3b8');
+  stoneGrad.addColorStop(1, '#475569');
+  ctx.fillStyle = stoneGrad;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 4, 17, 9, 0, 0, Math.PI);
+  ctx.lineTo(cx - 17, cy - 11);
+  ctx.ellipse(cx, cy - 11, 17, 8.5, 0, Math.PI, 0, true);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // Shimmering blue water inside the rim
+  ctx.fillStyle = '#0284c7';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy - 11, 13, 6.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(186, 230, 253, 0.75)';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.ellipse(cx + Math.sin(time * 2.5) * 1.5, cy - 11, 6, 2.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Two vertical timber roof posts
+  ctx.fillStyle = '#78350f';
+  ctx.fillRect(cx - 14, cy - 42, 4, 30);
+  ctx.fillRect(cx + 10, cy - 42, 4, 30);
+
+  // Horizontal windlass crossbar & hanging bucket
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy - 31);
+  ctx.lineTo(cx + 12, cy - 31);
+  ctx.stroke();
+
+  const bucketSwing = Math.sin(time * 2.2) * 1.8;
+  ctx.strokeStyle = '#d6d3d1';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 31);
+  ctx.lineTo(cx + bucketSwing, cy - 20);
+  ctx.stroke();
+  ctx.fillStyle = '#b45309';
+  ctx.beginPath();
+  ctx.roundRect(cx - 4 + bucketSwing, cy - 21, 8, 7, 1.5);
+  ctx.fill();
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // Pitched wooden shingle roof
+  ctx.fillStyle = '#9a3412';
+  ctx.beginPath();
+  ctx.moveTo(cx - 22, cy - 38);
+  ctx.lineTo(cx, cy - 54);
+  ctx.lineTo(cx + 22, cy - 38);
+  ctx.lineTo(cx + 17, cy - 35);
+  ctx.lineTo(cx, cy - 47);
+  ctx.lineTo(cx - 17, cy - 35);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+}

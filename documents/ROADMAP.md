@@ -119,6 +119,11 @@
 - **🎓 Uncle Barnaby's Interactive Farm Tour**: 7-step cartoon speech bubble guide with chunky bouncing yellow SVG arrows and dashed highlight rings tracking live isometric tiles (Farmer, Starter Plowed Garden) and HUD controls (Toolbar, Stamina/Lemonade, Barn/Seeds, Orders/Seasons).
 - **Hands-On Prompts & Graduation Gift**: Reacts live when new players plant and water their first Carrots, awards a **`+25 🪙` Graduation Gift** on completion, auto-starts on brand-new farms, and can be launched anytime from the Main Menu (`🎓 Guided Farm Tutorial`) or HUD (`🎓 Tour`).
 
+### v2.11.0 — Watering Bucket (4/4), Pond Refilling & Stone Water Well
+- **🪣 4-Plot Watering Bucket**: Watering a crop uses 1 charge (`Water (4/4)` shown live on the toolbar; turns red at `0/4`).
+- **🌊 Refill at Pond, Creek or Well**: Click any Pond/Creek water tile or a placed **🪣 Stone Water Well (`120 🪙`, `1×1` in Build → Gear)** to walk your farmer to the water's edge and refill to `4/4` (Rain Showers also automatically top up your bucket!).
+- **🚶 Walk to Red Barn / Seed Stall & Sweet Corn Redesign**: Farmer physically walks to the Red Barn or Seed Stall to buy/sell, Market Bulletin pill opens its own popup directly, Tutorial pauses Crows & UFOs, and Sweet Corn features big husked golden cobs with kernel rows.
+
 ---
 
 ## Upcoming Planned Features

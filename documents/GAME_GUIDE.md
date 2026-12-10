@@ -68,6 +68,7 @@ Open **🏗️ Coops & Pens** in the Market to buy structures, then place them o
 | **Livestock Pasture** 🐄 | 4×4 | 400 🪙 | Pre-fenced paddock with water trough & hay feeder; holds Cows, Sheep, and Pigs inside and boosts production by **+25%** |
 | **Brass Sprinkler** 💦 | 1×1 | 180 🪙 | Automatically waters every crop in a **3×3** radius (`1.65×` speed); click with Sprinkler tool to pick back up |
 | **Farm Scarecrow** 🎃 | 1×1 | 220 🪙 | Protects a **5×5** area from crop withering AND scares away **Pesky Crows**; click with Scarecrow tool to pick back up |
+| **Stone Water Well** 🪣 | 1×1 | 120 🪙 | Place beside your fields and click anytime to walk over and refill your **Watering Bucket (`4/4`)** without hiking to the pond |
 
 ## Strategic Systems
 - **📋 Timed Town Orders**: Open **Orders** in the top HUD to view 3 timed delivery contracts from town customers. Completing a contract pays **+55% more coins** than standard Barn prices plus bonus XP.

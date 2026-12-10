@@ -245,6 +245,7 @@ export function createNewGameState(
     weatherState: createInitialWeatherState(),
     stamina: 100,
     lemonades: 2,
+    waterBucket: 4,
     farmHands: [],
     tiles,
     farmerPos: { x: 8, y: 10 },
