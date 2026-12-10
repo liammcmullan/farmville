@@ -2780,14 +2780,14 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
           const done = queueRef.current.shift()!;
           performTileAction(done);
         } else if ((farmer.stamina ?? MAX_STAMINA) < MAX_STAMINA) {
-          // Standing still slowly recovers stamina up to 80% (+1.8%/s); sitting by a Country Bench recovers to 100% (+5%/s)!
+          // Standing still very slowly recovers stamina up to 80% (+0.6%/s); sitting by a Country Bench recovers to 100% (+2.0%/s)!
           const sittingAtBench = structures.some(
             (s) => s.type === 'bench' && Math.hypot(s.x - farmer.x, s.y - farmer.y) <= 1.8,
           );
           if (sittingAtBench) {
-            farmer.stamina = Math.min(MAX_STAMINA, (farmer.stamina ?? MAX_STAMINA) + 5 * dt);
+            farmer.stamina = Math.min(MAX_STAMINA, (farmer.stamina ?? MAX_STAMINA) + 2.0 * dt);
           } else if ((farmer.stamina ?? MAX_STAMINA) < 80) {
-            farmer.stamina = Math.min(80, (farmer.stamina ?? MAX_STAMINA) + 1.8 * dt);
+            farmer.stamina = Math.min(80, (farmer.stamina ?? MAX_STAMINA) + 0.6 * dt);
           }
         }
       }
