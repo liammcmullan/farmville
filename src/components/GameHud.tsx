@@ -624,6 +624,7 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
 
           <button
+            data-tour="water"
             className={`tool-btn ${activeTool === 'water' ? 'active' : ''}`}
             onClick={() => onSelectTool('water')}
             style={
