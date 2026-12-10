@@ -302,6 +302,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [selectedStructure, setSelectedStructure] = useState<StructureId>('coop');
   const [herdingAnimalUid, setHerdingAnimalUid] = useState<number | null>(null);
   const [marketTab, setMarketTab] = useState<MarketTab | null>(null);
+  const pendingMarketTabRef = useRef<MarketTab | null>(null);
   const [showOrders, setShowOrders] = useState(false);
   const [showRibbons, setShowRibbons] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -1276,8 +1277,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     }
 
     sound.playError();
-    addFloatingText(farmer.x, farmer.y, '🍋 Out of Lemonade! Buy at Market', '#fca5a5');
-    setMarketTab('buy');
+    addFloatingText(farmer.x, farmer.y, '🍋 Out of Lemonade! Walk to Seed Stall', '#fca5a5');
+    pendingMarketTabRef.current = 'buy';
+    queueRef.current = [];
+    farmer.targetX = 7;
+    farmer.targetY = 4;
   }, [addFloatingText, persistSave, spawnBurst]);
 
   const drinkLemonadeRef = useRef(handleDrinkLemonade);
@@ -1909,6 +1913,40 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       clampCamera(cameraRef.current);
     },
     [clampCamera],
+  );
+
+  const requestOpenMarket = useCallback(
+    (tab: MarketTab) => {
+      const farmer = farmerRef.current;
+      const dest = tab === 'sell' ? { x: 4, y: 5 } : { x: 7, y: 4 };
+      const dist = Math.hypot(farmer.x - dest.x, farmer.y - dest.y);
+      if (dist <= 2.3) {
+        pendingMarketTabRef.current = null;
+        setMarketTab(tab);
+        return;
+      }
+      if ((farmer.exhaustedTimer ?? 0) > 0) {
+        sound.playError();
+        addFloatingText(
+          farmer.x,
+          farmer.y,
+          '😮‍💨 Resting! Sip 🍋 Lemonade to walk there',
+          '#fde68a',
+        );
+        return;
+      }
+      queueRef.current = [];
+      pendingMarketTabRef.current = tab;
+      farmer.targetX = dest.x;
+      farmer.targetY = dest.y;
+      addFloatingText(
+        farmer.x,
+        farmer.y,
+        tab === 'sell' ? '🚶 Walking to Red Barn…' : '🚶 Walking to Seed Stall…',
+        '#fef08a',
+      );
+    },
+    [addFloatingText],
   );
 
   const handleJumpToGrid = useCallback(
@@ -2570,7 +2608,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         farmer.x = farmer.targetX;
         farmer.y = farmer.targetY;
         farmer.isMoving = false;
-        if (queueRef.current.length > 0) {
+        if (pendingMarketTabRef.current) {
+          const openTab = pendingMarketTabRef.current;
+          pendingMarketTabRef.current = null;
+          setMarketTab(openTab);
+        } else if (queueRef.current.length > 0) {
           const done = queueRef.current.shift()!;
           performTileAction(done);
         } else if ((farmer.stamina ?? MAX_STAMINA) < MAX_STAMINA) {
@@ -2978,6 +3020,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
   const enqueueBrushTiles = useCallback((gx: number, gy: number) => {
     if ((farmerRef.current.exhaustedTimer ?? 0) > 0) return;
+    pendingMarketTabRef.current = null;
     const tool = activeToolRef.current;
     const isFarmingTool =
       tool === 'smart' || tool === 'plow' || tool === 'plant' || tool === 'water' || tool === 'harvest';
@@ -3444,11 +3487,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
 
     const tile = gridRef.current[gy][gx];
     if (tile.kind === 'barn') {
-      setMarketTab('sell');
+      requestOpenMarket('sell');
       return;
     }
     if (tile.kind === 'market') {
-      setMarketTab('buy');
+      requestOpenMarket('buy');
       return;
     }
     if (tile.kind === 'water' || tile.decor === 'tree') {
@@ -3725,7 +3768,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         onSelectStructure={setSelectedStructure}
         onCycleBrushSize={handleCycleBrushSize}
         onDrinkLemonade={handleDrinkLemonade}
-        onOpenMarket={setMarketTab}
+        onOpenMarket={requestOpenMarket}
         onOpenOrders={() => setShowOrders(true)}
         onOpenRibbons={() => setShowRibbons(true)}
         onOpenStats={() => setShowStats(true)}
