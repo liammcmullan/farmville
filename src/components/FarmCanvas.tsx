@@ -318,6 +318,16 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   const [tutorialPlanted, setTutorialPlanted] = useState(false);
   const [tutorialWatered, setTutorialWatered] = useState(false);
   const tutorialDoneRef = useRef<boolean>(Boolean(initialSave.tutorialDone));
+  const tutorialActiveRef = useRef<boolean>(tutorialActive);
+  useEffect(() => {
+    tutorialActiveRef.current = tutorialActive;
+    if (tutorialActive) {
+      // Keep the tutorial calm and distraction-free (no crows or UFOs!)
+      birdsRef.current = [];
+      ufoRef.current = null;
+      setActiveBirdCount(0);
+    }
+  }, [tutorialActive]);
   const [dayTimeLabel, setDayTimeLabel] = useState<'day' | 'golden' | 'dusk'>('day');
   const [stats, setStats] = useState<FarmStats>(() => ({
     ...createEmptyFarmStats(),
@@ -2130,9 +2140,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
-      // 2b. Pesky Crows AI (swoop onto unprotected crops; Scarecrows repel them; click to shoo!)
-      birdSpawnTimerRef.current -= dt;
-      if (birdSpawnTimerRef.current <= 0) {
+      // 2b. Pesky Crows AI (paused during Tutorial so new players aren't distracted!)
+      if (!tutorialActiveRef.current) {
+        birdSpawnTimerRef.current -= dt;
+      }
+      if (!tutorialActiveRef.current && birdSpawnTimerRef.current <= 0) {
         birdSpawnTimerRef.current = 20 + Math.random() * 14;
         if (birdsRef.current.length < 3) {
           const unprotected: Array<{ x: number; y: number }> = [];
@@ -2269,10 +2281,12 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         }
       }
 
-      // 2d. Rare Glowing UFO visit (zaps 1 crop into a ✨ Giant Golden 5x Prize Crop!)
+      // 2d. Rare Glowing UFO visit (paused during Tutorial!)
       if (!ufoRef.current) {
-        ufoSpawnTimerRef.current -= dt;
-        if (ufoSpawnTimerRef.current <= 0) {
+        if (!tutorialActiveRef.current) {
+          ufoSpawnTimerRef.current -= dt;
+        }
+        if (!tutorialActiveRef.current && ufoSpawnTimerRef.current <= 0) {
           ufoSpawnTimerRef.current = 120 + Math.random() * 60;
           const candidates: Array<{ x: number; y: number }> = [];
           for (let yy = 0; yy < worldSize; yy++) {
