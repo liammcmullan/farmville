@@ -473,8 +473,8 @@ export function drawPlantedCrop(
     return;
   }
 
-  // Stage 2 (Growing) & Stage 3 (Mature / Ripe): Crop-specific artwork!
-  const ripe = stage === 3;
+  // Stage 2 (Young), Stage 3 (Growing Tall / Budding), Stage 4 (Nearly Ripe), Stage 5 (Mature / Ripe): Crop-specific artwork!
+  const ripe = stage === 5;
   if (crop.golden) {
     // Glowing Giant Golden Prize Crop aura (5x harvest value!)
     const gPulse = 0.32 + Math.sin(time * 5 + cx) * 0.12;
@@ -486,7 +486,7 @@ export function drawPlantedCrop(
     ctx.ellipse(cx, cy - 4, 36, 22, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  drawCropSpecific(ctx, crop.cropId, ripe, cx, cy, sway, time);
+  drawCropSpecific(ctx, crop.cropId, stage, cx, cy, sway, time);
 
   if (crop.golden) {
     const b = Math.sin(time * 6 + cx) * 3;
@@ -588,12 +588,18 @@ function drawWitheredCrop(ctx: CanvasRenderingContext2D, cx: number, cy: number)
 function drawCropSpecific(
   ctx: CanvasRenderingContext2D,
   cropId: CropId,
-  ripe: boolean,
+  stage: 2 | 3 | 4 | 5,
   cx: number,
   cy: number,
   sway: number,
   _time: number,
 ): void {
+  const ripe = stage === 5;
+  const nearlyRipe = stage >= 4;
+  const tallOrBudding = stage >= 3;
+  // Smooth growth scale factor across stages 2 -> 3 -> 4 -> 5
+  const growthScale = stage === 2 ? 0.58 : stage === 3 ? 0.78 : stage === 4 ? 0.92 : 1.0;
+
   const cluster = [
     [-16, -2],
     [1, -9],
@@ -607,26 +613,72 @@ function drawCropSpecific(
       for (const [dx, dy] of cluster) {
         const x = cx + dx;
         const y = cy + dy;
-        // Carrot root peeking out when ripe
-        if (ripe) {
+        // Carrot root peeking out in stage 4 (tiny) and stage 5 (plump)
+        if (nearlyRipe) {
+          const rx = ripe ? 6.2 : 3.8;
+          const ry = ripe ? 4.6 : 2.8;
           ctx.fillStyle = '#f97316';
           ctx.beginPath();
-          ctx.ellipse(x, y + 1, 6, 4.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(x, y + 1, rx, ry, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#fb923c';
           ctx.beginPath();
-          ctx.ellipse(x - 1.5, y - 0.5, 2.5, 1.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(x - 1.5, y - 0.5, rx * 0.42, ry * 0.35, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-        // Feathery green carrot tops
-        const h = ripe ? 18 : 13;
+        // Feathery green carrot tops grow progressively taller & fuller
+        const h = 9 + growthScale * 12;
         ctx.strokeStyle = '#15803d';
-        ctx.lineWidth = 2.2;
-        for (const a of [-0.45, 0, 0.45]) {
+        ctx.lineWidth = 1.8 + growthScale * 0.6;
+        const fronds = tallOrBudding ? [-0.5, -0.16, 0.16, 0.5] : [-0.35, 0.35];
+        for (const a of fronds) {
           ctx.beginPath();
           ctx.moveTo(x, y - 1);
           ctx.quadraticCurveTo(x + a * 12 + sway * 0.5, y - h * 0.6, x + a * 18 + sway, y - h);
           ctx.stroke();
+        }
+      }
+      break;
+    }
+
+    case 'lettuce': {
+      const heads = [
+        [-14, 0],
+        [2, -8],
+        [15, 1],
+        [-3, 8],
+      ];
+      for (const [dx, dy] of heads) {
+        const x = cx + dx;
+        const y = cy + dy;
+        const r = 6 + growthScale * 7.5;
+        // Outer dark ruffled leaves
+        ctx.fillStyle = '#15803d';
+        for (let i = 0; i < (tallOrBudding ? 6 : 4); i++) {
+          const a = (i / (tallOrBudding ? 6 : 4)) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.ellipse(
+            x + Math.cos(a) * (r * 0.45) + sway * 0.2,
+            y - 2 + Math.sin(a) * (r * 0.28),
+            r * 0.65,
+            r * 0.42,
+            a,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+        // Mid crisp green layer
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(x + sway * 0.25, y - 3, r * 0.72, r * 0.52, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Bright tender lettuce heart when nearly ripe / ripe
+        if (nearlyRipe) {
+          ctx.fillStyle = ripe ? '#dcfce7' : '#bbf7d0';
+          ctx.beginPath();
+          ctx.ellipse(x + sway * 0.25, y - 4, r * 0.4, r * 0.3, 0, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
       break;
@@ -641,30 +693,34 @@ function drawCropSpecific(
       for (const [dx, dy] of bushes) {
         const x = cx + dx;
         const y = cy + dy;
-        // Wooden stake
-        ctx.strokeStyle = '#92400e';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(x, y + 4);
-        ctx.lineTo(x, y - (ripe ? 28 : 20));
-        ctx.stroke();
-        // Leafy bush
+        // Wooden stake (appears from stage 3+)
+        if (tallOrBudding) {
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(x, y + 4);
+          ctx.lineTo(x, y - (14 + growthScale * 18));
+          ctx.stroke();
+        }
+        // Leafy bush grows taller & fuller
+        const bushR = 6 + growthScale * 7;
+        const bushY = y - (6 + growthScale * 9);
         ctx.fillStyle = '#15803d';
         ctx.beginPath();
-        ctx.arc(x + sway * 0.4, y - 12, ripe ? 12 : 9, 0, Math.PI * 2);
+        ctx.arc(x + sway * 0.4, bushY, bushR, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#22c55e';
         ctx.beginPath();
-        ctx.arc(x - 4 + sway * 0.5, y - 16, ripe ? 8 : 6, 0, Math.PI * 2);
+        ctx.arc(x - 3 + sway * 0.5, bushY - 4 * growthScale, bushR * 0.68, 0, Math.PI * 2);
         ctx.fill();
-        // Glossy red tomatoes when ripe (or tiny yellow blossoms when growing)
+
         if (ripe) {
-          const toms = [
-            [-5, -10],
-            [5, -13],
-            [0, -5],
-          ];
-          for (const [tx, ty] of toms) {
+          // Glossy red ripe tomatoes
+          for (const [tx, ty] of [
+            [-5, -12],
+            [5, -15],
+            [0, -6],
+          ]) {
             ctx.fillStyle = '#dc2626';
             ctx.beginPath();
             ctx.arc(x + tx + sway * 0.4, y + ty, 4.4, 0, Math.PI * 2);
@@ -674,10 +730,75 @@ function drawCropSpecific(
             ctx.arc(x + tx - 1.3 + sway * 0.4, y + ty - 1.3, 1.3, 0, Math.PI * 2);
             ctx.fill();
           }
-        } else {
+        } else if (nearlyRipe) {
+          // Green developing tomatoes!
+          for (const [tx, ty] of [
+            [-4, -11],
+            [4, -14],
+            [0, -6],
+          ]) {
+            ctx.fillStyle = '#84cc16';
+            ctx.beginPath();
+            ctx.arc(x + tx + sway * 0.4, y + ty, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (tallOrBudding) {
+          // Yellow tomato blossoms
           ctx.fillStyle = '#fde047';
           ctx.beginPath();
-          ctx.arc(x + 3, y - 15, 2.3, 0, Math.PI * 2);
+          ctx.arc(x + 3, bushY - 3, 2.4, 0, Math.PI * 2);
+          ctx.arc(x - 4, bushY + 1, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+
+    case 'potato': {
+      const hills = [
+        [-14, 1],
+        [3, -7],
+        [15, 2],
+        [-2, 8],
+      ];
+      for (const [dx, dy] of hills) {
+        const x = cx + dx;
+        const y = cy + dy;
+        // Soil mound + peeking golden potatoes in stages 4-5
+        ctx.fillStyle = '#6b4226';
+        ctx.beginPath();
+        ctx.ellipse(x, y + 2, 10 * growthScale, 5 * growthScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (nearlyRipe) {
+          const pr = ripe ? 4.8 : 3.2;
+          ctx.fillStyle = '#d97706';
+          ctx.beginPath();
+          ctx.ellipse(x - 4, y + 2, pr, pr * 0.72, -0.2, 0, Math.PI * 2);
+          ctx.ellipse(x + 4, y + 3, pr * 0.9, pr * 0.68, 0.25, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fcd34d';
+          ctx.beginPath();
+          ctx.ellipse(x - 5, y + 1, pr * 0.35, pr * 0.25, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Bushy leafy potato foliage
+        const fh = 8 + growthScale * 11;
+        ctx.fillStyle = '#166534';
+        ctx.beginPath();
+        ctx.arc(x + sway * 0.3, y - fh * 0.55, 5 + growthScale * 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(x - 3 + sway * 0.4, y - fh * 0.78, 3.5 + growthScale * 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tiny white potato flowers at stage 3-4
+        if (tallOrBudding && !ripe) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(x + 2 + sway * 0.4, y - fh * 0.85, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -692,44 +813,62 @@ function drawCropSpecific(
         [-5, 8],
         [10, 7],
       ];
+      // Dramatic height progression! 16px -> 27px -> 37px -> towering 46px golden corn stalks!
+      const h = stage === 2 ? 16 : stage === 3 ? 27 : stage === 4 ? 37 : 46;
       for (const [dx, dy] of stalks) {
         const x = cx + dx;
         const y = cy + dy;
-        const h = ripe ? 34 : 23;
-        ctx.strokeStyle = '#16a34a';
-        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = ripe ? '#65a30d' : '#16a34a';
+        ctx.lineWidth = stage === 2 ? 2.4 : 3.4;
         ctx.beginPath();
         ctx.moveTo(x, y + 3);
-        ctx.quadraticCurveTo(x + sway * 0.5, y - h * 0.5, x + sway, y - h);
+        ctx.quadraticCurveTo(x + sway * 0.55, y - h * 0.5, x + sway * 1.15, y - h);
         ctx.stroke();
 
-        // Sweeping leaves
+        // Sweeping corn leaves (more tiers as the stalk grows taller!)
         ctx.strokeStyle = '#22c55e';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(x + sway * 0.4, y - h * 0.45);
-        ctx.quadraticCurveTo(x - 10 + sway, y - h * 0.55, x - 12 + sway, y - h * 0.3);
-        ctx.moveTo(x + sway * 0.5, y - h * 0.65);
-        ctx.quadraticCurveTo(x + 10 + sway, y - h * 0.72, x + 12 + sway, y - h * 0.48);
+        ctx.moveTo(x + sway * 0.35, y - h * 0.35);
+        ctx.quadraticCurveTo(x - 10 + sway, y - h * 0.45, x - 12 + sway, y - h * 0.22);
+        ctx.moveTo(x + sway * 0.5, y - h * 0.55);
+        ctx.quadraticCurveTo(x + 10 + sway, y - h * 0.62, x + 12 + sway, y - h * 0.4);
+        if (tallOrBudding) {
+          ctx.moveTo(x + sway * 0.7, y - h * 0.74);
+          ctx.quadraticCurveTo(x - 9 + sway, y - h * 0.82, x - 11 + sway, y - h * 0.6);
+        }
         ctx.stroke();
 
-        if (ripe) {
-          // Golden corn ear
-          ctx.fillStyle = '#facc15';
+        // Developing green ear (stage 4) or plump golden husked corn ear (stage 5)
+        if (nearlyRipe) {
+          ctx.fillStyle = ripe ? '#facc15' : '#84cc16';
           ctx.beginPath();
-          ctx.ellipse(x + 4 + sway * 0.6, y - 16, 3.8, 7.5, 0.25, 0, Math.PI * 2);
+          ctx.ellipse(
+            x + 4 + sway * 0.65,
+            y - h * 0.48,
+            ripe ? 4.2 : 3.0,
+            ripe ? 8.2 : 5.8,
+            0.25,
+            0,
+            Math.PI * 2,
+          );
           ctx.fill();
-          ctx.strokeStyle = '#ca8a04';
+          ctx.strokeStyle = ripe ? '#ca8a04' : '#4d7c0f';
           ctx.lineWidth = 1;
           ctx.stroke();
-          // Tassel on top
-          ctx.strokeStyle = '#fde047';
+        }
+
+        // Silky golden tassel on top from stage 3 onwards!
+        if (tallOrBudding) {
+          ctx.strokeStyle = ripe ? '#fde047' : '#bef264';
           ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(x + sway, y - h);
-          ctx.lineTo(x - 3 + sway, y - h - 5);
-          ctx.moveTo(x + sway, y - h);
-          ctx.lineTo(x + 3 + sway, y - h - 5);
+          ctx.moveTo(x + sway * 1.15, y - h);
+          ctx.lineTo(x - 3.5 + sway * 1.15, y - h - 6);
+          ctx.moveTo(x + sway * 1.15, y - h);
+          ctx.lineTo(x + 3.5 + sway * 1.15, y - h - 6);
+          ctx.moveTo(x + sway * 1.15, y - h);
+          ctx.lineTo(x + sway * 1.15, y - h - 7.5);
           ctx.stroke();
         }
       }
@@ -746,18 +885,24 @@ function drawCropSpecific(
       for (const [dx, dy] of plants) {
         const x = cx + dx;
         const y = cy + dy;
-        // Low lush leaf mound
         ctx.fillStyle = '#15803d';
         ctx.beginPath();
-        ctx.ellipse(x, y - 3, 12, 7.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y - 3, 7 + growthScale * 5.5, 4.5 + growthScale * 3.2, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#22c55e';
         ctx.beginPath();
-        ctx.ellipse(x - 2 + sway * 0.3, y - 6, 9, 5.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          x - 2 + sway * 0.3,
+          y - 5.5,
+          5 + growthScale * 4.2,
+          3.2 + growthScale * 2.5,
+          0,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
 
         if (ripe) {
-          // Plump red strawberries
           for (const [bx, by] of [
             [-5, -2],
             [5, -3],
@@ -771,12 +916,87 @@ function drawCropSpecific(
             ctx.fillRect(x + bx - 1, y + by - 1, 1.3, 1.3);
             ctx.fillRect(x + bx + 1, y + by + 1, 1.3, 1.3);
           }
-        } else {
-          // Tiny white strawberry blossoms
+        } else if (nearlyRipe) {
+          // Pale green/blushing berries
+          for (const [bx, by] of [
+            [-4, -2],
+            [4, -3],
+          ]) {
+            ctx.fillStyle = '#fda4af';
+            ctx.beginPath();
+            ctx.arc(x + bx, y + by, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (tallOrBudding) {
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
           ctx.arc(x - 3, y - 6, 2.6, 0, Math.PI * 2);
           ctx.arc(x + 4, y - 4, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      break;
+    }
+
+    case 'pepper': {
+      const bushes = [
+        [-14, 1],
+        [4, -7],
+        [14, 4],
+      ];
+      for (const [dx, dy] of bushes) {
+        const x = cx + dx;
+        const y = cy + dy;
+        const h = 10 + growthScale * 15;
+        // Woody stem
+        ctx.strokeStyle = '#166534';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(x, y + 3);
+        ctx.lineTo(x + sway * 0.3, y - h * 0.7);
+        ctx.stroke();
+
+        // Lush dark green pepper canopy
+        const r = 6 + growthScale * 6.5;
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(x + sway * 0.35, y - h * 0.65, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(x - 3 + sway * 0.4, y - h * 0.82, r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (ripe) {
+          // Glossy red & golden bell peppers hanging!
+          const peps: Array<[number, number, string]> = [
+            [-5, -h * 0.5, '#ef4444'],
+            [5, -h * 0.58, '#facc15'],
+            [0, -h * 0.32, '#ef4444'],
+          ];
+          for (const [px, py, col] of peps) {
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.roundRect(x + px - 3.6 + sway * 0.35, y + py - 4.2, 7.2, 8.8, 3.2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.fillRect(x + px - 2 + sway * 0.35, y + py - 2.6, 1.5, 4);
+          }
+        } else if (nearlyRipe) {
+          // Developing green bell peppers
+          for (const [px, py] of [
+            [-4, -h * 0.48],
+            [4, -h * 0.52],
+          ]) {
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.roundRect(x + px - 3 + sway * 0.35, y + py - 3.5, 6, 7, 2.5);
+            ctx.fill();
+          }
+        } else if (tallOrBudding) {
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath();
+          ctx.arc(x + 3, y - h * 0.8, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -792,13 +1012,14 @@ function drawCropSpecific(
       for (const [dx, dy] of bushes) {
         const x = cx + dx;
         const y = cy + dy;
+        const r = 7 + growthScale * 7.5;
         ctx.fillStyle = '#166534';
         ctx.beginPath();
-        ctx.arc(x + sway * 0.3, y - 9, ripe ? 14 : 11, 0, Math.PI * 2);
+        ctx.arc(x + sway * 0.3, y - (5 + growthScale * 5), r, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#15803d';
         ctx.beginPath();
-        ctx.arc(x - 4 + sway * 0.4, y - 13, ripe ? 9 : 7, 0, Math.PI * 2);
+        ctx.arc(x - 4 + sway * 0.4, y - (8 + growthScale * 6), r * 0.68, 0, Math.PI * 2);
         ctx.fill();
 
         if (ripe) {
@@ -818,18 +1039,76 @@ function drawCropSpecific(
             ctx.arc(x + bx - 1 + sway * 0.3, y + by - 1, 1.1, 0, Math.PI * 2);
             ctx.fill();
           }
+        } else if (nearlyRipe) {
+          for (const [bx, by] of [
+            [-4, -9],
+            [4, -10],
+          ]) {
+            ctx.fillStyle = '#a5b4fc';
+            ctx.beginPath();
+            ctx.arc(x + bx + sway * 0.3, y + by, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      break;
+    }
+
+    case 'broccoli': {
+      const heads = [
+        [-13, 1],
+        [4, -7],
+        [14, 3],
+        [-2, 8],
+      ];
+      for (const [dx, dy] of heads) {
+        const x = cx + dx;
+        const y = cy + dy;
+        const r = 6 + growthScale * 7;
+        // Broad blue-green outer broccoli leaves
+        ctx.fillStyle = '#0f766e';
+        for (const a of [-0.7, 0, 0.7, Math.PI - 0.5, Math.PI + 0.5]) {
+          ctx.beginPath();
+          ctx.ellipse(
+            x + Math.cos(a) * (r * 0.65) + sway * 0.2,
+            y - 2 + Math.sin(a) * (r * 0.35),
+            r * 0.62,
+            r * 0.35,
+            a,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+        }
+        // Plump dark-green broccoli florets crown (swells dramatically at stages 3-5!)
+        if (tallOrBudding) {
+          const cr = ripe ? 7.5 : nearlyRipe ? 5.8 : 4.0;
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath();
+          ctx.arc(x + sway * 0.2, y - 6 - growthScale * 3, cr, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#16a34a';
+          for (const [fx, fy] of [
+            [-cr * 0.45, -1],
+            [cr * 0.42, -1.5],
+            [0, -cr * 0.35],
+          ]) {
+            ctx.beginPath();
+            ctx.arc(x + fx + sway * 0.2, y - 6 - growthScale * 3 + fy, cr * 0.48, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
       }
       break;
     }
 
     case 'pumpkin': {
-      // Sprawling vine
+      // Sprawling vine grows wider from stage 2 -> 5
       ctx.strokeStyle = '#15803d';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(cx - 24, cy + 2);
-      ctx.quadraticCurveTo(cx - 4, cy - 12, cx + 22, cy + 4);
+      ctx.moveTo(cx - 24 * growthScale, cy + 2);
+      ctx.quadraticCurveTo(cx - 4, cy - 12 * growthScale, cx + 22 * growthScale, cy + 4);
       ctx.stroke();
 
       // Broad pumpkin leaves
@@ -841,28 +1120,107 @@ function drawCropSpecific(
         [-10, 9],
       ]) {
         ctx.beginPath();
-        ctx.ellipse(cx + lx, cy + ly, 8.5, 5.5, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(
+          cx + lx * growthScale,
+          cy + ly * growthScale,
+          8.5 * growthScale,
+          5.5 * growthScale,
+          0.2,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
       }
 
       if (ripe) {
-        // Two plump ribbed orange pumpkins
         drawPumpkinFruit(ctx, cx - 7, cy + 2, 13, 10);
         drawPumpkinFruit(ctx, cx + 11, cy - 3, 10.5, 8.5);
-      } else {
-        // Growing green baby pumpkin
-        drawPumpkinFruit(ctx, cx, cy, 7.5, 6, '#4d7c0f', '#65a30d');
+      } else if (nearlyRipe) {
+        // Swelling pale-orange pumpkin!
+        drawPumpkinFruit(ctx, cx - 4, cy + 1, 10, 7.8, '#d97706', '#f59e0b');
+      } else if (tallOrBudding) {
+        // Growing green baby pumpkin + yellow squash blossom
+        drawPumpkinFruit(ctx, cx, cy, 6.8, 5.4, '#4d7c0f', '#65a30d');
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(cx + 12, cy - 5, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      break;
+    }
+
+    case 'eggplant': {
+      const bushes = [
+        [-13, 1],
+        [4, -7],
+        [14, 4],
+      ];
+      for (const [dx, dy] of bushes) {
+        const x = cx + dx;
+        const y = cy + dy;
+        const h = 12 + growthScale * 17;
+        // Tall stem
+        ctx.strokeStyle = '#14532d';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(x, y + 3);
+        ctx.lineTo(x + sway * 0.35, y - h * 0.72);
+        ctx.stroke();
+
+        // Deep green velvety leaves
+        const r = 6.5 + growthScale * 6.5;
+        ctx.fillStyle = '#166534';
+        ctx.beginPath();
+        ctx.arc(x + sway * 0.4, y - h * 0.68, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(x - 3 + sway * 0.45, y - h * 0.85, r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (ripe) {
+          // Glossy royal-purple hanging eggplants!
+          for (const [ex, ey] of [
+            [-5, -h * 0.46],
+            [5, -h * 0.54],
+          ]) {
+            ctx.fillStyle = '#581c87';
+            ctx.beginPath();
+            ctx.ellipse(x + ex + sway * 0.4, y + ey, 4.2, 7.2, 0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath();
+            ctx.ellipse(x + ex - 1.3 + sway * 0.4, y + ey - 1.5, 1.3, 3.4, 0.15, 0, Math.PI * 2);
+            ctx.fill();
+            // Green calyx cap
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath();
+            ctx.ellipse(x + ex + sway * 0.4, y + ey - 6.5, 3.2, 1.8, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (nearlyRipe) {
+          ctx.fillStyle = '#7e22ce';
+          ctx.beginPath();
+          ctx.ellipse(x + 3 + sway * 0.4, y - h * 0.5, 3.0, 5.2, 0.15, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (tallOrBudding) {
+          // Violet star-shaped eggplant blossoms!
+          ctx.fillStyle = '#c084fc';
+          ctx.beginPath();
+          ctx.arc(x + 3 + sway * 0.4, y - h * 0.82, 2.8, 0, Math.PI * 2);
+          ctx.arc(x - 4 + sway * 0.4, y - h * 0.72, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
       break;
     }
 
     case 'watermelon': {
-      // Vines & broad leaves
       ctx.strokeStyle = '#15803d';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.moveTo(cx - 24, cy + 4);
-      ctx.quadraticCurveTo(cx, cy - 12, cx + 24, cy + 2);
+      ctx.moveTo(cx - 24 * growthScale, cy + 4);
+      ctx.quadraticCurveTo(cx, cy - 12 * growthScale, cx + 24 * growthScale, cy + 2);
       ctx.stroke();
 
       ctx.fillStyle = '#22c55e';
@@ -873,15 +1231,25 @@ function drawCropSpecific(
         [10, 9],
       ]) {
         ctx.beginPath();
-        ctx.ellipse(cx + lx, cy + ly, 8, 5, -0.2, 0, Math.PI * 2);
+        ctx.ellipse(
+          cx + lx * growthScale,
+          cy + ly * growthScale,
+          8 * growthScale,
+          5 * growthScale,
+          -0.2,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
       }
 
       if (ripe) {
         drawWatermelonFruit(ctx, cx - 6, cy + 2, 14, 10);
         drawWatermelonFruit(ctx, cx + 12, cy - 4, 11, 8);
-      } else {
-        drawWatermelonFruit(ctx, cx, cy + 1, 7.5, 5.5);
+      } else if (nearlyRipe) {
+        drawWatermelonFruit(ctx, cx - 3, cy + 1, 10.5, 7.5);
+      } else if (tallOrBudding) {
+        drawWatermelonFruit(ctx, cx, cy + 1, 6.5, 4.8);
       }
       break;
     }

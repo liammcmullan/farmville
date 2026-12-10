@@ -17,6 +17,20 @@ export const CROPS: CropDef[] = [
     starter: true,
   },
   {
+    id: 'lettuce',
+    name: 'Crisp Lettuce',
+    plural: 'Crisp Lettuce',
+    category: 'vegetable',
+    emoji: '🥬',
+    seedCost: 15,
+    sellPrice: 38,
+    growSeconds: 75,
+    witherSeconds: 360,
+    xp: 7,
+    description: 'Fresh ruffled green heads that unfurl into lush layered rosettes.',
+    accentColor: '#22c55e',
+  },
+  {
     id: 'tomato',
     name: 'Tomato',
     plural: 'Tomatoes',
@@ -31,6 +45,20 @@ export const CROPS: CropDef[] = [
     accentColor: '#ef4444',
   },
   {
+    id: 'potato',
+    name: 'Golden Potato',
+    plural: 'Golden Potatoes',
+    category: 'vegetable',
+    emoji: '🥔',
+    seedCost: 35,
+    sellPrice: 85,
+    growSeconds: 120,
+    witherSeconds: 480,
+    xp: 13,
+    description: 'Hearty golden tubers growing beneath bushy white-blossomed potato plants.',
+    accentColor: '#d97706',
+  },
+  {
     id: 'corn',
     name: 'Sweet Corn',
     plural: 'Sweet Corn',
@@ -41,7 +69,7 @@ export const CROPS: CropDef[] = [
     growSeconds: 150,
     witherSeconds: 540,
     xp: 16,
-    description: 'Tall golden stalks swaying in the country breeze.',
+    description: 'Towering golden stalks that shoot up tall and sway in the country breeze.',
     accentColor: '#eab308',
   },
   {
@@ -59,6 +87,20 @@ export const CROPS: CropDef[] = [
     accentColor: '#e11d48',
   },
   {
+    id: 'pepper',
+    name: 'Bell Pepper',
+    plural: 'Bell Peppers',
+    category: 'vegetable',
+    emoji: '🫑',
+    seedCost: 75,
+    sellPrice: 180,
+    growSeconds: 210,
+    witherSeconds: 660,
+    xp: 26,
+    description: 'Glossy red and golden sweet peppers hanging on sturdy summer bushes.',
+    accentColor: '#16a34a',
+  },
+  {
     id: 'blueberry',
     name: 'Blueberry',
     plural: 'Blueberries',
@@ -73,6 +115,20 @@ export const CROPS: CropDef[] = [
     accentColor: '#4f46e5',
   },
   {
+    id: 'broccoli',
+    name: 'Broccoli',
+    plural: 'Broccoli',
+    category: 'vegetable',
+    emoji: '🥦',
+    seedCost: 110,
+    sellPrice: 260,
+    growSeconds: 270,
+    witherSeconds: 780,
+    xp: 35,
+    description: 'Broad blue-green leaves cradling plump dark-green broccoli crowns.',
+    accentColor: '#15803d',
+  },
+  {
     id: 'pumpkin',
     name: 'Pumpkin',
     plural: 'Pumpkins',
@@ -85,6 +141,20 @@ export const CROPS: CropDef[] = [
     xp: 42,
     description: 'Prize-winning ribbed orange pumpkins on sprawling vines.',
     accentColor: '#ea580c',
+  },
+  {
+    id: 'eggplant',
+    name: 'Royal Eggplant',
+    plural: 'Royal Eggplants',
+    category: 'vegetable',
+    emoji: '🍆',
+    seedCost: 155,
+    sellPrice: 375,
+    growSeconds: 330,
+    witherSeconds: 960,
+    xp: 50,
+    description: 'Tall violet-blossomed plants loaded with glossy royal-purple eggplants.',
+    accentColor: '#7e22ce',
   },
   {
     id: 'watermelon',
@@ -128,18 +198,22 @@ export function getWitherRemainingSeconds(crop: {
   return Math.max(0, Math.ceil(def.witherSeconds - (crop.ripeElapsed ?? 0)));
 }
 
-export function getGrowthStage(progress: number): 0 | 1 | 2 | 3 {
-  if (progress >= 1) return 3;
-  if (progress >= 0.62) return 2;
-  if (progress >= 0.25) return 1;
+export function getGrowthStage(progress: number): 0 | 1 | 2 | 3 | 4 | 5 {
+  if (progress >= 1) return 5;
+  if (progress >= 0.8) return 4;
+  if (progress >= 0.55) return 3;
+  if (progress >= 0.35) return 2;
+  if (progress >= 0.15) return 1;
   return 0;
 }
 
 export function getStageLabel(progress: number, withered = false): string {
   if (withered) return 'Withered';
   if (progress >= 1) return 'Ready to Harvest!';
-  if (progress >= 0.62) return 'Growing Strong';
-  if (progress >= 0.25) return 'Sprouting';
+  if (progress >= 0.8) return 'Nearly Ripe';
+  if (progress >= 0.55) return 'Growing Tall & Budding';
+  if (progress >= 0.35) return 'Young Leafy Plant';
+  if (progress >= 0.15) return 'Tiny Sprouts';
   return 'Planted Seeds';
 }
 

@@ -48,11 +48,16 @@ function sendJson(res, status, data) {
 
 const MARKET_ITEMS = [
   'carrot',
+  'lettuce',
   'tomato',
+  'potato',
   'corn',
   'strawberry',
+  'pepper',
   'blueberry',
+  'broccoli',
   'pumpkin',
+  'eggplant',
   'watermelon',
   'egg',
   'wool',
@@ -83,6 +88,24 @@ const GOLD_RUSH_POOL = [
     ],
     rewardCoins: 620,
     rewardXp: 60,
+  },
+  {
+    title: 'Garden Salad Rush',
+    requirements: [
+      { itemType: 'crop', id: 'lettuce', qty: 4 },
+      { itemType: 'crop', id: 'tomato', qty: 3 },
+    ],
+    rewardCoins: 480,
+    rewardXp: 50,
+  },
+  {
+    title: 'Harvest Stew Pot',
+    requirements: [
+      { itemType: 'crop', id: 'potato', qty: 3 },
+      { itemType: 'crop', id: 'carrot', qty: 4 },
+    ],
+    rewardCoins: 540,
+    rewardXp: 55,
   },
   {
     title: 'Berry Jam Express',

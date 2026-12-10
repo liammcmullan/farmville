@@ -110,6 +110,11 @@
   - **🌾 Hank — Field Harvester (`5,500 🪙`)**: Harvests ripe crops — smartly prioritizing wilting crops first so nothing spoils!
 - **Balanced & Lively**: Distinct hats/outfits & role nameplates, cozy `2.15` tiles/sec walking pace, and an 8-second coffee/lemonade breather every 8 chores.
 
+### v2.9.0 — 6-Stage Crop Growth, 5 New Vegetables & PvP Countdown Urgency
+- **6 Distinct Visual Crop Growth Stages**: Planted Seeds → Tiny Sprouts → Young Leafy Plant → **Growing Tall & Budding** (e.g., Sweet Corn shooting up tall with golden tassels, blossoms on Tomatoes/Peppers/Eggplants/Potatoes) → **Nearly Ripe (Developing Produce)** → **Ready to Harvest!**.
+- **5 New Vegetables (12 Total Crops)**: **🥬 Crisp Lettuce (`15 🪙`)**, **🥔 Golden Potato (`35 🪙`)**, **🫑 Bell Pepper (`75 🪙`)**, **🥦 Broccoli (`110 🪙`)**, and **🍆 Royal Eggplant (`155 🪙`)** — each with custom multi-stage Canvas artwork, seasonal bonuses, and PvP Market/Gold Rush support.
+- **⚔️ PvP 5-Min Warning & 2-Min Live Countdown Clock**: Pulsing 5-minute warning banner with chime, prominent live `2:00` countdown clock alongside Golden Frenzy, crimson final-30s alert, and crisp 10-second countdown ticks.
+
 ---
 
 ## Upcoming Planned Features

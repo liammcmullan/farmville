@@ -14,20 +14,27 @@
 | Crop | Category | Seed Cost | Base Grow Time | Wither Window | Sell Price | Net Profit | XP |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Carrot** *(Starter)* | Vegetable | 10 🪙 | 1m | 5m | 25 🪙 | +15 🪙 | 5 |
-| **Tomato** | Vegetable | 25 🪙 | 1m 45s | 7m | 60 🪙 | +35 🪙 | 10 |
-| **Sweet Corn** | Vegetable | 45 🪙 | 2m 30s | 9m | 105 🪙 | +60 🪙 | 16 |
-| **Strawberry** | Fruit | 60 🪙 | 3m | 10m | 145 🪙 | +85 🪙 | 22 |
-| **Blueberry** | Fruit | 90 🪙 | 4m | 12m | 215 🪙 | +125 🪙 | 30 |
-| **Pumpkin** | Vegetable | 130 🪙 | 5m | 15m | 310 🪙 | +180 🪙 | 42 |
-| **Watermelon** | Fruit | 180 🪙 | 6m | 18m | 440 🪙 | +260 🪙 | 60 |
+| **Crisp Lettuce** 🥬 | Vegetable | 15 🪙 | 1m 15s | 6m | 38 🪙 | +23 🪙 | 7 |
+| **Tomato** 🍅 | Vegetable | 25 🪙 | 1m 45s | 7m | 60 🪙 | +35 🪙 | 10 |
+| **Golden Potato** 🥔 | Vegetable | 35 🪙 | 2m | 8m | 85 🪙 | +50 🪙 | 13 |
+| **Sweet Corn** 🌽 | Vegetable | 45 🪙 | 2m 30s | 9m | 105 🪙 | +60 🪙 | 16 |
+| **Strawberry** 🍓 | Fruit | 60 🪙 | 3m | 10m | 145 🪙 | +85 🪙 | 22 |
+| **Bell Pepper** 🫑 | Vegetable | 75 🪙 | 3m 30s | 11m | 180 🪙 | +105 🪙 | 26 |
+| **Blueberry** 🫐 | Fruit | 90 🪙 | 4m | 12m | 215 🪙 | +125 🪙 | 30 |
+| **Broccoli** 🥦 | Vegetable | 110 🪙 | 4m 30s | 13m | 260 🪙 | +150 🪙 | 35 |
+| **Pumpkin** 🎃 | Vegetable | 130 🪙 | 5m | 15m | 310 🪙 | +180 🪙 | 42 |
+| **Royal Eggplant** 🍆 | Vegetable | 155 🪙 | 5m 30s | 16m | 375 🪙 | +220 🪙 | 50 |
+| **Watermelon** 🍉 | Fruit | 180 🪙 | 6m | 18m | 440 🪙 | +260 🪙 | 60 |
 
 ## Growth Stages & Withering
-Every planted crop progresses through 4 visual stages — plus a classic **Withered** state if left unharvested too long:
-1. **Planted Seeds** (0%–24%): Seeded soil mounds.
-2. **Sprouting** (25%–61%): Twin green cotyledon shoots.
-3. **Growing Strong** (62%–99%): Crop-specific foliage, stalks, or vines.
-4. **Ready to Harvest** (100%): Full ripe produce with golden sparkles. A red `!` warning badge pulses when 65% of the wither window has elapsed.
-5. **Withered**: If not harvested before the wither window expires, the crop dries out into brown drooping stalks on cracked soil. Click a withered plot (with Multi-Tool, Plow, or Harvest) to clear it for free and prepare the soil for replanting.
+Every planted crop progresses through **6 detailed visual stages** — plus a classic **Withered** state if left unharvested too long:
+1. **Planted Seeds** (`0%–14%`): Seeded soil mounds.
+2. **Tiny Sprouts** (`15%–34%`): Twin green cotyledon shoots.
+3. **Young Leafy Plant** (`35%–54%`): Crop-specific young stalks, rosettes, or low vines.
+4. **Growing Tall & Budding** (`55%–79%`): Dramatic height growth (Sweet Corn shoots up tall with tassels!) and colorful blossoms.
+5. **Nearly Ripe** (`80%–99%`): Developing green/blushing fruit, swelling roots, and filling ears of corn.
+6. **Ready to Harvest!** (`100%`): Full tall vibrant produce with golden sparkles. A red `!` warning badge pulses when 65% of the wither window has elapsed.
+7. **Withered**: If not harvested before the wither window expires, the crop dries out into brown drooping stalks on cracked soil. Click a withered plot (with Multi-Tool, Plow, or Harvest) to clear it for free and prepare the soil for replanting.
 
 ## Farm Animals (Livestock)
 Buy animals in the **Animals & Trees** tab of the Market. Animals wander open grass tiles and display a floating product bubble when ready to collect!

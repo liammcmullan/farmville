@@ -53,11 +53,16 @@ export const DEFAULT_FARMER: FarmerConfig = {
 export function createEmptyInventory(): Record<CropId, number> {
   return {
     carrot: 0,
+    lettuce: 0,
     tomato: 0,
+    potato: 0,
     corn: 0,
     strawberry: 0,
+    pepper: 0,
     blueberry: 0,
+    broccoli: 0,
     pumpkin: 0,
+    eggplant: 0,
     watermelon: 0,
   };
 }

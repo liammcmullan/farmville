@@ -1,10 +1,15 @@
 export type CropId =
   | 'carrot'
+  | 'lettuce'
   | 'tomato'
+  | 'potato'
   | 'corn'
   | 'strawberry'
+  | 'pepper'
   | 'blueberry'
+  | 'broccoli'
   | 'pumpkin'
+  | 'eggplant'
   | 'watermelon';
 
 export type CropCategory = 'vegetable' | 'fruit';
