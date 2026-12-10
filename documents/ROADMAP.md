@@ -124,6 +124,10 @@
 - **🌊 Refill at Pond, Creek or Well**: Click any Pond/Creek water tile or a placed **🪣 Stone Water Well (`120 🪙`, `1×1` in Build → Gear)** to walk your farmer to the water's edge and refill to `4/4` (Rain Showers also automatically top up your bucket!).
 - **🚶 Walk to Red Barn / Seed Stall & Sweet Corn Redesign**: Farmer physically walks to the Red Barn or Seed Stall to buy/sell, Market Bulletin pill opens its own popup directly, Tutorial pauses Crows & UFOs, and Sweet Corn features big husked golden cobs with kernel rows.
 
+### v2.12.0 — Town Order Streaks & Missed-Order Consequences
+- **🔥 Delivery Streak Bonus**: Consecutive on-time Town Orders grant **`+10%` extra coins per streak (up to `+50%`!)**, shown live in the Order Board header and reward buttons.
+- **😠 Missed & Skipped Order Penalties**: Letting a timed Town Order expire resets your streak to `0` and charges a **`-25 🪙` Town Late Fee**; skipping an order resets your streak and charges a **`-10 🪙` cancellation fee** *(gently paused during Tutorial mode)*.
+
 ---
 
 ## Upcoming Planned Features

@@ -453,6 +453,8 @@ export interface GameSaveState {
   }>;
   /** Active timed Town Orders */
   orders?: TownOrder[];
+  /** Consecutive Town Orders delivered on time (+10% bonus per streak, max +50%) */
+  orderStreak?: number;
   /** Tractor upgrade level (1 = 1x1 hand, 2 = 2x2 Tractor, 3 = 3x3 Super Harvester) */
   tractorLevel?: TractorLevel;
   /** Lifetime harvested/crafted counts per crop or good ID for Mastery Ribbons */

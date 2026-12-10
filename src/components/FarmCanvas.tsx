@@ -346,6 +346,11 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
   useEffect(() => {
     statsRef.current = stats;
   }, [stats]);
+  const [orderStreak, setOrderStreak] = useState<number>(() => initialSave.orderStreak ?? 0);
+  const orderStreakRef = useRef<number>(orderStreak);
+  useEffect(() => {
+    orderStreakRef.current = orderStreak;
+  }, [orderStreak]);
   const dayPhaseRef = useRef<number>(0.15);
   const bumpStat = useCallback((key: keyof FarmStats, delta = 1) => {
     const next = { ...statsRef.current, [key]: (statsRef.current[key] || 0) + delta };
@@ -617,6 +622,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
         homeStructureUid: a.homeStructureUid,
       })),
       orders: ordersRef.current,
+      orderStreak: orderStreakRef.current,
       tractorLevel: tractorLevelRef.current,
       masteryCounts: masteryCountsRef.current,
       marketBulletin: marketBulletinRef.current,
@@ -1633,17 +1639,34 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
     const id = window.setInterval(() => {
       const now = Date.now();
       setOrders((prev) => {
-        let changed = false;
+        let expiredCount = 0;
         const lvl = getLevelFromXp(xpRef.current).level;
         const pool = getOwnedGoodsPool();
         const next = prev.map((o) => {
           if (o.expiresAt <= now) {
-            changed = true;
+            expiredCount += 1;
             return generateTownOrder(lvl, pool);
           }
           return o;
         });
-        return changed ? next : prev;
+        if (expiredCount > 0 && !tutorialActiveRef.current) {
+          const fine = Math.min(coinsRef.current, 25 * expiredCount);
+          const hadStreak = orderStreakRef.current > 0;
+          orderStreakRef.current = 0;
+          setOrderStreak(0);
+          if (fine > 0) {
+            coinsRef.current -= fine;
+            setCoins(coinsRef.current);
+          }
+          sound.playError();
+          addFloatingText(
+            farmerRef.current.x,
+            farmerRef.current.y,
+            `😠 Order expired!${fine > 0 ? ` -${fine} 🪙 late fee` : ''}${hadStreak ? ' · Streak reset!' : ''}`,
+            '#fca5a5',
+          );
+        }
+        return expiredCount > 0 ? next : prev;
       });
       if (!isPvp && marketBulletinRef.current.expiresAt <= now) {
         const fresh = generateMarketBulletin();
@@ -1891,9 +1914,15 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       goodsRef.current = nextGoods;
       setGoods(nextGoods);
 
-      coinsRef.current += order.rewardCoins;
+      const streakBonusPct = Math.min(50, orderStreakRef.current * 10);
+      const payoutCoins = Math.round(order.rewardCoins * (1 + streakBonusPct / 100));
+      const nextStreak = orderStreakRef.current + 1;
+      orderStreakRef.current = nextStreak;
+      setOrderStreak(nextStreak);
+
+      coinsRef.current += payoutCoins;
       setCoins(coinsRef.current);
-      totalEarnedRef.current += order.rewardCoins;
+      totalEarnedRef.current += payoutCoins;
       xpRef.current += order.rewardXp;
       setXp(xpRef.current);
 
@@ -1907,23 +1936,36 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       addFloatingText(
         farmerRef.current.x,
         farmerRef.current.y,
-        `🚚 +${order.rewardCoins} 🪙 & +${order.rewardXp} XP!`,
+        `🚚 +${payoutCoins} 🪙 · 🔥 ${nextStreak}× Streak!`,
         '#fde047',
       );
       persistSave();
     },
-    [addFloatingText, getOwnedGoodsPool, persistSave, spawnBurst],
+    [addFloatingText, bumpStat, getOwnedGoodsPool, persistSave, spawnBurst],
   );
 
   const handleSkipOrder = useCallback(
     (orderId: number) => {
+      const cancelFee = Math.min(coinsRef.current, 10);
+      if (cancelFee > 0) {
+        coinsRef.current -= cancelFee;
+        setCoins(coinsRef.current);
+      }
+      orderStreakRef.current = 0;
+      setOrderStreak(0);
       const lvl = getLevelFromXp(xpRef.current).level;
       const replacement = generateTownOrder(lvl, getOwnedGoodsPool());
       setOrders((prev) => prev.map((o) => (o.id === orderId ? replacement : o)));
-      bumpStat('ordersCompleted');
-      sound.playPlow();
+      sound.playError();
+      addFloatingText(
+        farmerRef.current.x,
+        farmerRef.current.y,
+        cancelFee > 0 ? `📋 Order skipped (-${cancelFee} 🪙 · Streak reset)` : '📋 Order skipped (Streak reset)',
+        '#fed7aa',
+      );
+      persistSave();
     },
-    [getOwnedGoodsPool],
+    [addFloatingText, getOwnedGoodsPool, persistSave],
   );
 
   // Camera helpers scaled dynamically to farm worldSize (24x24 up to 128x128)
@@ -4030,6 +4072,7 @@ export const FarmCanvas: React.FC<FarmCanvasProps> = ({
       {showOrders && (
         <OrderBoardModal
           orders={orders}
+          orderStreak={orderStreak}
           harvest={harvest}
           goods={goods}
           onDeliverOrder={handleDeliverOrder}

@@ -6,6 +6,7 @@ import { CropId, GoodId, TownOrder } from '../types/game';
 
 interface OrderBoardModalProps {
   orders: TownOrder[];
+  orderStreak: number;
   harvest: Record<CropId, number>;
   goods: Record<GoodId, number>;
   onDeliverOrder: (orderId: number) => void;
@@ -22,6 +23,7 @@ function formatTimer(msLeft: number): string {
 
 export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
   orders,
+  orderStreak,
   harvest,
   goods,
   onDeliverOrder,
@@ -29,6 +31,8 @@ export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
   onClose,
 }) => {
   const [now, setNow] = useState(() => Date.now());
+  const streakBonusPct = Math.min(50, orderStreak * 10);
+  const streakMult = 1 + streakBonusPct / 100;
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
@@ -39,19 +43,22 @@ export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" style={{ maxWidth: 680 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <h2 style={{ margin: 0, fontSize: 22 }}>📋 Town Order Board</h2>
             <span
               style={{
-                background: '#dcfce7',
-                color: '#166534',
+                background: orderStreak > 0 ? '#fef08a' : '#dcfce7',
+                color: orderStreak > 0 ? '#9a3412' : '#166534',
+                border: orderStreak > 0 ? '2px solid #f97316' : 'none',
                 padding: '3px 10px',
                 borderRadius: 999,
                 fontSize: 12,
-                fontWeight: 800,
+                fontWeight: 900,
               }}
             >
-              +55% Contract Bonus!
+              {orderStreak > 0
+                ? `🔥 ${orderStreak}× Streak (+${streakBonusPct}% Bonus!)`
+                : '+55% Contract Bonus!'}
             </span>
           </div>
           <button className="btn-wood" style={{ padding: '4px 12px' }} onClick={onClose}>
@@ -61,8 +68,10 @@ export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
 
         <div className="modal-body">
           <p style={{ margin: '0 0 14px', fontSize: 13, color: 'var(--muted)', fontWeight: 700 }}>
-            Fulfill timed town deliveries before the clock runs out to earn <strong>55% more coins</strong> than
-            regular Barn prices plus bonus XP! Plan your crops, rotation, and livestock around active orders.
+            Fulfill timed town deliveries before the clock runs out to build a{' '}
+            <strong>🔥 Delivery Streak (+10% extra coins per order, up to +50%!)</strong>. Letting an
+            order expire resets your streak and charges a <strong>-25 🪙 Town Late Fee</strong> (skipping
+            costs <strong>-10 🪙</strong>).
           </p>
 
           <div style={{ display: 'grid', gap: 12 }}>
@@ -70,6 +79,7 @@ export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
               const ready = canFulfillOrder(order, harvest, goods);
               const msLeft = Math.max(0, order.expiresAt - now);
               const urgent = msLeft < 45_000;
+              const payoutCoins = Math.round(order.rewardCoins * streakMult);
 
               return (
                 <div
@@ -94,7 +104,8 @@ export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
                       <div>
                         <div style={{ fontWeight: 800, fontSize: 16 }}>{order.customer}</div>
                         <div style={{ fontSize: 12, fontWeight: 800, color: '#15803d' }}>
-                          Reward: 🪙 {order.rewardCoins.toLocaleString()} · ⭐ +{order.rewardXp} XP
+                          Reward: 🪙 {payoutCoins.toLocaleString()}
+                          {streakBonusPct > 0 ? ` (🔥 +${streakBonusPct}%)` : ''} · ⭐ +{order.rewardXp} XP
                         </div>
                       </div>
                     </div>
@@ -160,8 +171,9 @@ export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
                       className="btn-wood"
                       style={{ padding: '7px 14px', fontSize: 13 }}
                       onClick={() => onSkipOrder(order.id)}
+                      title="Cancel this order (-10 🪙 fee & resets Order Streak)"
                     >
-                      ↻ New Order
+                      ↻ Skip (-10 🪙)
                     </button>
                     <button
                       className="btn-primary"
@@ -169,7 +181,7 @@ export const OrderBoardModal: React.FC<OrderBoardModalProps> = ({
                       disabled={!ready}
                       onClick={() => onDeliverOrder(order.id)}
                     >
-                      🚚 Deliver (+{order.rewardCoins} 🪙)
+                      🚚 Deliver (+{payoutCoins.toLocaleString()} 🪙)
                     </button>
                   </div>
                 </div>
