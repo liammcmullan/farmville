@@ -808,68 +808,124 @@ function drawCropSpecific(
     case 'corn': {
       const stalks = [
         [-15, 0],
-        [-3, -8],
-        [12, -2],
-        [-5, 8],
+        [-2, -8],
+        [13, -1],
+        [-6, 8],
         [10, 7],
       ];
-      // Dramatic height progression! 16px -> 27px -> 37px -> towering 46px golden corn stalks!
-      const h = stage === 2 ? 16 : stage === 3 ? 27 : stage === 4 ? 37 : 46;
-      for (const [dx, dy] of stalks) {
+      // Dramatic height progression! 18px -> 30px -> 40px -> towering 50px golden corn stalks!
+      const h = stage === 2 ? 18 : stage === 3 ? 30 : stage === 4 ? 40 : 50;
+      for (let idx = 0; idx < stalks.length; idx++) {
+        const [dx, dy] = stalks[idx];
         const x = cx + dx;
         const y = cy + dy;
-        ctx.strokeStyle = ripe ? '#65a30d' : '#16a34a';
-        ctx.lineWidth = stage === 2 ? 2.4 : 3.4;
+
+        // Sturdy tapered corn stalk
+        ctx.strokeStyle = ripe ? '#4d7c0f' : '#15803d';
+        ctx.lineWidth = stage === 2 ? 2.8 : 3.8;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(x, y + 3);
-        ctx.quadraticCurveTo(x + sway * 0.55, y - h * 0.5, x + sway * 1.15, y - h);
+        ctx.quadraticCurveTo(x + sway * 0.5, y - h * 0.5, x + sway * 1.1, y - h);
         ctx.stroke();
 
-        // Sweeping corn leaves (more tiers as the stalk grows taller!)
-        ctx.strokeStyle = '#22c55e';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(x + sway * 0.35, y - h * 0.35);
-        ctx.quadraticCurveTo(x - 10 + sway, y - h * 0.45, x - 12 + sway, y - h * 0.22);
-        ctx.moveTo(x + sway * 0.5, y - h * 0.55);
-        ctx.quadraticCurveTo(x + 10 + sway, y - h * 0.62, x + 12 + sway, y - h * 0.4);
-        if (tallOrBudding) {
-          ctx.moveTo(x + sway * 0.7, y - h * 0.74);
-          ctx.quadraticCurveTo(x - 9 + sway, y - h * 0.82, x - 11 + sway, y - h * 0.6);
-        }
-        ctx.stroke();
-
-        // Developing green ear (stage 4) or plump golden husked corn ear (stage 5)
-        if (nearlyRipe) {
-          ctx.fillStyle = ripe ? '#facc15' : '#84cc16';
+        // Broad arching corn blades (filled tapered leaves, much more realistic than thin lines!)
+        const drawBlade = (fracY: number, dir: -1 | 1, len: number) => {
+          const bx = x + sway * fracY;
+          const by = y - h * fracY;
+          ctx.fillStyle = dir === -1 ? '#16a34a' : '#22c55e';
           ctx.beginPath();
-          ctx.ellipse(
-            x + 4 + sway * 0.65,
-            y - h * 0.48,
-            ripe ? 4.2 : 3.0,
-            ripe ? 8.2 : 5.8,
-            0.25,
-            0,
-            Math.PI * 2,
-          );
+          ctx.moveTo(bx, by);
+          ctx.quadraticCurveTo(bx + dir * len * 0.65, by - 7, bx + dir * len, by + 5);
+          ctx.quadraticCurveTo(bx + dir * len * 0.55, by - 1, bx, by + 3.5);
+          ctx.closePath();
           ctx.fill();
-          ctx.strokeStyle = ripe ? '#ca8a04' : '#4d7c0f';
-          ctx.lineWidth = 1;
-          ctx.stroke();
+        };
+
+        drawBlade(0.32, -1, 13);
+        drawBlade(0.45, 1, 13);
+        if (tallOrBudding) {
+          drawBlade(0.68, -1, 12);
+          drawBlade(0.78, 1, 11);
         }
 
-        // Silky golden tassel on top from stage 3 onwards!
+        // Silky golden tassel plume on top from stage 3 onwards
         if (tallOrBudding) {
-          ctx.strokeStyle = ripe ? '#fde047' : '#bef264';
+          const tx = x + sway * 1.1;
+          const ty = y - h;
+          ctx.strokeStyle = ripe ? '#eab308' : '#a3e635';
           ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(x + sway * 1.15, y - h);
-          ctx.lineTo(x - 3.5 + sway * 1.15, y - h - 6);
-          ctx.moveTo(x + sway * 1.15, y - h);
-          ctx.lineTo(x + 3.5 + sway * 1.15, y - h - 6);
-          ctx.moveTo(x + sway * 1.15, y - h);
-          ctx.lineTo(x + sway * 1.15, y - h - 7.5);
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx - 4, ty - 7);
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx + 4, ty - 7);
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(tx, ty - 9);
           ctx.stroke();
+        }
+
+        // Prominent plump golden corn cob with peeled-back green husks & kernel texture!
+        if (nearlyRipe) {
+          const side: -1 | 1 = idx % 2 === 0 ? 1 : -1;
+          const cobX = x + side * 5.5 + sway * 0.55;
+          const cobY = y - h * 0.52;
+          const cobW = ripe ? 5.6 : 3.8;
+          const cobH = ripe ? 11.5 : 7.5;
+          const tilt = side * 0.32;
+
+          ctx.save();
+          ctx.translate(cobX, cobY);
+          ctx.rotate(tilt);
+
+          // Golden cob body
+          ctx.fillStyle = ripe ? '#facc15' : '#bef264';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, cobW, cobH, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = ripe ? '#b45309' : '#4d7c0f';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Distinct golden kernel rows when ripe!
+          if (ripe) {
+            ctx.fillStyle = '#fef08a';
+            for (let ky = -7; ky <= 5; ky += 3.5) {
+              ctx.fillRect(-3, ky, 2, 2);
+              ctx.fillRect(0.8, ky + 1, 2, 2);
+            }
+            ctx.strokeStyle = '#ca8a04';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(-cobW * 0.7, -3);
+            ctx.lineTo(cobW * 0.7, -3);
+            ctx.moveTo(-cobW * 0.7, 1.5);
+            ctx.lineTo(cobW * 0.7, 1.5);
+            ctx.moveTo(0, -cobH * 0.75);
+            ctx.lineTo(0, cobH * 0.75);
+            ctx.stroke();
+
+            // Golden silk tuft at cob tip
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(0, -cobH);
+            ctx.lineTo(-2, -cobH - 4);
+            ctx.moveTo(0, -cobH);
+            ctx.lineTo(2, -cobH - 4);
+            ctx.stroke();
+          }
+
+          // Peeled-back green husk leaves cradling the bottom of the cob!
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath();
+          ctx.moveTo(-cobW * 0.9, cobH * 0.15);
+          ctx.quadraticCurveTo(-cobW * 1.45, cobH * 0.65, 0, cobH * 1.05);
+          ctx.quadraticCurveTo(cobW * 1.45, cobH * 0.65, cobW * 0.9, cobH * 0.15);
+          ctx.quadraticCurveTo(0, cobH * 0.55, -cobW * 0.9, cobH * 0.15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
         }
       }
       break;
