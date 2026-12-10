@@ -130,6 +130,16 @@ class SoundEngine {
     this.playTone(330, 220, 0.18, 'triangle', 0.1);
     this.playTone(220, 150, 0.24, 'sine', 0.09, 0.16);
   }
+
+  playWarningBell() {
+    this.playTone(784, 784, 0.18, 'triangle', 0.14);
+    this.playTone(1046.5, 1046.5, 0.26, 'sine', 0.13, 0.16);
+    this.playTone(784, 784, 0.22, 'triangle', 0.12, 0.36);
+  }
+
+  playTick() {
+    this.playTone(920, 620, 0.06, 'triangle', 0.1);
+  }
 }
 
 export const sound = new SoundEngine();

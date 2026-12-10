@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CROP_MAP } from '../data/crops';
 import { GOOD_MAP } from '../data/farmExtras';
+import { sound } from '../engine/sound';
 import { CropId, GoodId } from '../types/game';
 import { PrankType, PvpRoomState } from '../types/pvp';
 
@@ -70,14 +71,42 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
 }) => {
   const [now, setNow] = useState(() => Date.now());
   const [selectedPrank, setSelectedPrank] = useState<PrankType>('crows');
+  const [fiveMinBanner, setFiveMinBanner] = useState(false);
+  const warned5Ref = useRef(false);
+  const warned2Ref = useRef(false);
+  const lastTickSecRef = useRef<number>(99);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 500);
+    const id = window.setInterval(() => setNow(Date.now()), 250);
     return () => window.clearInterval(id);
   }, []);
 
   const msLeft = room.endsAt ? Math.max(0, room.endsAt - now) : 0;
-  const isGoldenFrenzy = msLeft > 0 && msLeft <= 120_000;
+  const secLeft = Math.ceil(msLeft / 1000);
+  const isUnderFiveMin = room.status === 'playing' && msLeft > 0 && msLeft <= 300_000;
+  const isGoldenFrenzy = room.status === 'playing' && msLeft > 0 && msLeft <= 120_000;
+  const isFinal30 = isGoldenFrenzy && secLeft <= 30;
+
+  // Trigger dramatic 5-minute warning banner + 2-minute Golden Frenzy bell + final 10-second ticks!
+  useEffect(() => {
+    if (room.status !== 'playing' || msLeft <= 0) return;
+    if (msLeft <= 300_000 && msLeft > 120_000 && !warned5Ref.current) {
+      warned5Ref.current = true;
+      setFiveMinBanner(true);
+      sound.playWarningBell();
+      const t = window.setTimeout(() => setFiveMinBanner(false), 7500);
+      return () => window.clearTimeout(t);
+    }
+    if (msLeft <= 120_000 && !warned2Ref.current) {
+      warned2Ref.current = true;
+      setFiveMinBanner(false);
+      sound.playWarningBell();
+    }
+    if (secLeft > 0 && secLeft <= 10 && secLeft !== lastTickSecRef.current) {
+      lastTickSecRef.current = secLeft;
+      sound.playTick();
+    }
+  }, [msLeft, room.status, secLeft]);
 
   const goldRush = room.goldRushOrder;
   const canClaimGoldRush = Boolean(
@@ -112,21 +141,65 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
         maxWidth: 'calc(100vw - 24px)',
       }}
     >
+      {fiveMinBanner && !isGoldenFrenzy && (
+        <div
+          style={{
+            background: 'linear-gradient(90deg, #b45309, #ea580c, #b45309)',
+            color: '#fffbeb',
+            border: '2.5px solid #fde047',
+            borderRadius: 999,
+            padding: '6px 20px',
+            fontSize: 13.5,
+            fontWeight: 900,
+            letterSpacing: '0.03em',
+            boxShadow: '0 6px 20px rgba(234, 88, 12, 0.55)',
+            animation: 'pvpUrgentPulse 1.4s ease-in-out infinite',
+          }}
+        >
+          ⏰ 5 MINUTES REMAINING! Finish planting &amp; stock up for the final sprint!
+        </div>
+      )}
+
       {isGoldenFrenzy && (
         <div
           style={{
-            background: 'linear-gradient(90deg, #b91c1c, #ea580c, #ca8a04)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            background: isFinal30
+              ? 'linear-gradient(90deg, #7f1d1d, #dc2626, #991b1b)'
+              : 'linear-gradient(90deg, #b91c1c, #ea580c, #ca8a04)',
             color: '#fef08a',
-            border: '2px solid #fde047',
+            border: `2.5px solid ${isFinal30 ? '#ffffff' : '#fde047'}`,
             borderRadius: 999,
-            padding: '3px 16px',
-            fontSize: 12,
+            padding: '4px 18px',
+            fontSize: 12.5,
             fontWeight: 900,
             letterSpacing: '0.04em',
-            boxShadow: '0 4px 14px rgba(234, 88, 12, 0.5)',
+            boxShadow: '0 6px 20px rgba(220, 38, 38, 0.55)',
+            animation: isFinal30 ? 'pvpUrgentPulse 0.75s ease-in-out infinite' : undefined,
           }}
         >
-          ⚡ FINAL 2 MINUTES · GOLDEN FRENZY! 2× CROP GROWTH &amp; 2× GOLD RUSH! ⚡
+          <span>
+            {isFinal30
+              ? '🚨 FINAL SECONDS · SELL EVERYTHING! 🚨'
+              : '⚡ FINAL 2 MINUTES · GOLDEN FRENZY (2× GROWTH & 2× GOLD RUSH)!'}
+          </span>
+          <span
+            style={{
+              background: '#111827',
+              color: isFinal30 ? '#f87171' : '#fde047',
+              border: `2px solid ${isFinal30 ? '#f87171' : '#facc15'}`,
+              borderRadius: 10,
+              padding: '2px 11px',
+              fontSize: 18,
+              fontWeight: 900,
+              fontVariantNumeric: 'tabular-nums',
+              letterSpacing: '0.06em',
+            }}
+          >
+            ⏱ {formatClock(msLeft)}
+          </span>
         </div>
       )}
 
@@ -151,12 +224,13 @@ export const PvpHudBar: React.FC<PvpHudBarProps> = ({
         {/* Countdown */}
         <span
           style={{
-            background: isGoldenFrenzy ? '#dc2626' : '#ca8a04',
+            background: isGoldenFrenzy ? '#dc2626' : isUnderFiveMin ? '#ea580c' : '#ca8a04',
             color: '#fff',
             padding: '3px 10px',
             borderRadius: 999,
             fontSize: 13,
             fontWeight: 900,
+            fontVariantNumeric: 'tabular-nums',
           }}
         >
           ⚔️ {room.code} · ⏱ {formatClock(msLeft)}

@@ -726,3 +726,15 @@ button:disabled {
     display: none;
   }
 }
+
+@keyframes pvpUrgentPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 6px 20px rgba(220, 38, 38, 0.55);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 8px 28px rgba(239, 68, 68, 0.85);
+  }
+}
