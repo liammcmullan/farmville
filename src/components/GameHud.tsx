@@ -153,6 +153,7 @@ export const GameHud: React.FC<GameHudProps> = ({
   const [buildCat, setBuildCat] = useState<BuildCategory>(() =>
     getCategoryForStructure(selectedStructure),
   );
+  const [showBulletin, setShowBulletin] = useState(false);
   useEffect(() => {
     setBuildCat(getCategoryForStructure(selectedStructure));
   }, [selectedStructure]);
@@ -349,9 +350,9 @@ export const GameHud: React.FC<GameHudProps> = ({
 
           <button
             className="hud-btn"
-            onClick={() => onOpenMarket('sell')}
+            onClick={() => setShowBulletin((v) => !v)}
             style={{ background: '#fefce8', borderColor: '#eab308', fontSize: 12 }}
-            title={`${marketBulletin.title} — Click to sell at +50% prices!`}
+            title={`${marketBulletin.title} — Click to view current Market Bulletin prices`}
           >
             📈{' '}
             {marketBulletin.boomingIds
@@ -695,6 +696,120 @@ export const GameHud: React.FC<GameHudProps> = ({
           </button>
         </div>
       </div>
+
+      {showBulletin && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowBulletin(false);
+          }}
+        >
+          <div
+            className="modal-card"
+            style={{ maxWidth: 440 }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <h2 style={{ margin: 0, fontSize: 20 }}>📰 Market Bulletin</h2>
+              <button
+                className="btn-wood"
+                style={{ padding: '4px 12px' }}
+                onClick={() => setShowBulletin(false)}
+              >
+                ✕
+              </button>
+            </div>
+            <div className="modal-body" style={{ display: 'grid', gap: 12 }}>
+              <div style={{ fontWeight: 900, fontSize: 16, color: 'var(--wood-dark)' }}>
+                {marketBulletin.title}
+              </div>
+
+              <div
+                style={{
+                  background: '#f0fdf4',
+                  border: '2px solid #22c55e',
+                  borderRadius: 14,
+                  padding: '10px 12px',
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 900, color: '#166534', marginBottom: 6 }}>
+                  📈 BOOMING PRICES (+50% SELL VALUE)
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {marketBulletin.boomingIds.map((id) => {
+                    const meta = getItemDisplayMeta(id);
+                    return (
+                      <span
+                        key={id}
+                        style={{
+                          background: '#dcfce7',
+                          color: '#14532d',
+                          borderRadius: 999,
+                          padding: '4px 10px',
+                          fontWeight: 800,
+                          fontSize: 13,
+                        }}
+                      >
+                        {meta.emoji} {meta.name}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: '#fef2f2',
+                  border: '2px solid #f87171',
+                  borderRadius: 14,
+                  padding: '10px 12px',
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 900, color: '#991b1b', marginBottom: 6 }}>
+                  📉 MARKET SURPLUS (-20% SELL VALUE)
+                </div>
+                {(() => {
+                  const meta = getItemDisplayMeta(marketBulletin.surplusId);
+                  return (
+                    <span
+                      style={{
+                        background: '#fee2e2',
+                        color: '#7f1d1d',
+                        borderRadius: 999,
+                        padding: '4px 10px',
+                        fontWeight: 800,
+                        fontSize: 13,
+                      }}
+                    >
+                      {meta.emoji} {meta.name}
+                    </span>
+                  );
+                })()}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                <button
+                  className="btn-wood"
+                  style={{ padding: '7px 14px', fontSize: 13 }}
+                  onClick={() => setShowBulletin(false)}
+                >
+                  Close
+                </button>
+                <button
+                  className="btn-gold"
+                  style={{ padding: '7px 14px', fontSize: 13 }}
+                  onClick={() => {
+                    setShowBulletin(false);
+                    onOpenMarket('sell');
+                  }}
+                >
+                  🚶 Walk to Red Barn
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 };
